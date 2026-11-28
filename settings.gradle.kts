@@ -22,6 +22,6 @@ dependencyResolutionManagement {
         maven { url = uri("https://jitpack.io") } // סוגריים חסרים!
     }
 }
-
+//
 rootProject.name = "Chart"
 include(":app")
