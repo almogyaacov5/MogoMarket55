@@ -20,6 +20,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.Navigation;
+import androidx.recyclerview.widget.ConcatAdapter;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -62,6 +63,13 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
     private boolean assetAllocationExpanded;
     private double cashBalance;
     private String betaRequestKey;
+    // The long-term assets, and the stock numbers the top card is drawn from.
+    private TextView tvHeroTitle, tvHeroProfitLabel;
+    private View heroProfitPill;
+    private AssetsCardAdapter assetsCard;
+    private ValueEventListener fundsListener;
+    private AssetsOverview assets; // null until loaded
+    private double heroStocksUsd, heroDailyPnl, heroDailyPct, heroUsdIls;
     private String pendingScreenshotPath;
     private final ActivityResultLauncher<String> screenshotPicker =
             registerForActivityResult(new ActivityResultContracts.GetContent(),
@@ -102,7 +110,16 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         adapter = new StocksAdapter(stocks, this);
         adapter.setCashBalance(cashBalance);
         adapter.setPortfolioSummaryListener(this::showPortfolioSummary);
-        recyclerView.setAdapter(adapter);
+        assets = null;
+        assetsCard = new AssetsCardAdapter(() -> openAssets(view));
+        recyclerView.setAdapter(new ConcatAdapter(adapter, assetsCard));
+
+        tvHeroTitle = view.findViewById(R.id.tvHeroTitle);
+        tvHeroProfitLabel = view.findViewById(R.id.tvHeroProfitLabel);
+        heroProfitPill = view.findViewById(R.id.heroProfitPill);
+        tvHeroTitle.setOnClickListener(v -> showHeroChooser());
+        heroUsdIls = prefs().getFloat(FundsFragment.PREF_USD_ILS, 0f);
+        loadUsdIls();
 
         view.findViewById(R.id.btnAddStockToPortfolio).setOnClickListener(
                 v -> Navigation.findNavController(v).navigate(R.id.portfolioAddStockFragment));
@@ -121,7 +138,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         float fundsTotal = requireContext().getSharedPreferences(MainActivity.PREFS_NAME,
                 android.content.Context.MODE_PRIVATE).getFloat(FundsFragment.PREF_FUNDS_TOTAL_ILS, 0f);
         if (fundsTotal > 0) btnFunds.setText("Assets " +FundsFragment.ilsShort(fundsTotal));
-        btnFunds.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.fundsFragment));
+        btnFunds.setOnClickListener(v -> openAssets(v));
         tvCash.setOnLongClickListener(v -> {
             showCashDialog();
             return true;
@@ -132,11 +149,149 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
             userRef = FirebaseDatabase.getInstance().getReference("users").child(currentUser.getUid());
             portfolioStocksRef = userRef.child("portfolio-stocks");
             listenToPortfolio();
+            listenToAssets(btnFunds);
         } else {
             Toast.makeText(getContext(), "Sign in to view your portfolio", Toast.LENGTH_SHORT).show();
         }
 
         return view;
+    }
+
+    // ---- long-term assets and the top total -------------------------------------------------
+
+    private android.content.SharedPreferences prefs() {
+        return requireContext().getSharedPreferences(MainActivity.PREFS_NAME,
+                android.content.Context.MODE_PRIVATE);
+    }
+
+    private void openAssets(View from) {
+        Navigation.findNavController(from).navigate(R.id.fundsFragment);
+    }
+
+    private void listenToAssets(TextView assetsButton) {
+        fundsListener = new ValueEventListener() {
+            @Override
+            @SuppressWarnings("unchecked")
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                if (getView() == null || assetsCard == null) return;
+                List<SavingsFund> funds = new ArrayList<>();
+                for (DataSnapshot child : snapshot.getChildren()) {
+                    Object value = child.getValue();
+                    if (value instanceof Map) {
+                        funds.add(SavingsFund.fromMap(child.getKey(), (Map<String, Object>) value));
+                    }
+                }
+                assets = AssetsOverview.of(funds);
+                prefs().edit().putFloat(FundsFragment.PREF_FUNDS_TOTAL_ILS,
+                        (float) assets.totalIls).apply();
+                assetsButton.setText(assets.totalIls > 0
+                        ? "Assets " + FundsFragment.ilsShort(assets.totalIls) : "Assets");
+                showAssetsCard();
+                renderHero();
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                if (getContext() != null) {
+                    Toast.makeText(getContext(), "Failed to load assets: " + error.getMessage(),
+                            Toast.LENGTH_LONG).show();
+                }
+            }
+        };
+        userRef.child("funds").addValueEventListener(fundsListener);
+    }
+
+    private void showAssetsCard() {
+        if (assetsCard == null) return;
+        assetsCard.show(prefs().getBoolean(AssetsOverview.PREF_SHOW_CARD, false) ? assets : null);
+    }
+
+    private void loadUsdIls() {
+        new Thread(() -> {
+            try {
+                String json = YahooQuoteFallback.finnhubQuoteJson("OANDA:USD_ILS");
+                if (json == null) return;
+                double rate = new org.json.JSONObject(json).optDouble("c", Double.NaN);
+                android.app.Activity activity = getActivity();
+                if (!(rate > 1 && rate < 10) || activity == null) return;
+                activity.runOnUiThread(() -> {
+                    if (!isAdded() || getView() == null) return;
+                    heroUsdIls = rate;
+                    prefs().edit().putFloat(FundsFragment.PREF_USD_ILS, (float) rate).apply();
+                    renderHero();
+                });
+            } catch (org.json.JSONException ignored) {
+                // The saved rate is used, or the total says it is waiting for one.
+            }
+        }).start();
+    }
+
+    private void showHeroChooser() {
+        AssetsOverview.HeroMode[] modes = AssetsOverview.HeroMode.values();
+        // Same order as HeroMode.
+        String[] labels = {"מניות בלבד (כולל מזומן)", "מניות + נכסים לטווח ארוך",
+                "נכסים לטווח ארוך בלבד"};
+        int checked = AssetsOverview.parseMode(
+                prefs().getString(AssetsOverview.PREF_HERO_MODE, "")).ordinal();
+        new AlertDialog.Builder(requireContext())
+                .setTitle("מה להציג בסכום למעלה?")
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    prefs().edit().putString(AssetsOverview.PREF_HERO_MODE, modes[which].name()).apply();
+                    renderHero();
+                    dialog.dismiss();
+                })
+                .setNegativeButton("ביטול", null)
+                .show();
+    }
+
+    /** Draws the top card for the chosen mode. */
+    private void renderHero() {
+        if (getView() == null || tvHeroTitle == null) return;
+        AssetsOverview.HeroMode mode = AssetsOverview.parseMode(
+                prefs().getString(AssetsOverview.PREF_HERO_MODE, ""));
+        String title = "Portfolio Value";
+        String amount = String.format(Locale.US, "$%,.2f", heroStocksUsd);
+        String daily = String.format(Locale.US, "Today: %s$%,.2f (%s%.2f%%)",
+                heroDailyPnl >= 0 ? "+" : "-", Math.abs(heroDailyPnl),
+                heroDailyPct >= 0 ? "+" : "-", Math.abs(heroDailyPct));
+        int dailyColor = heroDailyPnl >= 0 ? R.color.gain : R.color.loss;
+        String profitLabel = "Total Profit";
+        boolean showProfit = true;
+
+        if (mode == AssetsOverview.HeroMode.TOTAL) {
+            double total = assets == null ? Double.NaN
+                    : AssetsOverview.totalUsd(heroStocksUsd, assets.totalIls, heroUsdIls);
+            // Profit and today's change cover the stocks only, and say so.
+            profitLabel = "Stocks Profit";
+            daily = "Stocks " + daily.toLowerCase(Locale.US);
+            if (Double.isNaN(total)) {
+                // Never call the stocks alone "the total".
+                title = "Stocks Value";
+                daily = assets == null ? "Total: loading assets…"
+                        : "Total: waiting for the USD/ILS rate";
+                dailyColor = R.color.pf_8fdff0;
+            } else {
+                title = "Total Value";
+                amount = String.format(Locale.US, "$%,.2f", total);
+            }
+        } else if (mode == AssetsOverview.HeroMode.ASSETS) {
+            title = "Assets Value";
+            showProfit = false;
+            amount = assets == null ? "…" : FundsFragment.ils(assets.totalIls);
+            double yearly = assets == null ? Double.NaN : assets.yearlyReturn;
+            daily = Double.isNaN(yearly) ? "" : String.format(Locale.US, "12M (estimate): %s%.2f%%",
+                    yearly >= 0 ? "+" : "-", Math.abs(yearly));
+            dailyColor = yearly < 0 ? R.color.loss : R.color.gain;
+        }
+
+        tvHeroTitle.setText(title + "  ▾");
+        tvPortfolioValue.setText(amount);
+        if (tvHeroDaily != null) {
+            tvHeroDaily.setText(daily);
+            tvHeroDaily.setTextColor(getResources().getColor(dailyColor, requireContext().getTheme()));
+        }
+        tvHeroProfitLabel.setText(profitLabel);
+        heroProfitPill.setVisibility(showProfit ? View.VISIBLE : View.GONE);
     }
 
     private void listenToPortfolio() {
@@ -226,7 +381,9 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
             tvOpenCount.setText(String.format(Locale.US, "%d Open", positionCount));
             tvTotalInvested.setText(String.format(Locale.US, "$%,.2f", invested));
             tvCash.setText(String.format(Locale.US, "$%,.2f", cash));
-            tvPortfolioValue.setText(String.format(Locale.US, "$%,.2f", portfolioValue));
+            heroStocksUsd = portfolioValue;
+            heroDailyPnl = dailyPnl;
+            heroDailyPct = dailyPct;
             // Lets the funds screen add the stocks to the total savings.
             requireContext().getSharedPreferences(MainActivity.PREFS_NAME, android.content.Context.MODE_PRIVATE)
                     .edit().putFloat(FundsFragment.PREF_PORTFOLIO_VALUE_USD, (float) portfolioValue).apply();
@@ -244,14 +401,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
             setSignedPercent(tvTotalPct, totalPct);
             setSignedAmount(tvDailyPnl, dailyPnl);
             setSignedPercent(tvDailyPct, dailyPct);
-            if (tvHeroDaily != null) {
-                tvHeroDaily.setText(String.format(Locale.US, "Today: %s$%,.2f (%s%.2f%%)",
-                        dailyPnl >= 0 ? "+" : "-", Math.abs(dailyPnl),
-                        dailyPct >= 0 ? "+" : "-", Math.abs(dailyPct)));
-                tvHeroDaily.setTextColor(getResources().getColor(
-                        dailyPnl >= 0 ? R.color.gain : R.color.loss,
-                        requireContext().getTheme()));
-            }
+            renderHero();
         });
     }
 
@@ -1087,6 +1237,12 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         if (userRef != null && cashListener != null) {
             userRef.child("portfolio-cash").removeEventListener(cashListener);
         }
+        if (userRef != null && fundsListener != null) {
+            userRef.child("funds").removeEventListener(fundsListener);
+        }
+        fundsListener = null;
+        assetsCard = null;
+        tvHeroTitle = null;
         recyclerView = null;
         adapter = null;
         super.onDestroyView();

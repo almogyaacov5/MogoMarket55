@@ -41,9 +41,12 @@
                     android:padding="20dp">
 
                     <TextView
+                        android:id="@+id/tvHeroTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Portfolio Value"
+                        android:background="?attr/selectableItemBackground"
+                        android:contentDescription="Choose what the total includes"
+                        android:text="Portfolio Value  ▾"
                         android:textColor="@color/pf_63d7f2"
                         android:textSize="24sp"
                         android:textStyle="bold" />
@@ -88,6 +91,7 @@
 
                 </LinearLayout>
                 <LinearLayout
+                    android:id="@+id/heroProfitPill"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="bottom|end"
@@ -117,6 +121,7 @@
                         android:visibility="gone" />
 
                     <TextView
+                        android:id="@+id/tvHeroProfitLabel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Total Profit"
