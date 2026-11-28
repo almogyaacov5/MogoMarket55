@@ -175,6 +175,14 @@ public class ExampleUnitTest {
     }
 
     @Test
+    public void dailyChangeIsMeasuredFromThePreviousClose() {
+        // 100 yesterday, up 10% today: worth 110, so the change is 10 (not 11).
+        assertEquals(10.0, DailyQuoteMath.dailyChange(110, 10), 0.0001);
+        assertEquals(-25.0, DailyQuoteMath.dailyChange(75, -25), 0.0001);
+        assertEquals(0.0, DailyQuoteMath.dailyChange(0, -100), 0.0001);
+    }
+
+    @Test
     public void tradeNumbersUseRomanNumerals() {
         assertEquals("I", StockData.toRomanNumeral(1));
         assertEquals("II", StockData.toRomanNumeral(2));

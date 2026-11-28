@@ -4,6 +4,8 @@ import android.app.AlertDialog;
 import android.app.DatePickerDialog;
 import android.content.Context;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
@@ -33,6 +35,11 @@ import org.json.JSONObject;
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.List;
 import java.util.Map;
 import java.util.Locale;
@@ -75,6 +82,9 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
     private static final float STALE_ALPHA = 0.5f;
     /** Quotes saved before this moment are requested again (pull to refresh). */
     private long forcedRefreshAt;
+    private final Set<String> loadingHidden = new HashSet<>();
+    private final ExecutorService hiddenQuoteExecutor = Executors.newFixedThreadPool(4);
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private double cashBalance;
     /** View-only mode for a portfolio someone shared with this user: no edit, close or screenshots. */
     private boolean readOnly;
@@ -122,8 +132,7 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
             marketValue += currentValue;
             totalPnl += currentValue - stock.tradeAmount;
             // Daily change in dollars: value now minus value at the previous close.
-            double dailyFactor = 1.0 + stock.dailyProfitLossPercent / 100.0;
-            dailyPnl += dailyFactor > 0 ? currentValue - currentValue / dailyFactor : 0;
+            dailyPnl += DailyQuoteMath.dailyChange(currentValue, stock.dailyProfitLossPercent);
         }
         portfolioSummaryListener.onPortfolioSummaryChanged(
                 invested, marketValue, totalPnl, dailyPnl, cashBalance, stocks.size());
@@ -745,6 +754,93 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
 
     // ========================= עדכון ה-UI =========================
 
+    // ========================= Quotes for cards that are off screen =========================
+
+    /**
+     * A card loads its own quote only when it is shown, but the totals cover every position.
+     * This loads the quotes of the positions that have no card yet. Call on the main thread,
+     * after the list has been laid out.
+     */
+    public void loadHiddenQuotes(Context context) {
+        Context app = context.getApplicationContext();
+        boolean appliedCached = false;
+        Set<String> toLoad = new LinkedHashSet<>();
+        for (StockData stock : stocks) {
+            if (stock == null || stock.symbol == null || stock.symbol.trim().isEmpty()) continue;
+            if (visibleHolders.containsKey(stock.symbol)) continue;
+            QuoteCache.Entry cached = QuoteCache.get(app, stock.symbol);
+            if (cached != null) {
+                stock.currentPrice = cached.price;
+                stock.dailyProfitLossPercent = cached.dailyChangePercent;
+                appliedCached = true;
+                if (cached.savedAt > forcedRefreshAt
+                        && System.currentTimeMillis() - cached.savedAt < QuoteCache.FRESH_MS) {
+                    continue;
+                }
+            }
+            toLoad.add(stock.symbol);
+        }
+        if (appliedCached) {
+            updatePortfolioSummary();
+            updatePortfolioAllocations();
+        }
+        for (String symbol : toLoad) {
+            if (!loadingHidden.add(symbol)) continue;
+            hiddenQuoteExecutor.execute(() -> {
+                float[] quote = loadQuote(symbol.trim());
+                mainHandler.post(() -> {
+                    loadingHidden.remove(symbol);
+                    if (quote == null) return;
+                    QuoteCache.put(app, symbol, quote[0], quote[1]);
+                    // The list may have been reloaded meanwhile, so match by symbol.
+                    for (StockData stock : stocks) {
+                        if (stock != null && symbol.equals(stock.symbol)) {
+                            stock.currentPrice = quote[0];
+                            stock.dailyProfitLossPercent = quote[1];
+                        }
+                    }
+                    updatePortfolioSummary();
+                    updatePortfolioAllocations();
+                });
+            });
+        }
+    }
+
+    /** {price, daily change in percent}, or null. Uses the same sources as the cards. */
+    private float[] loadQuote(String symbol) {
+        try {
+            boolean crypto = CryptoHelper.isCryptoSymbol(symbol);
+            boolean index = symbol.equalsIgnoreCase("SPX") || symbol.equalsIgnoreCase("^SPX")
+                    || symbol.equalsIgnoreCase("GSPC") || symbol.equalsIgnoreCase("^GSPC");
+            if (!crypto && (index || !FinnhubProxy.isAvailable())) {
+                String json = YahooQuoteFallback.finnhubQuoteJson(index ? "^GSPC" : symbol);
+                return json == null ? null : finnhubQuote(new JSONObject(json));
+            }
+            String url = crypto ? ApiConfig.BINANCE_24H + CryptoHelper.getPair(symbol)
+                    : ApiConfig.FINNHUB_QUOTE + URLEncoder.encode(symbol, StandardCharsets.UTF_8);
+            try (Response response = client.newCall(new Request.Builder().url(url).build()).execute()) {
+                if (!response.isSuccessful() || response.body() == null) return null;
+                JSONObject body = new JSONObject(response.body().string());
+                if (!crypto) return finnhubQuote(body);
+                return validQuote((float) body.getDouble("lastPrice"),
+                        (float) body.getDouble("priceChangePercent"));
+            }
+        } catch (IOException | org.json.JSONException e) {
+            Log.w("StocksAdapter", "Could not load quote for " + symbol, e);
+            return null;
+        }
+    }
+
+    private static float[] finnhubQuote(JSONObject body) throws org.json.JSONException {
+        float price = (float) body.getDouble("c");
+        return validQuote(price,
+                (float) DailyQuoteMath.percentChange(price, body.getDouble("pc")));
+    }
+
+    private static float[] validQuote(float price, float dailyPercent) {
+        return price > 0 && Float.isFinite(dailyPercent) ? new float[]{price, dailyPercent} : null;
+    }
+
     private void onFreshQuote(StockViewHolder holder, StockData stock,
                               float currentPrice, float dailyChangePercent,
                               int colorGain, int colorLoss,
@@ -773,7 +869,7 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
                 ? stock.tradeAmount * (totalChangePercent / 100.0) : 0;
 
         double currentValue    = (stock.tradeAmount > 0) ? stock.tradeAmount * (1 + totalChangePercent / 100.0) : 0;
-        double dailyPnlDollar  = (stock.tradeAmount > 0) ? currentValue * (dailyChangePercent / 100.0) : 0;
+        double dailyPnlDollar  = DailyQuoteMath.dailyChange(currentValue, dailyChangePercent);
 
         int gainLossColor      = totalChangePercent >= 0 ? colorGain : colorLoss;
         int dailyGainLossColor = dailyChangePercent >= 0 ? colorGain : colorLoss;
