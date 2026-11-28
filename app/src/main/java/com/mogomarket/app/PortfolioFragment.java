@@ -129,6 +129,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
             betaRequestKey = null;
             requestPortfolioBeta(cashBalance);
             adapter.refreshPrices();
+            loadHiddenQuotes();
         });
         view.findViewById(R.id.btnSharePortfolio).setOnClickListener(
                 v -> showPortfolioShareOptions());
@@ -294,6 +295,14 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         heroProfitPill.setVisibility(showProfit ? View.VISIBLE : View.GONE);
     }
 
+    /** Posted, so the cards on screen are laid out first and load their own quotes. */
+    private void loadHiddenQuotes() {
+        if (recyclerView == null) return;
+        recyclerView.post(() -> {
+            if (adapter != null && getContext() != null) adapter.loadHiddenQuotes(getContext());
+        });
+    }
+
     private void listenToPortfolio() {
         stocksListener = new ValueEventListener() {
             @Override
@@ -307,6 +316,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                     }
                 }
                 if (adapter != null) adapter.notifyDataSetChanged();
+                loadHiddenQuotes();
                 updateSummary();
             }
 
