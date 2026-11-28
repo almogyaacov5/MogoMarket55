@@ -61,7 +61,7 @@ public class FundsFragment extends Fragment {
 
     public static final String PREF_PORTFOLIO_VALUE_USD = "portfolio_value_usd";
     public static final String PREF_FUNDS_TOTAL_ILS = "funds_total_ils";
-    private static final String PREF_USD_ILS = "usd_ils_rate";
+    static final String PREF_USD_ILS = "usd_ils_rate";
     private static final long STALE_MS = 3L * 24 * 60 * 60 * 1000;
 
     private static final int[] PALETTE = {
@@ -117,6 +117,11 @@ public class FundsFragment extends Fragment {
         tvReturn = view.findViewById(R.id.tvFundsReturn);
         tvListTitle = view.findViewById(R.id.tvFundsListTitle);
         btnImport = view.findViewById(R.id.btnImportHarHakesef);
+
+        android.widget.CompoundButton showInPortfolio = view.findViewById(R.id.cbShowInPortfolio);
+        showInPortfolio.setChecked(prefs().getBoolean(AssetsOverview.PREF_SHOW_CARD, false));
+        showInPortfolio.setOnCheckedChangeListener((button, checked) ->
+                prefs().edit().putBoolean(AssetsOverview.PREF_SHOW_CARD, checked).apply());
 
         moreExpanded = false;
         TextView moreToggle = view.findViewById(R.id.tvMoreToggle);
