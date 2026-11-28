@@ -72,6 +72,9 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
     private OnTotalInvestedListener totalInvestedListener;
     private OnPortfolioSummaryListener portfolioSummaryListener;
     private final Map<String, StockViewHolder> visibleHolders = new HashMap<>();
+    private static final float STALE_ALPHA = 0.5f;
+    /** Quotes saved before this moment are requested again (pull to refresh). */
+    private long forcedRefreshAt;
     private double cashBalance;
     /** View-only mode for a portfolio someone shared with this user: no edit, close or screenshots. */
     private boolean readOnly;
@@ -294,7 +297,14 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
         holder.changePercentDetailText.setText("...");
         holder.pnlDollarText.setText("-");
 
-        if (!CryptoHelper.isCryptoSymbol(sym)) {
+        Bitmap savedLogo = LogoCache.fromMemory(sym);
+        if (savedLogo == null && !CryptoHelper.isCryptoSymbol(sym)) {
+            savedLogo = LogoCache.fromDisk(ctx, sym);
+            if (savedLogo != null) LogoCache.remember(sym, savedLogo);
+        }
+        if (savedLogo != null) {
+            holder.stockLogoBackground.setImageBitmap(savedLogo);
+        } else if (!CryptoHelper.isCryptoSymbol(sym)) {
             holder.stockLogoBackground.setImageBitmap(null);
             String logoUrl = ApiConfig.FINNHUB_LOGO + sym + ".png";
             Request logoRequest = new Request.Builder().url(logoUrl).build();
@@ -328,11 +338,11 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
                     Bitmap bitmap = BitmapFactory.decodeByteArray(
                             imageBytes, 0, imageBytes.length, options);
                     if (bitmap != null) {
+                        LogoCache.save(ctx.getApplicationContext(), sym, bitmap);
+                        LogoCache.remember(sym, bitmap);
                         holder.itemView.post(() -> {
                             if (sym.equals(holder.boundSymbol)) {
                                 holder.stockLogoBackground.setImageBitmap(bitmap);
-                            } else {
-                                bitmap.recycle();
                             }
                         });
                     }
@@ -342,10 +352,25 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
             holder.stockLogoBackground.setImageBitmap(null);
         }
 
-        if (CryptoHelper.isCryptoSymbol(sym)) {
-            fetchCryptoQuote(sym, stock, holder, colorGain, colorLoss, textPrimary, textSecondary, colorNeutral);
-        } else {
-            fetchStockQuote(sym, stock, holder, colorGain, colorLoss, textPrimary, textSecondary, colorNeutral);
+        // Show today's last quote at once (dimmed until it is current), then update it.
+        holder.currentPriceText.setAlpha(1f);
+        QuoteCache.Entry cached = QuoteCache.get(ctx, stock.symbol);
+        holder.showingCachedQuote = cached != null;
+        boolean isFresh = false;
+        if (cached != null) {
+            isFresh = cached.savedAt > forcedRefreshAt
+                    && System.currentTimeMillis() - cached.savedAt < QuoteCache.FRESH_MS;
+            if (!isFresh) holder.currentPriceText.setAlpha(STALE_ALPHA);
+            updateHolderWithPrices(holder, stock, cached.price, cached.dailyChangePercent,
+                    colorGain, colorLoss, textPrimary, textSecondary, colorNeutral);
+        }
+
+        if (!isFresh) {
+            if (CryptoHelper.isCryptoSymbol(sym)) {
+                fetchCryptoQuote(sym, stock, holder, colorGain, colorLoss, textPrimary, textSecondary, colorNeutral);
+            } else {
+                fetchStockQuote(sym, stock, holder, colorGain, colorLoss, textPrimary, textSecondary, colorNeutral);
+            }
         }
 
         holder.btnEdit.setOnClickListener(view -> showEditDialog(ctx, stock));
@@ -576,9 +601,7 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
         String urlTicker = ApiConfig.BINANCE_24H + pair;
         client.newCall(new Request.Builder().url(urlTicker).build()).enqueue(new Callback() {
             @Override public void onFailure(@NonNull Call call, @NonNull IOException e) {
-                holder.currentPriceText.post(() -> { holder.currentPriceText.setText("?"); holder.currentPriceText.setTextColor(colorNeutral); });
-                holder.changePercentText.post(() -> holder.changePercentText.setText("N/A"));
-                holder.changePercentDetailText.post(() -> holder.changePercentDetailText.setText("N/A"));
+                showUnavailableQuote(holder, stock.symbol, colorNeutral);
             }
             @Override public void onResponse(@NonNull Call call, @NonNull Response response) throws IOException {
                 try {
@@ -586,7 +609,7 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
                     float currentPrice       = (float) obj.getDouble("lastPrice");
                     float dailyChangePercent = (float) obj.getDouble("priceChangePercent");
                     if (currentPrice == 0f) return;
-                    updateHolderWithPrices(holder, stock, currentPrice, dailyChangePercent,
+                    onFreshQuote(holder, stock, currentPrice, dailyChangePercent,
                             colorGain, colorLoss, textPrimary, textSecondary, colorNeutral);
                 } catch (Exception ignored) {}
             }
@@ -614,14 +637,12 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
         String url = ApiConfig.FINNHUB_QUOTE + encodedSymbol;
         client.newCall(new Request.Builder().url(url).build()).enqueue(new Callback() {
             @Override public void onFailure(@NonNull Call call, @NonNull IOException e) {
-                holder.currentPriceText.post(() -> { holder.currentPriceText.setText("?"); holder.currentPriceText.setTextColor(colorNeutral); });
-                holder.changePercentText.post(() -> holder.changePercentText.setText("N/A"));
-                holder.changePercentDetailText.post(() -> holder.changePercentDetailText.setText("N/A"));
+                showUnavailableQuote(holder, stock.symbol, colorNeutral);
             }
             @Override public void onResponse(@NonNull Call call, @NonNull Response response) throws IOException {
                 try {
                     if (!response.isSuccessful() || response.body() == null) {
-                        showUnavailableQuote(holder, symbol, colorNeutral);
+                        showUnavailableQuote(holder, stock.symbol, colorNeutral);
                         return;
                     }
                     JSONObject obj = new JSONObject(response.body().string());
@@ -630,14 +651,14 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
                     float dailyChangePercent = (float) DailyQuoteMath.percentChange(
                             currentPrice, previousClose);
                     if (currentPrice <= 0f || !Float.isFinite(dailyChangePercent)) {
-                        showUnavailableQuote(holder, symbol, colorNeutral);
+                        showUnavailableQuote(holder, stock.symbol, colorNeutral);
                         return;
                     }
-                    updateHolderWithPrices(holder, stock, currentPrice, dailyChangePercent,
+                    onFreshQuote(holder, stock, currentPrice, dailyChangePercent,
                             colorGain, colorLoss, textPrimary, textSecondary, colorNeutral);
                 } catch (Exception error) {
                     Log.w("StocksAdapter", "Could not parse quote for " + symbol, error);
-                    showUnavailableQuote(holder, symbol, colorNeutral);
+                    showUnavailableQuote(holder, stock.symbol, colorNeutral);
                 } finally {
                     response.close();
                 }
@@ -699,7 +720,7 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
                                 showUnavailableQuote(holder, stock.symbol, colorNeutral);
                                 return;
                             }
-                            updateHolderWithPrices(holder, stock, last, dailyChange,
+                            onFreshQuote(holder, stock, last, dailyChange,
                                     colorGain, colorLoss, textPrimary, textSecondary, colorNeutral);
                         } catch (Exception error) {
                             showUnavailableQuote(holder, stock.symbol, colorNeutral);
@@ -713,6 +734,8 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
                                       int colorNeutral) {
         holder.itemView.post(() -> {
             if (targetSymbol == null || !targetSymbol.equals(holder.boundSymbol)) return;
+            // Keep the dimmed earlier price rather than replacing it with "?".
+            if (holder.showingCachedQuote) return;
             holder.currentPriceText.setText("?");
             holder.currentPriceText.setTextColor(colorNeutral);
             holder.changePercentText.setText("N/A");
@@ -721,6 +744,20 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
     }
 
     // ========================= עדכון ה-UI =========================
+
+    private void onFreshQuote(StockViewHolder holder, StockData stock,
+                              float currentPrice, float dailyChangePercent,
+                              int colorGain, int colorLoss,
+                              int textPrimary, int textSecondary, int colorNeutral) {
+        QuoteCache.put(holder.itemView.getContext(), stock.symbol, currentPrice, dailyChangePercent);
+        holder.currentPriceText.post(() -> {
+            if (stock.symbol != null && stock.symbol.equals(holder.boundSymbol)) {
+                holder.currentPriceText.setAlpha(1f);
+            }
+        });
+        updateHolderWithPrices(holder, stock, currentPrice, dailyChangePercent,
+                colorGain, colorLoss, textPrimary, textSecondary, colorNeutral);
+    }
 
     private void updateHolderWithPrices(StockViewHolder holder, StockData stock,
                                         float currentPrice, float dailyChangePercent,
@@ -1048,6 +1085,7 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
         ImageButton btnScreenshots;
         ImageView stockLogoBackground;
         String boundSymbol;
+        boolean showingCachedQuote;
         int accentColor;
 
         public StockViewHolder(@NonNull View itemView) {
@@ -1080,7 +1118,10 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
         }
     }
 
-    public void refreshPrices() { notifyDataSetChanged(); }
+    public void refreshPrices() {
+        forcedRefreshAt = System.currentTimeMillis();
+        notifyDataSetChanged();
+    }
 
     private void showSellPriceDialog(Context context, StockData stock) {
         String symbol = stock.symbol;

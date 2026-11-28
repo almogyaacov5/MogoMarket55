@@ -149,6 +149,32 @@ public class ExampleUnitTest {
     }
 
     @Test
+    public void portfolioBetaDoublesForTwiceTheMovesAndIsUnavailableWithoutHistory() {
+        java.util.Map<Long, Double> benchmark = new java.util.HashMap<>();
+        java.util.Map<Long, Double> leveraged = new java.util.HashMap<>();
+        double benchmarkPrice = 100;
+        double leveragedPrice = 100;
+        for (long day = 0; day < 25; day++) {
+            double move = day % 2 == 0 ? 0.01 : -0.005;
+            benchmarkPrice *= 1 + move;
+            leveragedPrice *= 1 + 2 * move;
+            benchmark.put(day, benchmarkPrice);
+            leveraged.put(day, leveragedPrice);
+        }
+        java.util.Map<String, java.util.Map<Long, Double>> histories =
+                new java.util.HashMap<>();
+        histories.put("SPY", benchmark);
+        histories.put("SSO", leveraged);
+        java.util.Map<String, Double> weights = new java.util.HashMap<>();
+        weights.put("SSO", 1.0);
+        assertEquals(2.0, PortfolioBetaFetcher.calculateBeta(histories, weights), 0.001);
+
+        weights.put("MISSING", 1.0);
+        org.junit.Assert.assertNull(PortfolioBetaFetcher.calculateBeta(histories, weights));
+        assertEquals("BTC-USD", PortfolioBetaFetcher.historySymbol("BINANCE:BTCUSDT"));
+    }
+
+    @Test
     public void tradeNumbersUseRomanNumerals() {
         assertEquals("I", StockData.toRomanNumeral(1));
         assertEquals("II", StockData.toRomanNumeral(2));

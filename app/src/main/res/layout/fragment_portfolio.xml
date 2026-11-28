@@ -149,8 +149,13 @@
                 android:layout_height="32dp"
                 android:minWidth="0dp"
                 android:minHeight="0dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:maxLines="1"
                 android:paddingHorizontal="8dp"
-                android:text="קופות"
+                android:paddingVertical="0dp"
+                android:text="Assets"
+                android:textAllCaps="false"
                 android:textColor="@color/pf_34d399"
                 android:textSize="11sp" />
 

@@ -120,7 +120,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         com.google.android.material.button.MaterialButton btnFunds = view.findViewById(R.id.btnFunds);
         float fundsTotal = requireContext().getSharedPreferences(MainActivity.PREFS_NAME,
                 android.content.Context.MODE_PRIVATE).getFloat(FundsFragment.PREF_FUNDS_TOTAL_ILS, 0f);
-        if (fundsTotal > 0) btnFunds.setText("קופות " + FundsFragment.ilsShort(fundsTotal));
+        if (fundsTotal > 0) btnFunds.setText("Assets " +FundsFragment.ilsShort(fundsTotal));
         btnFunds.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.fundsFragment));
         tvCash.setOnLongClickListener(v -> {
             showCashDialog();
@@ -312,9 +312,11 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         betaRequestKey = requestKey;
         tvPortfolioBeta.setText("Portfolio beta vs. S&P 500: calculating");
         PortfolioBetaFetcher.fetch(positions, cash, (beta, error) -> {
-            if (!isAdded()) return;
-            requireActivity().runOnUiThread(() -> {
-                if (tvPortfolioBeta == null || !requestKey.equals(betaRequestKey)) return;
+            // The result arrives on a background thread, after the screen may have closed.
+            android.app.Activity activity = getActivity();
+            if (activity == null) return;
+            activity.runOnUiThread(() -> {
+                if (!isAdded() || tvPortfolioBeta == null || !requestKey.equals(betaRequestKey)) return;
                 tvPortfolioBeta.setText(beta == null
                         ? "Portfolio beta vs. S&P 500: unavailable"
                         : String.format(Locale.US, "Portfolio beta vs. S&P 500: %.2f", beta));
