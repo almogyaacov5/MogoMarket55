@@ -115,6 +115,8 @@ public class FundsFragment extends Fragment {
         view.findViewById(R.id.btnImportHarHakesef).setOnClickListener(v -> showImportHelp());
 
         SharedPreferences prefs = prefs();
+        view.findViewById(R.id.btnFundsBack).setOnClickListener(
+                v -> androidx.navigation.Navigation.findNavController(v).popBackStack());
         float cachedRate = prefs.getFloat(PREF_USD_ILS, 0f);
         if (cachedRate > 0) usdIls = cachedRate;
         loadUsdIls();

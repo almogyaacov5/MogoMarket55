@@ -41,6 +41,9 @@ public final class FinnhubProxy implements Interceptor {
 
     private static final String QUOTE_PATH = "/api/v1/quote";
     private static final long FUNCTION_RETRY_MS = 5 * 60 * 1000L;
+    /** Quotes have a backup source, so they wait less for the server function than other calls. */
+    private static final long QUOTE_TIMEOUT_SECONDS = 6;
+    private static final long OTHER_TIMEOUT_SECONDS = 20;
     private static volatile long functionDownUntil = 0L;
 
     private FinnhubProxy() {}
@@ -131,7 +134,10 @@ public final class FinnhubProxy implements Interceptor {
 
         try {
             HttpsCallableResult result = Tasks.await(FirebaseFunctions.getInstance()
-                    .getHttpsCallable("finnhub").call(data), 20, TimeUnit.SECONDS);
+                    .getHttpsCallable("finnhub").call(data),
+                    QUOTE_PATH.equals(request.url().encodedPath())
+                            ? QUOTE_TIMEOUT_SECONDS : OTHER_TIMEOUT_SECONDS,
+                    TimeUnit.SECONDS);
             Object payload = result.getData();
             if (!(payload instanceof Map)) return respond(request, 502, "{}");
             Map<?, ?> map = (Map<?, ?>) payload;
