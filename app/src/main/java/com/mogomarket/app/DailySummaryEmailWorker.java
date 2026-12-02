@@ -21,6 +21,7 @@ public class DailySummaryEmailWorker extends Worker {
     private static final String KEY_MANUAL = "manual";
     private static final String KEY_NOTIFY = "notify";
     private static final String KEY_WEEKLY = "weekly";
+    private static final String KEY_PERIOD_DAYS = "period_days";
     private static final int MAX_ATTEMPTS = 3;
 
     public DailySummaryEmailWorker(@NonNull Context context, @NonNull WorkerParameters params) {
@@ -54,9 +55,21 @@ public class DailySummaryEmailWorker extends Worker {
         schedule(context, manual, notify, weekly, name, ExistingWorkPolicy.REPLACE);
     }
 
+    /** A summary of the last {@code days} days, chosen by the user. */
+    public static void enqueuePeriod(Context context, int days) {
+        schedule(context, true, true, true, "period_summary_manual",
+                ExistingWorkPolicy.REPLACE, days);
+    }
+
     private static void schedule(Context context, boolean manual, boolean notify, boolean weekly,
                                  String name, ExistingWorkPolicy policy) {
+        schedule(context, manual, notify, weekly, name, policy, 0);
+    }
+
+    private static void schedule(Context context, boolean manual, boolean notify, boolean weekly,
+                                 String name, ExistingWorkPolicy policy, int periodDays) {
         Data input = new Data.Builder()
+                .putInt(KEY_PERIOD_DAYS, periodDays)
                 .putBoolean(KEY_MANUAL, manual)
                 .putBoolean(KEY_NOTIFY, notify)
                 .putBoolean(KEY_WEEKLY, weekly)
@@ -79,10 +92,12 @@ public class DailySummaryEmailWorker extends Worker {
         boolean notify = getInputData().getBoolean(KEY_NOTIFY, false);
         boolean weekly = getInputData().getBoolean(KEY_WEEKLY, false);
 
-        long[] window = weekly ? DailySummaryEmailService.weeklyReportWindow()
+        int periodDays = getInputData().getInt(KEY_PERIOD_DAYS, 0);
+        long[] window = periodDays > 0 ? DailySummaryEmailService.periodWindow(periodDays)
+                : weekly ? DailySummaryEmailService.weeklyReportWindow()
                 : DailySummaryEmailService.defaultReportWindow();
         boolean sent = DailySummaryEmailService.sendSummaryNow(
-                context, window[0], window[1], notify, weekly);
+                context, window[0], window[1], notify, weekly, periodDays > 0);
         if (sent) {
             if (!manual && !weekly) {
                 // Lets the catch-up check know today's scheduled summary is already out.

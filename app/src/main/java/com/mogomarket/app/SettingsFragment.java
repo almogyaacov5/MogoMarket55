@@ -1,6 +1,7 @@
 package com.mogomarket.app;
 
 import android.app.AlertDialog;
+import android.widget.EditText;
 import android.app.ProgressDialog;
 import android.app.TimePickerDialog;
 import android.content.Intent;
@@ -232,6 +233,7 @@ public class SettingsFragment extends Fragment {
         }
 
         setupWeeklySummarySection(v);
+        setupPeriodSummaryButton(v);
 
         setupDefaultSymbolSection(v);
         setupDefaultChartTimeframe(v);
@@ -462,6 +464,68 @@ public class SettingsFragment extends Fragment {
             Calendar.WEDNESDAY, Calendar.THURSDAY, Calendar.FRIDAY, Calendar.SATURDAY};
     private static final String[] WEEK_DAY_NAMES = {"Sunday", "Monday", "Tuesday", "Wednesday",
             "Thursday", "Friday", "Saturday"};
+
+    /** Sends a summary for a period the user picks: two weeks, a month, or any number of days. */
+    private void setupPeriodSummaryButton(View v) {
+        MaterialButton button = v.findViewById(R.id.btnSendPeriodEmail);
+        if (button == null) return;
+        button.setOnClickListener(view -> {
+            FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+            if (user == null || user.isAnonymous() || user.getEmail() == null
+                    || user.getEmail().trim().isEmpty()) {
+                Toast.makeText(requireContext(), "No valid user email found",
+                        Toast.LENGTH_SHORT).show();
+                return;
+            }
+            String[] labels = {"Last 7 days", "Last 14 days", "Last 30 days", "Last 90 days",
+                    "Last 365 days", "Custom number of days..."};
+            int[] days = {7, 14, 30, 90, 365, 0};
+            new AlertDialog.Builder(requireContext())
+                    .setTitle("Summary for a period")
+                    .setItems(labels, (dialog, which) -> {
+                        if (days[which] > 0) {
+                            sendPeriodSummary(days[which]);
+                        } else {
+                            askCustomDays();
+                        }
+                    })
+                    .setNegativeButton("Cancel", null)
+                    .show();
+        });
+    }
+
+    private void askCustomDays() {
+        EditText input = new EditText(requireContext());
+        input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        input.setHint("Number of days (1 to 730)");
+        int padding = Math.round(20 * getResources().getDisplayMetrics().density);
+        input.setPadding(padding, padding / 2, padding, padding / 2);
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Custom period")
+                .setView(input)
+                .setPositiveButton("Send", (dialog, which) -> {
+                    int value;
+                    try {
+                        value = Integer.parseInt(input.getText().toString().trim());
+                    } catch (NumberFormatException e) {
+                        value = 0;
+                    }
+                    if (value < 1 || value > 730) {
+                        Toast.makeText(requireContext(), "Enter 1 to 730 days",
+                                Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    sendPeriodSummary(value);
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void sendPeriodSummary(int days) {
+        Toast.makeText(requireContext(), "Sending a summary of the last " + days + " days...",
+                Toast.LENGTH_SHORT).show();
+        DailySummaryEmailWorker.enqueuePeriod(requireContext(), days);
+    }
 
     private void setupWeeklySummarySection(View v) {
         SwitchMaterial switchWeekly = v.findViewById(R.id.switchWeeklyEmail);

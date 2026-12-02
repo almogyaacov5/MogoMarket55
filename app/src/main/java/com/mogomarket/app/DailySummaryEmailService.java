@@ -135,6 +135,25 @@ public class DailySummaryEmailService extends BroadcastReceiver {
 
     static boolean sendSummaryNow(Context context, long startMillis, long endMillis,
                                   boolean showSuccessNotification, boolean weekly) {
+        return sendSummaryNow(context, startMillis, endMillis, showSuccessNotification, weekly,
+                false);
+    }
+
+    /** A summary for a period the user chose (a number of days ending at midnight today). */
+    static long[] periodWindow(int days) {
+        Calendar end = Calendar.getInstance();
+        end.set(Calendar.HOUR_OF_DAY, 0);
+        end.set(Calendar.MINUTE, 0);
+        end.set(Calendar.SECOND, 0);
+        end.set(Calendar.MILLISECOND, 0);
+        Calendar start = (Calendar) end.clone();
+        start.add(Calendar.DAY_OF_YEAR, -Math.max(1, days));
+        return new long[]{start.getTimeInMillis(), end.getTimeInMillis()};
+    }
+
+    static boolean sendSummaryNow(Context context, long startMillis, long endMillis,
+                                  boolean showSuccessNotification, boolean weekly,
+                                  boolean customPeriod) {
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         if (user == null || user.isAnonymous()) {
             return fail(context, "You are not signed in with an account (guest mode can't send email).");
@@ -156,6 +175,7 @@ public class DailySummaryEmailService extends BroadcastReceiver {
             boolean hebrew = "he".equals(prefs.getString(KEY_LANGUAGE, "en"));
             input.hebrew = hebrew;
             input.weekly = weekly;
+            input.customPeriod = customPeriod;
             input.periodStart = startMillis;
             Locale mailLocale = hebrew ? new Locale("he", "IL") : Locale.US;
             if (weekly) {
@@ -209,7 +229,9 @@ public class DailySummaryEmailService extends BroadcastReceiver {
 
             DailySummaryReport.Rendered rendered = DailySummaryReport.build(input);
             String subject = weekly
-                    ? (hebrew ? "MogoMarket סיכום שבועי - " : "MogoMarket Weekly Summary - ")
+                    ? (customPeriod
+                    ? (hebrew ? "MogoMarket סיכום תקופתי - " : "MogoMarket Period Summary - ")
+                    : (hebrew ? "MogoMarket סיכום שבועי - " : "MogoMarket Weekly Summary - "))
                             + input.dateTitle
                     : (hebrew ? "MogoMarket סיכום יומי - " : "MogoMarket Daily Summary - ")
                             + new SimpleDateFormat("EEE d MMM", mailLocale).format(new Date());

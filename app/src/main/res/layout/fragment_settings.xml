@@ -622,6 +622,17 @@
                     style="@style/Widget.Material3.Button.TonalButton"
                     app:cornerRadius="14dp" />
 
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnSendPeriodEmail"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:layout_marginTop="8dp"
+                    android:text="&#128197; Summary for a period"
+                    android:textAllCaps="false"
+                    android:textSize="14sp"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    app:cornerRadius="14dp" />
+
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

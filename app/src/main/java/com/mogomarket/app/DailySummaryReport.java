@@ -67,8 +67,18 @@ final class DailySummaryReport {
     // Weekly report: changes are since the start of the week instead of the previous close.
     private static boolean weekly;
 
+    // A period the user chose (for example 30 days): the weekly wording is swapped for "period".
+    private static boolean customPeriod;
+
     private static String s(String en, String hebrew) {
-        return he ? hebrew : en;
+        String text = he ? hebrew : en;
+        if (customPeriod && weekly) {
+            text = text.replace("This week", "This period").replace("this week", "this period")
+                    .replace("THIS WEEK", "THIS PERIOD").replace("Weekly Summary", "Period Summary")
+                    .replace("סיכום שבועי", "סיכום תקופתי").replace("שבועי", "תקופתי")
+                    .replace("השבוע", "בתקופה");
+        }
+        return text;
     }
 
     private static String endAlign() {
@@ -102,6 +112,8 @@ final class DailySummaryReport {
         boolean hebrew;
         /** Weekly summary: every change is measured since {@link #periodStart}. */
         boolean weekly;
+        /** With {@link #weekly}: the period was chosen by the user, so it is not called a week. */
+        boolean customPeriod;
         long periodStart;
         List<String> enabledItems = new ArrayList<>();
         String dateTitle;
@@ -168,6 +180,7 @@ final class DailySummaryReport {
     static Rendered build(Input in) {
         he = in.hebrew;
         weekly = in.weekly;
+        customPeriod = in.customPeriod;
 
         List<Quote> market = new ArrayList<>();
         addIf(in, market, ITEM_SPX, "S&P 500", "S&P 500", "^GSPC");
