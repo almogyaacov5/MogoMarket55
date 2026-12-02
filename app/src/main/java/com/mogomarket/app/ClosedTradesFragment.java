@@ -190,7 +190,7 @@ public class ClosedTradesFragment extends Fragment {
 
                 @Override
                 public void onCancelled(@NonNull DatabaseError error) {
-                    Toast.makeText(getContext(), "שגיאה בטעינת נתונים", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(getContext(), "Error loading data", Toast.LENGTH_SHORT).show();
                 }
             };
             closedTradesRef.addValueEventListener(closedTradesListener);
@@ -256,38 +256,38 @@ public class ClosedTradesFragment extends Fragment {
 
     private void showAiTradeAnalysis() {
         if (closedTrades == null || closedTrades.isEmpty()) {
-            Toast.makeText(requireContext(), "אין עסקאות סגורות לניתוח", Toast.LENGTH_SHORT).show();
+            Toast.makeText(requireContext(), "No closed trades to analyze", Toast.LENGTH_SHORT).show();
             return;
         }
 
         ClosedTradeAnalytics analytics = ClosedTradeAnalytics.calculate(closedTrades);
         StringBuilder context = new StringBuilder()
-                .append("מספר עסקאות: ").append(closedTrades.size())
+                .append("Number of trades: ").append(closedTrades.size())
                 .append("\nProfit factor: ").append(analytics.profitFactor)
-                .append("\nרווח ממוצע: ").append(analytics.averageWin)
-                .append("\nהפסד ממוצע: ").append(analytics.averageLoss)
-                .append("\nמשך החזקה ממוצע בימים: ").append(analytics.averageHoldingDays)
-                .append("\nירידה מרבית: ").append(analytics.maxDrawdown);
+                .append("\nAverage win: ").append(analytics.averageWin)
+                .append("\nAverage loss: ").append(analytics.averageLoss)
+                .append("\nAverage holding days: ").append(analytics.averageHoldingDays)
+                .append("\nMax drawdown: ").append(analytics.maxDrawdown);
         if (analytics.bestStrategy != null) {
-            context.append("\nאסטרטגיה מובילה: ").append(analytics.bestStrategy)
+            context.append("\nBest strategy: ").append(analytics.bestStrategy)
                     .append(" (").append(analytics.bestStrategyWinRate)
-                    .append("% הצלחה, ").append(analytics.bestStrategyTrades).append(" עסקאות)");
+                    .append("% success, ").append(analytics.bestStrategyTrades).append(" trades)");
         }
-        context.append("\n\nעסקאות אחרונות:");
+        context.append("\n\nRecent trades:");
         int start = Math.max(0, closedTrades.size() - 30);
         for (int i = start; i < closedTrades.size(); i++) {
             StockData trade = closedTrades.get(i);
             if (trade == null) continue;
             context.append("\n")
                     .append(trade.symbol == null ? "?" : trade.symbol)
-                    .append(" | כניסה: ").append(trade.buyPrice)
-                    .append(" | יציאה: ").append(trade.sellPrice)
-                    .append(" | רווח/הפסד: ").append(StockData.calculateProfitLoss(trade))
-                    .append(" | אסטרטגיה: ")
-                    .append(trade.strategyTag == null ? "לא צוין" : trade.strategyTag);
+                    .append(" | Entry: ").append(trade.buyPrice)
+                    .append(" | Exit: ").append(trade.sellPrice)
+                    .append(" | P&L: ").append(StockData.calculateProfitLoss(trade))
+                    .append(" | Strategy: ")
+                    .append(trade.strategyTag == null ? "Not specified" : trade.strategyTag);
         }
         AiChatDialog.show(requireContext(),
-                "נתח את היסטוריית העסקאות שלי, הצבע על דפוסים והצע שאלות לשיפור.",
+                "Analyze my trade history, point out patterns and suggest questions for improvement.",
                 context.toString());
     }
 
@@ -495,11 +495,11 @@ public class ClosedTradesFragment extends Fragment {
 
     private void showDeleteConfirmDialog(StockData trade) {
         new AlertDialog.Builder(getContext())
-                .setTitle("מחיקת עסקה")
-                .setMessage("האם אתה בטוח שברצונך למחוק את עסקת " + trade.symbol
-                        + " " + trade.tradeNumber + "?\nהפעולה אינה ניתנת לביטול.")
-                .setPositiveButton("מחק", (dialog, which) -> deleteTradeFromFirebase(trade))
-                .setNegativeButton("ביטול", (d, w) -> d.cancel())
+                .setTitle("Delete trade")
+                .setMessage("Are you sure you want to delete the trade " + trade.symbol
+                        + " " + trade.tradeNumber + "?\nThis cannot be undone.")
+                .setPositiveButton("Delete", (dialog, which) -> deleteTradeFromFirebase(trade))
+                .setNegativeButton("Cancel", (d, w) -> d.cancel())
                 .show();
     }
 
@@ -511,40 +511,40 @@ public class ClosedTradesFragment extends Fragment {
                 .addOnSuccessListener(a -> {
                     TradeScreenshotStorage.deleteAll(trade.screenshotPaths);
                     if (getContext() != null) {
-                        Toast.makeText(getContext(), "\u2705 העסקה נמחקה בהצלחה",
+                        Toast.makeText(getContext(), "\u2705 Trade deleted",
                                 Toast.LENGTH_SHORT).show();
                     }
                 })
                 .addOnFailureListener(e ->
-                        Toast.makeText(getContext(), "שגיאה במחיקה: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+                        Toast.makeText(getContext(), "Error deleting: " + e.getMessage(), Toast.LENGTH_SHORT).show());
     }
 
     // ==================== עריכה ====================
 
     private void showEditDialog(StockData trade) {
         AlertDialog.Builder builder = new AlertDialog.Builder(getContext());
-        builder.setTitle("עריכת עסקה: " + trade.symbol + " " + trade.tradeNumber);
+        builder.setTitle("Edit trade: " + trade.symbol + " " + trade.tradeNumber);
 
         LinearLayout layout = new LinearLayout(getContext());
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setPadding(60, 40, 60, 20);
 
         final EditText inputBuy = new EditText(getContext());
-        inputBuy.setHint("מחיר קנייה ($)");
+        inputBuy.setHint("Buy price ($)");
         inputBuy.setInputType(android.text.InputType.TYPE_CLASS_NUMBER |
                 android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
         inputBuy.setText(String.valueOf(trade.buyPrice));
         layout.addView(inputBuy);
 
         final EditText inputSell = new EditText(getContext());
-        inputSell.setHint("מחיר מכירה ($)");
+        inputSell.setHint("Sell price ($)");
         inputSell.setInputType(android.text.InputType.TYPE_CLASS_NUMBER |
                 android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
         inputSell.setText(String.valueOf(trade.sellPrice));
         layout.addView(inputSell);
 
         final EditText inputAmount = new EditText(getContext());
-        inputAmount.setHint("סכום הושקע ($)");
+        inputAmount.setHint("Amount invested ($)");
         inputAmount.setInputType(android.text.InputType.TYPE_CLASS_NUMBER |
                 android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
         inputAmount.setText(trade.tradeAmount > 0 ? String.valueOf(trade.tradeAmount) : "");
@@ -610,7 +610,7 @@ public class ClosedTradesFragment extends Fragment {
         layout.addView(sector);
 
         builder.setView(layout);
-        builder.setPositiveButton("שמור שינויים", (dialog, which) -> {
+        builder.setPositiveButton("Save changes", (dialog, which) -> {
             try {
                 String buyStr    = inputBuy.getText().toString();
                 String sellStr   = inputSell.getText().toString();
@@ -619,7 +619,7 @@ public class ClosedTradesFragment extends Fragment {
                 String exitFeesStr = inputExitFees.getText().toString().trim();
                 String taxesStr = inputTaxes.getText().toString().trim();
                 if (buyStr.isEmpty() || sellStr.isEmpty()) {
-                    Toast.makeText(getContext(), "נא למלא את כל השדות", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(getContext(), "Please fill in all fields", Toast.LENGTH_SHORT).show();
                     return;
                 }
                 double entryFees = entryFeesStr.isEmpty() ? 0 : Double.parseDouble(entryFeesStr);
@@ -628,7 +628,7 @@ public class ClosedTradesFragment extends Fragment {
                 if (entryFees < 0 || exitFees < 0 || taxes < 0
                         || !Double.isFinite(entryFees) || !Double.isFinite(exitFees)
                         || !Double.isFinite(taxes)) {
-                    Toast.makeText(getContext(), "עמלות ומסים חייבים להיות מספרים חיוביים",
+                    Toast.makeText(getContext(), "Fees and taxes must be positive numbers",
                             Toast.LENGTH_SHORT).show();
                     return;
                 }
@@ -644,10 +644,10 @@ public class ClosedTradesFragment extends Fragment {
                         "None".equals(mood.getSelectedItem().toString())
                                 ? "" : mood.getSelectedItem().toString());
             } catch (NumberFormatException e) {
-                Toast.makeText(getContext(), "נא להזין מספרים תקינים בלבד", Toast.LENGTH_SHORT).show();
+                Toast.makeText(getContext(), "Please enter valid numbers only", Toast.LENGTH_SHORT).show();
             }
         });
-        builder.setNegativeButton("ביטול", (d, w) -> d.cancel());
+        builder.setNegativeButton("Cancel", (d, w) -> d.cancel());
         builder.show();
     }
 
@@ -733,12 +733,12 @@ public class ClosedTradesFragment extends Fragment {
                                    @Nullable DataSnapshot currentData) {
                 if (!isAdded() || getContext() == null) return;
                 if (error != null) {
-                    Toast.makeText(getContext(), "שגיאה בעדכון: " + error.getMessage(),
+                    Toast.makeText(getContext(), "Error updating: " + error.getMessage(),
                             Toast.LENGTH_SHORT).show();
                 } else if (committed) {
-                    Toast.makeText(getContext(), "העסקה עודכנה בהצלחה", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(getContext(), "Trade updated", Toast.LENGTH_SHORT).show();
                 } else {
-                    Toast.makeText(getContext(), "הנתונים שהוזנו אינם תקינים",
+                    Toast.makeText(getContext(), "The data entered is not valid",
                             Toast.LENGTH_SHORT).show();
                 }
             }

@@ -33,14 +33,14 @@ import java.util.Map;
 public class AiChatDialog {
 
     private static final String SYSTEM_PROMPT =
-            "אתה יועץ פיננסי מקצועי בתוך אפליקציית מסחר. ענה תמיד בעברית, תמציתי, ברור ומסודר. "
-                    + "הסתמך רק על הנתונים שקיבלת ואל תמציא מספרים. הדגש סיכונים, "
-                    + "והזכר בקצרה שזה אינו ייעוץ השקעות כשמדובר בהמלצה.";
+            "You are a professional financial advisor inside a trading app. Always answer in English, concise, clear and well organized. "
+                    + "Rely only on the data you were given and never invent numbers. Emphasize risks, "
+                    + "and briefly remind that this is not investment advice when you give a recommendation.";
 
     private static final String[] CHART_SUGGESTIONS = {
-            "נתח את הגרף", "מה הסיכונים?", "איפה תמיכה והתנגדות?", "מה המגמה?"};
+            "Analyze the chart", "What are the risks?", "Where are support and resistance?", "What is the trend?"};
     private static final String[] GENERAL_SUGGESTIONS = {
-            "מה הדפוסים בעסקאות שלי?", "איך אפשר להשתפר?", "מה הטעויות החוזרות?"};
+            "What patterns are in my trades?", "How can I improve?", "What mistakes do I repeat?"};
 
     private static final int MAX_STORED_TURNS = 40;
     private static final int MAX_SENT_TURNS = 12;
@@ -54,7 +54,7 @@ public class AiChatDialog {
     /** Entry point used by the chart screen. */
     public static void showForChart(Context context, String symbol, String chartContext) {
         showChat(context, "AI · " + symbol, "chart:" + symbol, chartContext,
-                "נתח את הגרף והסבר את המגמה והסיכונים.", CHART_SUGGESTIONS);
+                "Analyze the chart and explain the trend and the risks.", CHART_SUGGESTIONS);
     }
 
     public static void showChat(final Context context, String title, final String historyKey,
@@ -86,7 +86,7 @@ public class AiChatDialog {
         header.addView(titleView, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView clear = new TextView(context);
-        clear.setText("נקה");
+        clear.setText("Clear");
         clear.setTextSize(13f);
         clear.setTextColor(context.getColor(R.color.text_secondary));
         clear.setPadding(Math.round(10 * dp), Math.round(6 * dp), Math.round(10 * dp),
@@ -116,7 +116,7 @@ public class AiChatDialog {
         inputRow.setOrientation(LinearLayout.HORIZONTAL);
         inputRow.setGravity(Gravity.CENTER_VERTICAL);
         final EditText input = new EditText(context);
-        input.setHint("שאל על הגרף...");
+        input.setHint("Ask about the chart...");
         input.setHintTextColor(context.getColor(R.color.text_secondary));
         input.setTextColor(context.getColor(R.color.text_primary));
         input.setTextSize(15f);
@@ -131,7 +131,7 @@ public class AiChatDialog {
         inputRow.addView(input, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         final MaterialButton send = new MaterialButton(context);
-        send.setText("שלח");
+        send.setText("Send");
         send.setAllCaps(false);
         send.setCornerRadius(Math.round(22 * dp));
         LinearLayout.LayoutParams sendParams = new LinearLayout.LayoutParams(
@@ -157,7 +157,7 @@ public class AiChatDialog {
             if (q.isEmpty() || busy[0]) return;
             if (!LLMService.isConfigured()) {
                 messages.addView(bubble(context, dp, false,
-                        "צריך להתחבר לחשבון כדי להשתמש בעוזר ה-AI."));
+                        "Sign in to an account to use the AI assistant."));
                 scrollDown.run();
                 return;
             }
@@ -167,12 +167,12 @@ public class AiChatDialog {
             turns.add(new LLMService.Turn("user", q));
             trim(turns);
             messages.addView(bubble(context, dp, true, q));
-            pending[0] = bubble(context, dp, false, "מקליד...");
+            pending[0] = bubble(context, dp, false, "Typing...");
             messages.addView(pending[0]);
             scrollDown.run();
 
             String system = SYSTEM_PROMPT + (contextText == null || contextText.trim().isEmpty()
-                    ? "" : "\n\nהקשר נוכחי:\n" + contextText);
+                    ? "" : "\n\nCurrent context:\n" + contextText);
             List<LLMService.Turn> recent = new ArrayList<>(turns.subList(
                     Math.max(0, turns.size() - MAX_SENT_TURNS), turns.size()));
             llm.chat(system, recent, new LLMService.LLMCallback() {
@@ -187,7 +187,7 @@ public class AiChatDialog {
                 public void onFailure(Throwable t) {
                     // The failed question stays out of the history so it can be retried.
                     if (!turns.isEmpty()) turns.remove(turns.size() - 1);
-                    finish("⚠ " + (t.getMessage() == null ? "שגיאה" : t.getMessage()));
+                    finish("⚠ " + (t.getMessage() == null ? "Error" : t.getMessage()));
                 }
 
                 private void finish(String text) {
@@ -263,7 +263,7 @@ public class AiChatDialog {
 
     private static void addIntro(Context context, float dp, LinearLayout messages) {
         messages.addView(bubble(context, dp, false,
-                "היי! אפשר לשאול אותי כל שאלה על הנתונים שמוצגים כאן, או ללחוץ על אחת ההצעות למטה."));
+                "Hi! Ask me anything about the data shown here, or tap one of the suggestions below."));
     }
 
     private static void trim(List<LLMService.Turn> turns) {
