@@ -769,13 +769,28 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         String date = index >= 0 && index < dateLabels.size() ? dateLabels.get(index) : "";
         showCrosshairInfo(price, date);
         if (crosshairDetails == null) return;
-        StringBuilder sb = new StringBuilder();
+        android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder();
         if (index >= 0 && index < currentEntries.size()) {
             CandleEntry c = currentEntries.get(index);
             sb.append("O ").append(formatPrice(c.getOpen(), symbol))
               .append("  H ").append(formatPrice(c.getHigh(), symbol))
               .append("\nL ").append(formatPrice(c.getLow(), symbol))
               .append("  C ").append(formatPrice(c.getClose(), symbol));
+            // How much this candle rose or fell: close against the previous close
+            // (against its own open for the first candle).
+            float base = index > 0 ? currentEntries.get(index - 1).getClose() : c.getOpen();
+            if (base > 0f) {
+                float change = c.getClose() - base;
+                float changePct = change / base * 100f;
+                String line = String.format(java.util.Locale.US, "Chg %s%s (%s%.2f%%)",
+                        change >= 0 ? "+" : "-", formatPrice(Math.abs(change), symbol),
+                        change >= 0 ? "+" : "-", Math.abs(changePct));
+                int start = sb.length() + 1;
+                sb.append("\n").append(line);
+                sb.setSpan(new android.text.style.ForegroundColorSpan(
+                                change >= 0 ? 0xFF22C55E : 0xFFEF4444),
+                        start, sb.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
         }
         if (showVolume && index >= 0 && index < currentVolumes.size()
                 && currentVolumes.size() == currentEntries.size()) {

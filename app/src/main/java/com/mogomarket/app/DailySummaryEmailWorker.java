@@ -31,6 +31,12 @@ public class DailySummaryEmailWorker extends Worker {
         schedule(context, false, false, false, "daily_summary_scheduled");
     }
 
+    /** From the catch-up check: KEEP, so it never doubles a send that is already queued. */
+    public static void enqueueCatchUp(Context context) {
+        schedule(context, false, false, false, "daily_summary_scheduled",
+                ExistingWorkPolicy.KEEP);
+    }
+
     public static void enqueueManual(Context context, boolean showSuccessNotification) {
         schedule(context, true, showSuccessNotification, false, "daily_summary_manual");
     }
@@ -45,6 +51,11 @@ public class DailySummaryEmailWorker extends Worker {
 
     private static void schedule(Context context, boolean manual, boolean notify, boolean weekly,
                                  String name) {
+        schedule(context, manual, notify, weekly, name, ExistingWorkPolicy.REPLACE);
+    }
+
+    private static void schedule(Context context, boolean manual, boolean notify, boolean weekly,
+                                 String name, ExistingWorkPolicy policy) {
         Data input = new Data.Builder()
                 .putBoolean(KEY_MANUAL, manual)
                 .putBoolean(KEY_NOTIFY, notify)
@@ -57,7 +68,7 @@ public class DailySummaryEmailWorker extends Worker {
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 2, TimeUnit.MINUTES)
                 .build();
         WorkManager.getInstance(context.getApplicationContext())
-                .enqueueUniqueWork(name, ExistingWorkPolicy.REPLACE, request);
+                .enqueueUniqueWork(name, policy, request);
     }
 
     @NonNull
@@ -72,7 +83,17 @@ public class DailySummaryEmailWorker extends Worker {
                 : DailySummaryEmailService.defaultReportWindow();
         boolean sent = DailySummaryEmailService.sendSummaryNow(
                 context, window[0], window[1], notify, weekly);
-        if (sent) return Result.success();
+        if (sent) {
+            if (!manual && !weekly) {
+                // Lets the catch-up check know today's scheduled summary is already out.
+                context.getSharedPreferences(DailySummaryEmailService.PREFS_NAME,
+                                Context.MODE_PRIVATE).edit()
+                        .putString(DailySummaryEmailService.KEY_LAST_SENT_DAY,
+                                DailySummaryEmailService.dayKey(java.util.Calendar.getInstance()))
+                        .apply();
+            }
+            return Result.success();
+        }
 
         if (manual || getRunAttemptCount() + 1 >= MAX_ATTEMPTS) {
             DailySummaryEmailService.showFailureNotification(context, weekly);

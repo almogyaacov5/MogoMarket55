@@ -169,6 +169,13 @@
             android:text="🧮 Position size calculator" />
 
         <Button
+            android:id="@+id/btnEntryRules"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginBottom="10dp"
+            android:text="📋 My entry rules" />
+
+        <Button
             android:id="@+id/btnAddStock"
             android:layout_width="match_parent"
             android:layout_height="52dp"

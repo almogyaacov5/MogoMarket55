@@ -45,6 +45,12 @@ public class DailySummaryEmailService extends BroadcastReceiver {
     public static final String KEY_RECIPIENT = "daily_email_recipient";
     public static final String KEY_ITEM_PREFIX = "daily_email_item_";
     public static final String KEY_LANGUAGE = "daily_email_language"; // "en" or "he"
+    public static final String KEY_LAST_SENT_DAY = "daily_email_last_sent_day";
+
+    static String dayKey(Calendar c) {
+        return String.format(Locale.US, "%04d-%02d-%02d", c.get(Calendar.YEAR),
+                c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH));
+    }
 
     // Weekly summary: its own on/off, day and time. Content, language and recipient are
     // shared with the daily summary.
@@ -303,6 +309,8 @@ public class DailySummaryEmailService extends BroadcastReceiver {
             cancelDailySummary(context);
             return;
         }
+        // Backup in case the alarm below is delayed or dropped by the phone.
+        DailySummaryCatchUpWorker.ensureScheduled(context);
 
         AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         if (alarmManager == null) {
@@ -416,6 +424,7 @@ public class DailySummaryEmailService extends BroadcastReceiver {
     }
 
     public static void cancelDailySummary(Context context) {
+        DailySummaryCatchUpWorker.cancel(context);
         AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         if (alarmManager != null) alarmManager.cancel(buildPendingIntent(context));
     }

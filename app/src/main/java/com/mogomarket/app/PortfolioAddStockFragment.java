@@ -77,6 +77,8 @@ public class PortfolioAddStockFragment extends Fragment {
     private EditText editBuyPrice, editTargetPrice, editStopLoss, editTradeAmount,
             editShares, editEntryFees, editNotes;
     private Button btnAddStock;
+    /** Result of the entry rules checklist for the trade being added ("" when no rules). */
+    private String entryRulesSummary = "";
     private Button btnEntryScreenshot;
     private Button btnOpenDate;
     private long selectedOpenedAt;
@@ -180,7 +182,14 @@ public class PortfolioAddStockFragment extends Fragment {
         });
         setupTradeInputSync();
         applyTheme();
-        btnAddStock.setOnClickListener(view -> addStock());
+        v.findViewById(R.id.btnEntryRules).setOnClickListener(
+                view -> TradingRules.showManager(requireContext()));
+        // With rules set, the user ticks them off first; the result is saved in the trade notes.
+        btnAddStock.setOnClickListener(view -> TradingRules.confirmEntry(requireContext(),
+                summary -> {
+                    entryRulesSummary = summary;
+                    addStock();
+                }));
         btnEntryScreenshot.setOnClickListener(view -> screenshotPicker.launch("image/*"));
         return v;
     }
@@ -731,7 +740,8 @@ public class PortfolioAddStockFragment extends Fragment {
         data.targetPrice = targetPrice;
         data.stopLossPrice = stopLossPrice;
         data.openedAt = selectedOpenedAt;
-        data.notes       = notes;
+        data.notes       = entryRulesSummary.isEmpty() ? notes
+                : (notes.isEmpty() ? entryRulesSummary : notes + "\n" + entryRulesSummary);
         data.name        = selectedCompanyName;
         String strategy = spinnerStrategy.getSelectedItem().toString();
         data.strategyTag = strategy.endsWith("(optional)") ? "" : strategy;

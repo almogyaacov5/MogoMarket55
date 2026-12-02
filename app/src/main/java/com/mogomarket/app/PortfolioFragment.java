@@ -705,6 +705,9 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
             if (stock == null || stock.symbol == null || stock.buyPrice <= 0) continue;
             double current = stock.currentPrice > 0 ? stock.currentPrice : stock.buyPrice;
             double shares = stock.shares > 0 ? stock.shares : stock.tradeAmount / stock.buyPrice;
+            // Firebase rejects NaN and Infinity, which would fail the whole share.
+            if (Double.isNaN(current) || Double.isInfinite(current)
+                    || Double.isNaN(shares) || Double.isInfinite(shares)) continue;
             double pnl = stock.tradeAmount > 0
                     ? (current - stock.buyPrice) * shares : 0;
             Map<String, Object> trade = new LinkedHashMap<>();
@@ -860,6 +863,12 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
     private void showShareError(Exception error) {
         if (!isAdded() || getContext() == null) return;
         String message = error.getLocalizedMessage();
+        if (message != null && message.toLowerCase(Locale.US).contains("permission")) {
+            // The sharing rules (FIREBASE_RULES_TRADE_SHARING.md and
+            // FIREBASE_RULES_LIVE_PORTFOLIO_SHARING.md) are missing in the Firebase console.
+            message = "permission denied. The sharing rules are not published in Firebase "
+                    + "(Realtime Database > Rules).";
+        }
         Toast.makeText(getContext(), "Couldn't share trade: "
                         + (message == null ? "unknown error" : message),
                 Toast.LENGTH_LONG).show();

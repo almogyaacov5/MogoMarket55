@@ -40,6 +40,7 @@ public class MainActivity extends AppCompatActivity {
     private static final int RC_NOTIF = 1002;
 
     private NavController navController;
+    private com.google.firebase.auth.FirebaseAuth.AuthStateListener emailIndexListener;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -65,7 +66,10 @@ public class MainActivity extends AppCompatActivity {
         }
 
         requestNotificationPermission();
-        PortfolioFragment.registerEmailIndex();
+        // Runs now and again whenever someone signs in, so a user who logs in during this
+        // session can be found by email right away (trade sharing needs it).
+        emailIndexListener = auth -> PortfolioFragment.registerEmailIndex();
+        com.google.firebase.auth.FirebaseAuth.getInstance().addAuthStateListener(emailIndexListener);
 
         // NavHost + NavController
         NavHostFragment navHostFragment =
@@ -479,6 +483,9 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        if (emailIndexListener != null) {
+            com.google.firebase.auth.FirebaseAuth.getInstance().removeAuthStateListener(emailIndexListener);
+        }
         // אפס את ה-session symbol כדי שפתיחה הבאה תתחיל מ-fixed
         SharedViewModel vm = new ViewModelProvider(this).get(SharedViewModel.class);
         vm.clearSessionSymbol();
