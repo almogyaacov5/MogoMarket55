@@ -127,11 +127,23 @@ final class DailySummaryReport {
     // Market data
     // -------------------------------------------------------------------------------------
 
+    /** Yahoo chart range that reaches back to {@code sinceMillis}, with a few days of margin. */
+    static String rangeFor(long sinceMillis) {
+        long days = (System.currentTimeMillis() - sinceMillis) / (24L * 60 * 60 * 1000) + 5;
+        if (days <= 30) return "1mo";
+        if (days <= 90) return "3mo";
+        if (days <= 180) return "6mo";
+        if (days <= 365) return "1y";
+        if (days <= 730) return "2y";
+        return "5y";
+    }
+
     static void loadQuote(Quote q) {
         try {
             String url = ApiConfig.YAHOO_CHART
                     + URLEncoder.encode(q.symbol, StandardCharsets.UTF_8).replace("+", "%20")
-                    + (q.changeSince > 0 ? "?range=1mo&interval=1d" : "?range=5d&interval=1d");
+                    + (q.changeSince > 0 ? "?range=" + rangeFor(q.changeSince) + "&interval=1d"
+                    : "?range=5d&interval=1d");
             Request req = new Request.Builder().url(url)
                     .header("User-Agent", "Mozilla/5.0").build();
             try (Response r = CLIENT.newCall(req).execute()) {

@@ -128,6 +128,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         heroUsdIls = prefs().getFloat(FundsFragment.PREF_USD_ILS, 0f);
         loadUsdIls();
 
+        view.findViewById(R.id.btnReturnPeriod).setOnClickListener(v -> chooseReturnPeriod());
         view.findViewById(R.id.btnAddStockToPortfolio).setOnClickListener(
                 v -> Navigation.findNavController(v).navigate(R.id.portfolioAddStockFragment));
         PullRefreshLayout pullRefresh = view.findViewById(R.id.pullRefresh);
@@ -376,6 +377,101 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
             public void onCancelled(@NonNull DatabaseError error) { }
         };
         userRef.child("closed-trades").addValueEventListener(closedTradesListener);
+    }
+
+    /** Asks for a period (week, month, 3 months, ... or any number of days). */
+    private void chooseReturnPeriod() {
+        if (stocks.isEmpty() && !realizedLoaded) {
+            Toast.makeText(getContext(), "No trades yet", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String[] labels = {"Last week", "Last 2 weeks", "Last month", "Last 3 months",
+                "Last 6 months", "Last year", "Custom number of days..."};
+        int[] days = {7, 14, 30, 90, 180, 365, 0};
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Return over a period")
+                .setItems(labels, (dialog, which) -> {
+                    if (days[which] > 0) {
+                        showReturnForPeriod(days[which], labels[which].toLowerCase(Locale.US));
+                    } else {
+                        askReturnDays();
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void askReturnDays() {
+        EditText input = new EditText(requireContext());
+        input.setInputType(InputType.TYPE_CLASS_NUMBER);
+        input.setHint("Number of days (1 to 1825)");
+        int padding = Math.round(20 * getResources().getDisplayMetrics().density);
+        input.setPadding(padding, padding / 2, padding, padding / 2);
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Custom period")
+                .setView(input)
+                .setPositiveButton("Show", (dialog, which) -> {
+                    int value;
+                    try {
+                        value = Integer.parseInt(input.getText().toString().trim());
+                    } catch (NumberFormatException e) {
+                        value = 0;
+                    }
+                    if (value < 1 || value > 1825) {
+                        Toast.makeText(getContext(), "Enter 1 to 1825 days",
+                                Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    showReturnForPeriod(value, "last " + value + " days");
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void showReturnForPeriod(int days, String label) {
+        if (userRef == null) return;
+        Toast.makeText(getContext(), "Calculating...", Toast.LENGTH_SHORT).show();
+        List<StockData> open = new ArrayList<>(stocks);
+        userRef.child("closed-trades").get().addOnSuccessListener(snapshot -> {
+            List<StockData> closed = new ArrayList<>();
+            for (DataSnapshot child : snapshot.getChildren()) {
+                StockData trade = child.getValue(StockData.class);
+                if (trade != null) closed.add(trade);
+            }
+            new Thread(() -> {
+                PeriodReturn result = PeriodReturn.calculate(open, closed, days);
+                if (getActivity() == null) return;
+                getActivity().runOnUiThread(() -> showReturnResult(label, days, result));
+            }).start();
+        }).addOnFailureListener(error -> {
+            if (getContext() != null) {
+                Toast.makeText(getContext(), "Couldn't load trades", Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    private void showReturnResult(String label, int days, PeriodReturn r) {
+        if (!isAdded() || getContext() == null) return;
+        StringBuilder message = new StringBuilder();
+        if (r.base <= 0) {
+            message.append("There are no trades to measure in this period.");
+        } else {
+            message.append(String.format(Locale.US, "%s%.2f%%\n%s$%,.2f on $%,.2f\n\n",
+                    r.percent >= 0 ? "+" : "-", Math.abs(r.percent),
+                    r.pnl >= 0 ? "+" : "-", Math.abs(r.pnl), r.base));
+            message.append(String.format(Locale.US,
+                    "%d open positions and %d trades closed in the period.\n",
+                    r.openCount, r.closedCount));
+        }
+        message.append("\nAn estimate from your trades. Cash and deposits are not included, ")
+                .append("and a trade opened before the period is counted from its entry ")
+                .append("when it closed inside it.");
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Return, " + label)
+                .setMessage(message.toString())
+                .setPositiveButton("OK", null)
+                .setNeutralButton("Another period", (d, w) -> chooseReturnPeriod())
+                .show();
     }
 
     private void updateSummary() {
