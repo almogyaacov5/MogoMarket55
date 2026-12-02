@@ -147,7 +147,7 @@ public class LLMService {
 
     public void askQuestion(String symbol, String question, String context,
                             List<Float> closes, AnalysisCallback callback) {
-        String pricesStr = "לא זמין";
+        String pricesStr = "Not available";
         if (closes != null && closes.size() >= 2) {
             String[] formatted = closes.subList(0, Math.min(5, closes.size()))
                     .stream()
@@ -156,12 +156,12 @@ public class LLMService {
             pricesStr = String.join(", ", formatted);
         }
         String prompt = String.format(
-                "אתה יועץ פיננסי מקצועי. ענה תמיד בעברית, תמציתי וברור.\n\n" +
-                        "שאלה על מניה %s:\n\n" +
-                        "שאלה: %s\n\n" +
-                        "הקשר: %s\n" +
-                        "מחירי סגירה אחרונים: %s\n\n" +
-                        "ענה בעברית בלבד, תמציתי ומקצועי.",
+                "You are a professional financial advisor. Always answer in English, concise and clear.\n\n" +
+                        "Question about stock %s:\n\n" +
+                        "Question: %s\n\n" +
+                        "Context: %s\n" +
+                        "Latest closing prices: %s\n\n" +
+                        "Answer in English only, concise and professional.",
                 symbol, question, context, pricesStr);
         List<Turn> turns = new ArrayList<>();
         turns.add(new Turn("user", prompt));
