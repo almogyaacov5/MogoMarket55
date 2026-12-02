@@ -51,6 +51,13 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
     private DatabaseReference portfolioStocksRef;
     private ValueEventListener stocksListener;
     private ValueEventListener cashListener;
+    private ValueEventListener closedTradesListener;
+    /** Profit from closed trades; the all-time percent waits until it has loaded. */
+    private double realizedPnl = 0;
+    private boolean realizedLoaded = false;
+    private double lastInvested, lastMarketValue, lastOpenPnl, lastDailyPnl, lastCash;
+    private int lastPositionCount;
+    private boolean hasLastSummary = false;
     private TextView tvOpenCount, tvTotalPnl, tvTotalPct, tvDailyPnl, tvDailyPct;
     private TextView tvTotalInvested, tvCash, tvPortfolioValue, tvHeroDaily, tvFearGreed;
     private TextView tvConcentrationAlert;
@@ -348,6 +355,27 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
             }
         };
         userRef.child("portfolio-cash").addValueEventListener(cashListener);
+
+        closedTradesListener = new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                double sum = 0;
+                for (DataSnapshot child : snapshot.getChildren()) {
+                    StockData trade = child.getValue(StockData.class);
+                    if (trade != null) sum += StockData.calculateProfitLoss(trade);
+                }
+                realizedPnl = sum;
+                realizedLoaded = true;
+                if (hasLastSummary) {
+                    showPortfolioSummary(lastInvested, lastMarketValue, lastOpenPnl,
+                            lastDailyPnl, lastCash, lastPositionCount);
+                }
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) { }
+        };
+        userRef.child("closed-trades").addValueEventListener(closedTradesListener);
     }
 
     private void updateSummary() {
@@ -358,7 +386,15 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                                       double dailyPnl, double cash, int positionCount) {
         if (getActivity() == null || getView() == null) return;
         requestPortfolioBeta(cash);
-        double totalPct = invested > 0 ? totalPnl / invested * 100.0 : 0.0;
+        lastInvested = invested; lastMarketValue = marketValue; lastOpenPnl = totalPnl;
+        lastDailyPnl = dailyPnl; lastCash = cash; lastPositionCount = positionCount;
+        hasLastSummary = true;
+        // All time: open profit plus closed trades, against what was put in
+        // (portfolio value, stocks and cash, minus the profit).
+        double allTimePnl = totalPnl + realizedPnl;
+        double allTimeBase = marketValue + cash - allTimePnl;
+        boolean showAllTimePct = realizedLoaded && allTimeBase > 0;
+        double totalPct = showAllTimePct ? allTimePnl / allTimeBase * 100.0 : 0.0;
         double previousValue = marketValue - dailyPnl;
         double dailyPct = previousValue > 0 ? dailyPnl / previousValue * 100.0 : 0.0;
         double portfolioValue = marketValue + cash;
@@ -406,9 +442,14 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
             } else {
                 concentrationRiskCard.setVisibility(View.GONE);
             }
-            setSignedAmount(tvTotalPnl, totalPnl);
+            setSignedAmount(tvTotalPnl, realizedLoaded ? allTimePnl : totalPnl);
             tvTotalPnl.setTextColor(0xFFFFB84D);
-            setSignedPercent(tvTotalPct, totalPct);
+            if (showAllTimePct) {
+                setSignedPercent(tvTotalPct, totalPct);
+                tvTotalPct.setVisibility(View.VISIBLE);
+            } else {
+                tvTotalPct.setVisibility(View.GONE);
+            }
             setSignedAmount(tvDailyPnl, dailyPnl);
             setSignedPercent(tvDailyPct, dailyPct);
             renderHero();
@@ -1247,6 +1288,10 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         if (userRef != null && cashListener != null) {
             userRef.child("portfolio-cash").removeEventListener(cashListener);
         }
+        if (userRef != null && closedTradesListener != null) {
+            userRef.child("closed-trades").removeEventListener(closedTradesListener);
+        }
+        closedTradesListener = null;
         if (userRef != null && fundsListener != null) {
             userRef.child("funds").removeEventListener(fundsListener);
         }
