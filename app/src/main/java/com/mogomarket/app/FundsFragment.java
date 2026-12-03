@@ -129,7 +129,7 @@ public class FundsFragment extends Fragment {
         moreToggle.setOnClickListener(v -> {
             moreExpanded = !moreExpanded;
             moreSection.setVisibility(moreExpanded ? View.VISIBLE : View.GONE);
-            moreToggle.setText(moreExpanded ? "עוד מידע  ▲" : "עוד מידע  ▼");
+            moreToggle.setText(moreExpanded ? "More info  ▲" : "More info  ▼");
         });
 
         btnRefresh.setOnClickListener(v -> refreshFromServer(false));
@@ -145,7 +145,7 @@ public class FundsFragment extends Fragment {
 
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         if (user == null) {
-            tvEmpty.setText("כדי לשמור קופות צריך להתחבר לחשבון.");
+            tvEmpty.setText("Sign in to an account to save funds.");
             return;
         }
         fundsRef = FirebaseDatabase.getInstance().getReference("users")
@@ -168,7 +168,7 @@ public class FundsFragment extends Fragment {
 
             @Override
             public void onCancelled(@NonNull DatabaseError error) {
-                toast("לא ניתן לקרוא את הקופות: " + error.getMessage());
+                toast("Could not read the funds: " + error.getMessage());
             }
         };
         fundsRef.addValueEventListener(fundsListener);
@@ -222,7 +222,7 @@ public class FundsFragment extends Fragment {
                 }
             }
             if (f.feeAboveAverage()) {
-                feeAlerts.add(String.format(Locale.US, "• %s: %.2f%% (ממוצע במסלול %.2f%%)",
+                feeAlerts.add(String.format(Locale.US, "• %s: %.2f%% (track average %.2f%%)",
                         f.displayName(), f.effectiveFee(), f.market.peerAvgFee));
             }
         }
@@ -233,43 +233,43 @@ public class FundsFragment extends Fragment {
         tvReturn.setVisibility(returnWeight > 0 ? View.VISIBLE : View.GONE);
         if (returnWeight > 0) {
             double yearly = returnSum / returnWeight;
-            tvReturn.setText("תשואת הקופות ב־12 חודשים (הערכה): "
+            tvReturn.setText("Funds 12-month return (estimate): "
                     + String.format(Locale.US, "‎%s%.2f%%", yearly > 0 ? "+" : "", yearly)
                     + (returnCount < funds.size()
-                    ? " · לפי " + returnCount + " מתוך " + funds.size() + " קופות" : ""));
+                    ? " · based on " + returnCount + " of " + funds.size() + " funds" : ""));
             tvReturn.setTextColor(color(yearly < 0 ? R.color.pf_ff7279 : R.color.pf_34d399));
         }
-        tvListTitle.setText(funds.isEmpty() ? "הקופות שלי" : "הקופות שלי (" + funds.size() + ")");
+        tvListTitle.setText(funds.isEmpty() ? "My funds" : "My funds (" + funds.size() + ")");
         btnImport.setVisibility(funds.isEmpty() ? View.VISIBLE : View.GONE);
         tvAsOf.setText(funds.isEmpty() ? "" : latestPeriod > 0
-                ? funds.size() + " קופות · הערכה לפי נתוני " + SavingsFund.periodLabel(latestPeriod)
-                : funds.size() + " קופות · לפי היתרות שהוזנו");
+                ? funds.size() + " funds · estimate based on data from " + SavingsFund.periodLabel(latestPeriod)
+                : funds.size() + " funds · based on the balances entered");
 
         double stocksUsd = prefs().getFloat(PREF_PORTFOLIO_VALUE_USD, 0f);
         if (stocksUsd > 0 && !Double.isNaN(usdIls)) {
             double stocksIls = stocksUsd * usdIls;
-            tvStocksIls.setText(String.format(Locale.US, "תיק המניות: $%,.0f ≈ %s (שער %.3f)",
+            tvStocksIls.setText(String.format(Locale.US, "Stock portfolio: $%,.0f ≈ %s (rate %.3f)",
                     stocksUsd, ils(stocksIls), usdIls));
-            tvCombined.setText("סה\"כ כולל מניות: " + ils(total + stocksIls));
+            tvCombined.setText("Total including stocks: " + ils(total + stocksIls));
             if (total + stocksIls > 0) {
-                tvCombined.append(String.format(Locale.US, "\nחיסכון ארוך טווח %.0f%% · מניות %.0f%%",
+                tvCombined.append(String.format(Locale.US, "\nLong-term savings %.0f%% · stocks %.0f%%",
                         total / (total + stocksIls) * 100, stocksIls / (total + stocksIls) * 100));
             }
         } else if (stocksUsd > 0) {
-            tvStocksIls.setText(String.format(Locale.US, "תיק המניות: $%,.0f (ממתין לשער הדולר)", stocksUsd));
+            tvStocksIls.setText(String.format(Locale.US, "Stock portfolio: $%,.0f (waiting for the dollar rate)", stocksUsd));
             tvCombined.setText("");
         } else {
-            tvStocksIls.setText("תיק המניות יתווסף כאן אחרי פתיחת מסך הפורטפוליו.");
+            tvStocksIls.setText("The stock portfolio will appear here after you open the Portfolio screen.");
             tvCombined.setText("");
         }
         tvExposure.setText(exposureWeight > 0 ? String.format(Locale.US,
-                "חשיפה משוקללת של הקופות: מניות %.0f%% · חו\"ל %.0f%%",
+                "Weighted exposure of the funds: stocks %.0f%% · abroad %.0f%%",
                 stockSum / exposureWeight, foreignSum / exposureWeight) : "");
 
         cardFeeAlert.setVisibility(feeAlerts.isEmpty() ? View.GONE : View.VISIBLE);
         if (!feeAlerts.isEmpty()) {
-            tvFeeAlert.setText("⚠ דמי ניהול גבוהים מהממוצע במסלול:\n" + String.join("\n", feeAlerts)
-                    + "\nאפשר לבקש מהקופה הפחתה, או לשקול מעבר לקופה זולה יותר באותו מסלול.");
+            tvFeeAlert.setText("⚠ Management fees above the track average:\n" + String.join("\n", feeAlerts)
+                    + "\nYou can ask the fund for a reduction, or consider moving to a cheaper fund on the same track.");
         }
 
         renderAllocation(byTrack, total);
@@ -309,16 +309,16 @@ public class FundsFragment extends Fragment {
         TextView name = text(f.displayName(), 16, R.color.pf_ffffff, true);
         name.setTextColor(accent);
         box.addView(row(value, name));
-        box.addView(text(f.trackLabel() + (f.active ? "" : " · לא פעילה"), 12, R.color.pf_8d9aae, false));
+        box.addView(text(f.trackLabel() + (f.active ? "" : " · inactive"), 12, R.color.pf_8d9aae, false));
 
         SavingsFund.Market m = f.market;
         double yearly = m == null ? Double.NaN : m.return12m;
         double fee = f.effectiveFee();
-        String feeText = Double.isNaN(fee) ? "" : String.format(Locale.US, "דמי ניהול %.2f%%%s", fee,
+        String feeText = Double.isNaN(fee) ? "" : String.format(Locale.US, "Management fee %.2f%%%s", fee,
                 f.feeAboveAverage() ? " ▲" : "");
         TextView feeView = text(feeText, 13,
                 f.feeAboveAverage() ? R.color.pf_ff7279 : R.color.pf_e6ddf4, false);
-        TextView yieldView = text(Double.isNaN(yearly) ? "" : pct("12 חודשים", yearly), 13,
+        TextView yieldView = text(Double.isNaN(yearly) ? "" : pct("12 months", yearly), 13,
                 yearly < 0 ? R.color.pf_ff7279 : R.color.pf_34d399, false);
         LinearLayout stats = row(feeView, yieldView);
         stats.setPadding(0, dp(6), 0, 0);
@@ -333,10 +333,10 @@ public class FundsFragment extends Fragment {
     @Nullable
     private String dataProblem(SavingsFund f) {
         SavingsFund.Market m = f.market;
-        if (f.fundId <= 0) return "חסר מספר קופה, ולכן אין תשואות. פתחו את הקופה וקשרו אותה.";
-        if (m == null) return "ממתין לנתונים מהשרת. לחצו על \"רענון\".";
-        if (m.notFound) return "מספר הקופה " + f.fundId + " לא נמצא. בדקו את המספר.";
-        if (!m.error.isEmpty() && m.period == 0) return "העדכון נכשל: " + m.error;
+        if (f.fundId <= 0) return "The fund number is missing, so there are no returns. Open the fund and link it.";
+        if (m == null) return "Waiting for data from the server. Tap \"Refresh\".";
+        if (m.notFound) return "Fund number " + f.fundId + " was not found. Check the number.";
+        if (!m.error.isEmpty() && m.period == 0) return "Update failed: " + m.error;
         return null;
     }
 
@@ -353,7 +353,7 @@ public class FundsFragment extends Fragment {
         page.setPadding(dp(12), dp(10), dp(12), dp(40));
 
         TextView back = text("←", 26, R.color.pf_ffffff, false);
-        back.setContentDescription("חזרה לרשימת הקופות");
+        back.setContentDescription("Back to the funds list");
         back.setPadding(dp(8), 0, dp(16), 0);
         back.setOnClickListener(v -> dialog.dismiss());
         LinearLayout header = row(back, text(f.displayName(), 19, R.color.pf_ffffff, true));
@@ -362,7 +362,7 @@ public class FundsFragment extends Fragment {
 
         MaterialCardView hero = card(0x66FFB84D);
         LinearLayout heroBox = box(hero);
-        heroBox.addView(text("שווי משוער", 13, R.color.pf_8d9aae, false));
+        heroBox.addView(text("Estimated value", 13, R.color.pf_8d9aae, false));
         heroBox.addView(text(ils(f.currentValue()), 32, R.color.pf_ffffff, true));
         page.addView(hero);
 
@@ -370,18 +370,18 @@ public class FundsFragment extends Fragment {
         String problem = dataProblem(f);
         MaterialCardView performance = card(color(R.color.pf_1e2a3a));
         LinearLayout perf = box(performance);
-        perf.addView(text("איך הקופה מתפקדת", 15, R.color.pf_63d7f2, true));
+        perf.addView(text("How the fund performs", 15, R.color.pf_63d7f2, true));
         if (problem != null) {
             perf.addView(text(problem, 13, R.color.pf_ffb84d, false));
         } else {
-            addPercent(perf, "חודש " + SavingsFund.periodLabel(m.period), m.monthlyYield);
-            addPercent(perf, "מתחילת השנה", m.ytdYield);
-            addPercent(perf, "12 חודשים", m.return12m);
-            addPercent(perf, "ממוצע שנתי, 3 שנים", m.avgAnnual3y);
-            addPercent(perf, "ממוצע המסלול, מתחילת השנה", m.peerAvgYtd);
-            addPercent(perf, "ממוצע המסלול, 3 שנים", m.peerAvgAnnual3y);
+            addPercent(perf, "Month " + SavingsFund.periodLabel(m.period), m.monthlyYield);
+            addPercent(perf, "Year to date", m.ytdYield);
+            addPercent(perf, "12 months", m.return12m);
+            addPercent(perf, "Annual average, 3 years", m.avgAnnual3y);
+            addPercent(perf, "Track average, year to date", m.peerAvgYtd);
+            addPercent(perf, "Track average, 3 years", m.peerAvgAnnual3y);
             if (m.peerCount > 0 && m.rank3y > 0 && m.ranked3y > 0) {
-                addLine(perf, "דירוג במסלול (3 שנים)", "מקום " + m.rank3y + " מתוך " + m.ranked3y,
+                addLine(perf, "Rank in track (3 years)", "Place " + m.rank3y + " of " + m.ranked3y,
                         R.color.pf_e6ddf4);
             }
         }
@@ -391,15 +391,15 @@ public class FundsFragment extends Fragment {
         if (!Double.isNaN(fee)) {
             MaterialCardView fees = card(color(R.color.pf_1e2a3a));
             LinearLayout box = box(fees);
-            box.addView(text("דמי ניהול", 15, R.color.pf_63d7f2, true));
-            addLine(box, Double.isNaN(f.feeBalance) ? "מצבירה (ממוצע הקופה)" : "מצבירה",
+            box.addView(text("Management fees", 15, R.color.pf_63d7f2, true));
+            addLine(box, Double.isNaN(f.feeBalance) ? "On balance (fund average)" : "On balance",
                     String.format(Locale.US, "%.2f%%", fee),
                     f.feeAboveAverage() ? R.color.pf_ff7279 : R.color.pf_e6ddf4);
             if (!Double.isNaN(f.feeDeposit)) {
-                addLine(box, "מהפקדה", String.format(Locale.US, "%.2f%%", f.feeDeposit), R.color.pf_e6ddf4);
+                addLine(box, "On deposits", String.format(Locale.US, "%.2f%%", f.feeDeposit), R.color.pf_e6ddf4);
             }
             if (m != null && !Double.isNaN(m.peerAvgFee)) {
-                addLine(box, "ממוצע במסלול", String.format(Locale.US, "%.2f%%", m.peerAvgFee),
+                addLine(box, "Track average", String.format(Locale.US, "%.2f%%", m.peerAvgFee),
                         R.color.pf_e6ddf4);
             }
             page.addView(fees);
@@ -407,22 +407,22 @@ public class FundsFragment extends Fragment {
 
         MaterialCardView about = card(color(R.color.pf_1e2a3a));
         LinearLayout info = box(about);
-        info.addView(text("עוד על הקופה", 15, R.color.pf_63d7f2, true));
+        info.addView(text("More about the fund", 15, R.color.pf_63d7f2, true));
         String company = !f.company.isEmpty() ? f.company : m != null ? m.company : "";
-        addLine(info, "סוג", SavingsFund.kindLabel(f.kind), R.color.pf_e6ddf4);
-        if (!company.isEmpty()) info.addView(text("חברה: " + company, 13, R.color.pf_e6ddf4, false));
-        info.addView(text("מסלול: " + f.trackLabel(), 13, R.color.pf_e6ddf4, false));
-        if (f.fundId > 0) addLine(info, "מספר קופה", String.valueOf(f.fundId), R.color.pf_e6ddf4);
+        addLine(info, "Type", SavingsFund.kindLabel(f.kind), R.color.pf_e6ddf4);
+        if (!company.isEmpty()) info.addView(text("Company: " + company, 13, R.color.pf_e6ddf4, false));
+        info.addView(text("Track: " + f.trackLabel(), 13, R.color.pf_e6ddf4, false));
+        if (f.fundId > 0) addLine(info, "Fund number", String.valueOf(f.fundId), R.color.pf_e6ddf4);
         if (m != null) {
-            addPercent(info, "מדד ת\"א 125, 12 חודשים", m.ta125R12m);
-            addPercent(info, "S&P 500 בדולרים, 12 חודשים", m.sp500R12m);
+            addPercent(info, "TA-125 index, 12 months", m.ta125R12m);
+            addPercent(info, "S&P 500 in dollars, 12 months", m.sp500R12m);
             if (!m.peerTopText.isEmpty()) {
-                info.addView(text("המובילות במסלול (ממוצע 3 שנים):\n" + m.peerTopText,
+                info.addView(text("Top funds in the track (3-year average):\n" + m.peerTopText,
                         12, R.color.pf_8d9aae, false));
             }
         }
         if (f.balancePeriod > 0 && m != null && m.estimatedPeriod > f.balancePeriod) {
-            info.addView(text(String.format(Locale.US, "יתרה שהוזנה %s (%s), מוערכת עד %s",
+            info.addView(text(String.format(Locale.US, "Balance entered %s (%s), estimated to %s",
                     ils(f.balance), SavingsFund.periodLabel(f.balancePeriod),
                     SavingsFund.periodLabel(m.estimatedPeriod)), 12, R.color.pf_8d9aae, false));
         }
@@ -430,7 +430,7 @@ public class FundsFragment extends Fragment {
 
         com.google.android.material.button.MaterialButton edit =
                 new com.google.android.material.button.MaterialButton(ctx);
-        edit.setText("עריכת הקופה");
+        edit.setText("Edit fund");
         edit.setOnClickListener(v -> {
             dialog.dismiss();
             showEditDialog(f);
@@ -513,21 +513,21 @@ public class FundsFragment extends Fragment {
     private void refreshFromServer(boolean silent) {
         if (refreshing || fundsRef == null) return;
         refreshing = true;
-        btnRefresh.setText("מעדכן…");
+        btnRefresh.setText("Updating…");
         FirebaseFunctions.getInstance().getHttpsCallable("fundsRefresh")
                 .withTimeout(300, TimeUnit.SECONDS)
                 .call(new HashMap<String, Object>())
                 .addOnCompleteListener(task -> {
                     refreshing = false;
                     if (getView() == null) return;
-                    btnRefresh.setText("רענן נתונים");
+                    btnRefresh.setText("Refresh data");
                     if (task.isSuccessful()) {
                         Object data = task.getResult().getData();
                         if (!silent && data instanceof Map) {
                             Map<?, ?> r = (Map<?, ?>) data;
-                            toast("עודכנו " + r.get("updated") + " קופות"
+                            toast("Updated " + r.get("updated") + " funds"
                                     + (SavingsFund.num(r.get("notFound"), 0) > 0
-                                    ? ", " + r.get("notFound") + " לא נמצאו" : ""));
+                                    ? ", " + r.get("notFound") + " not found" : ""));
                         }
                     } else if (!silent) {
                         toast(serverError(task.getException()));
@@ -539,17 +539,17 @@ public class FundsFragment extends Fragment {
         if (e instanceof FirebaseFunctionsException) {
             FirebaseFunctionsException.Code code = ((FirebaseFunctionsException) e).getCode();
             if (code == FirebaseFunctionsException.Code.NOT_FOUND) {
-                return "פונקציות הקופות עוד לא הותקנו בשרת (firebase deploy --only functions).";
+                return "The funds functions are not installed on the server yet (firebase deploy --only functions).";
             }
             if (code == FirebaseFunctionsException.Code.RESOURCE_EXHAUSTED) {
-                return "הגעתם למגבלת העדכונים להיום. הנתונים מתעדכנים גם אוטומטית.";
+                return "You reached today's update limit. The data also updates automatically.";
             }
             if (code == FirebaseFunctionsException.Code.UNAUTHENTICATED) {
-                return "צריך להתחבר לחשבון.";
+                return "Sign in to an account.";
             }
-            return "שגיאה מהשרת: " + e.getMessage();
+            return "Server error: " + e.getMessage();
         }
-        return "אין חיבור לשרת" + (e != null && e.getMessage() != null ? ": " + e.getMessage() : "");
+        return "No connection to the server" + (e != null && e.getMessage() != null ? ": " + e.getMessage() : "");
     }
 
     private interface LookupCallback {
@@ -602,7 +602,7 @@ public class FundsFragment extends Fragment {
 
     private void showEditDialog(@Nullable SavingsFund existing) {
         if (fundsRef == null) {
-            toast("צריך להתחבר לחשבון.");
+            toast("Sign in to an account.");
             return;
         }
         Context ctx = requireContext();
@@ -619,9 +619,9 @@ public class FundsFragment extends Fragment {
         finder.setOrientation(LinearLayout.VERTICAL);
         finder.setVisibility(needsSearch ? View.VISIBLE : View.GONE);
         form.addView(finder);
-        EditText etSearch = field(finder, "שלב 1: חיפוש הקופה לפי שם או מספר", f.name,
+        EditText etSearch = field(finder, "Step 1: search for the fund by name or number", f.name,
                 InputType.TYPE_CLASS_TEXT);
-        TextView search = text("🔍 חיפוש", 15, R.color.pf_22d3ee, true);
+        TextView search = text("🔍 Search", 15, R.color.pf_22d3ee, true);
         search.setPadding(0, dp(8), 0, dp(8));
         finder.addView(search);
         TextView selected = text("", 14, R.color.pf_34d399, true);
@@ -630,11 +630,11 @@ public class FundsFragment extends Fragment {
 
         // Step 2: how much money is in it.
         EditText etBalance = field(form, needsSearch && existing == null
-                        ? "שלב 2: כמה כסף יש בה? (₪)" : "יתרה (₪)",
+                        ? "Step 2: how much money is in it? (₪)" : "Balance (₪)",
                 f.balance > 0 ? plain(f.balance) : "",
                 InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
 
-        TextView detailsToggle = text("+ פרטים נוספים (לא חובה)", 14, R.color.pf_8d9aae, false);
+        TextView detailsToggle = text("+ More details (optional)", 14, R.color.pf_8d9aae, false);
         detailsToggle.setPadding(0, dp(12), 0, dp(8));
         form.addView(detailsToggle);
         LinearLayout details = new LinearLayout(ctx);
@@ -644,10 +644,10 @@ public class FundsFragment extends Fragment {
         detailsToggle.setOnClickListener(v -> details.setVisibility(
                 details.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
 
-        EditText etId = field(details, "מספר קופה / מסלול", f.fundId > 0 ? String.valueOf(f.fundId) : "",
+        EditText etId = field(details, "Fund number / track", f.fundId > 0 ? String.valueOf(f.fundId) : "",
                 InputType.TYPE_CLASS_NUMBER);
-        EditText etName = field(details, "שם הקופה", f.name, InputType.TYPE_CLASS_TEXT);
-        EditText etCompany = field(details, "חברה מנהלת", f.company, InputType.TYPE_CLASS_TEXT);
+        EditText etName = field(details, "Fund name", f.name, InputType.TYPE_CLASS_TEXT);
+        EditText etCompany = field(details, "Managing company", f.company, InputType.TYPE_CLASS_TEXT);
 
         Spinner kind = new Spinner(ctx);
         String[] kindLabels = new String[SavingsFund.KINDS.length];
@@ -660,21 +660,21 @@ public class FundsFragment extends Fragment {
         kind.setSelection(kindIndex);
         details.addView(kind);
 
-        EditText etTrack = field(details, "מסלול השקעה", f.track, InputType.TYPE_CLASS_TEXT);
+        EditText etTrack = field(details, "Investment track", f.track, InputType.TYPE_CLASS_TEXT);
         int defaultPeriod = FundImportParser.previousMonth(Calendar.getInstance());
-        EditText etPeriod = field(details, "היתרה נכונה לחודש (MM/YYYY)",
+        EditText etPeriod = field(details, "Balance as of month (MM/YYYY)",
                 SavingsFund.periodLabel(f.balancePeriod > 0 ? f.balancePeriod : defaultPeriod),
                 InputType.TYPE_CLASS_DATETIME);
-        EditText etFee = field(details, "דמי ניהול מצבירה (%)", Double.isNaN(f.feeBalance) ? "" : plain(f.feeBalance),
+        EditText etFee = field(details, "Fee on balance (%)", Double.isNaN(f.feeBalance) ? "" : plain(f.feeBalance),
                 InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        EditText etFeeDep = field(details, "דמי ניהול מהפקדה (%)", Double.isNaN(f.feeDeposit) ? "" : plain(f.feeDeposit),
+        EditText etFeeDep = field(details, "Fee on deposits (%)", Double.isNaN(f.feeDeposit) ? "" : plain(f.feeDeposit),
                 InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        EditText etDeposit = field(details, "הפקדה חודשית (₪, לא חובה)", f.monthlyDeposit > 0 ? plain(f.monthlyDeposit) : "",
+        EditText etDeposit = field(details, "Monthly deposit (₪, optional)", f.monthlyDeposit > 0 ? plain(f.monthlyDeposit) : "",
                 InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
 
         TextView importAll = null;
         if (existing == null) {
-            importAll = text("ייבוא כל הקופות מ\"הר הכסף\"", 14, R.color.pf_22d3ee, true);
+            importAll = text("Import all funds from \"Har HaKesef\"", 14, R.color.pf_22d3ee, true);
             importAll.setPadding(0, dp(14), 0, dp(8));
             form.addView(importAll);
         }
@@ -688,16 +688,16 @@ public class FundsFragment extends Fragment {
             String q = etSearch.getText().toString().trim();
             boolean isNumber = q.matches("\\d+");
             if (!isNumber && q.length() < 2) {
-                toast("כתבו מספר קופה או חלק מהשם");
+                toast("Enter a fund number or part of the name");
                 return;
             }
             Map<String, Object> req = new HashMap<>();
             req.put(isNumber ? "fundId" : "query", q);
-            search.setText("מחפש…");
+            search.setText("Searching…");
             lookup(req, results -> {
-                search.setText("🔍 חיפוש");
+                search.setText("🔍 Search");
                 if (results.isEmpty()) {
-                    toast("לא נמצאה קופה מתאימה. אפשר למלא את הפרטים ידנית.");
+                    toast("No matching fund found. You can fill in the details manually.");
                     details.setVisibility(View.VISIBLE);
                     return;
                 }
@@ -713,7 +713,7 @@ public class FundsFragment extends Fragment {
                             + " · #" + (long) SavingsFund.num(r.get("fundId"), 0);
                 }
                 new AlertDialog.Builder(ctx)
-                        .setTitle("בחרו קופה")
+                        .setTitle("Choose a fund")
                         .setItems(labels, (d, which) -> {
                             fillFromLookup(results.get(which), etId, etName, etCompany, etTrack, kind);
                             showSelected.run();
@@ -724,20 +724,20 @@ public class FundsFragment extends Fragment {
 
         ScrollView scroll = new ScrollView(ctx);
         scroll.addView(form);
-        TextView title = text(existing == null ? "הוספת קופה" : "עריכת קופה", 20, R.color.pf_ffffff, true);
+        TextView title = text(existing == null ? "Add fund" : "Edit fund", 20, R.color.pf_ffffff, true);
         // The dialog's own background follows the system theme, so the title does too.
         title.setTextColor(etBalance.getCurrentTextColor());
         title.setPadding(dp(20), dp(18), dp(20), dp(4));
         AlertDialog.Builder builder = new AlertDialog.Builder(ctx)
                 .setCustomTitle(title)
                 .setView(scroll)
-                .setPositiveButton("שמירה", null)
-                .setNegativeButton("ביטול", null);
+                .setPositiveButton("Save", null)
+                .setNegativeButton("Cancel", null);
         if (existing != null) {
-            builder.setNeutralButton("מחיקה", (d, w) -> new AlertDialog.Builder(ctx)
-                    .setMessage("למחוק את \"" + existing.displayName() + "\" מהאפליקציה?")
-                    .setPositiveButton("מחיקה", (d2, w2) -> fundsRef.child(existing.key).removeValue())
-                    .setNegativeButton("ביטול", null)
+            builder.setNeutralButton("Delete", (d, w) -> new AlertDialog.Builder(ctx)
+                    .setMessage("Delete \"" + existing.displayName() + "\" from the app?")
+                    .setPositiveButton("Delete", (d2, w2) -> fundsRef.child(existing.key).removeValue())
+                    .setNegativeButton("Cancel", null)
                     .show());
         }
         AlertDialog dialog = builder.create();
@@ -762,7 +762,7 @@ public class FundsFragment extends Fragment {
             f.monthlyDeposit = parse(etDeposit.getText().toString(), 0);
             if (f.importSource.isEmpty()) f.importSource = "manual";
             if (f.fundId <= 0 && f.name.isEmpty()) {
-                toast("בחרו קופה מהחיפוש, או מלאו שם או מספר בפרטים הנוספים");
+                toast("Choose a fund from the search, or fill in a name or number in the extra details");
                 details.setVisibility(View.VISIBLE);
                 return;
             }
@@ -771,7 +771,7 @@ public class FundsFragment extends Fragment {
             DatabaseReference ref = existing != null ? fundsRef.child(existing.key) : fundsRef.push();
             ref.updateChildren(values).addOnCompleteListener(t -> {
                 if (!t.isSuccessful()) {
-                    toast("השמירה נכשלה");
+                    toast("Saving failed");
                     return;
                 }
                 if (f.fundId > 0) refreshFromServer(true);
@@ -804,20 +804,20 @@ public class FundsFragment extends Fragment {
 
     private void showImportHelp() {
         if (fundsRef == null) {
-            toast("צריך להתחבר לחשבון.");
+            toast("Sign in to an account.");
             return;
         }
         new AlertDialog.Builder(requireContext())
-                .setTitle("ייבוא מהר הכסף")
-                .setMessage("1. היכנסו לאתר \"הר הכסף\" של משרד האוצר והזדהו.\n"
-                        + "2. ברשימת החסכונות בחרו ייצוא / הורדה לאקסל ושמרו את הקובץ בטלפון.\n"
-                        + "3. לחצו \"בחירת קובץ\" ובחרו אותו.\n\n"
-                        + "נקראים קבצי xlsx, csv ו-xls שנשמר מהאתר. קופה שכבר קיימת תתעדכן ולא תוכפל.")
-                .setPositiveButton("בחירת קובץ", (d, w) -> pickFile.launch(new String[]{
+                .setTitle("Import from Har HaKesef")
+                .setMessage("1. Open the \"Har HaKesef\" site of the Ministry of Finance and sign in.\n"
+                        + "2. In the savings list, choose export / download to Excel and save the file on your phone.\n"
+                        + "3. Tap \"Choose file\" and select it.\n\n"
+                        + "xlsx and csv files saved from the site are read. A fund that already exists is updated, not duplicated.")
+                .setPositiveButton("Choose file", (d, w) -> pickFile.launch(new String[]{
                         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                         "application/vnd.ms-excel", "text/csv", "text/comma-separated-values",
                         "text/html", "text/plain", "application/octet-stream"}))
-                .setNegativeButton("ביטול", null)
+                .setNegativeButton("Cancel", null)
                 .show();
     }
 
@@ -832,10 +832,10 @@ public class FundsFragment extends Fragment {
                 result = FundImportParser.parse(FundFileReader.read(in),
                         FundImportParser.previousMonth(Calendar.getInstance()));
             } catch (FundFileReader.UnsupportedFormatException e) {
-                error = "הקובץ בפורמט Excel ישן (xls). פתחו אותו ב-Excel או ב-Google Sheets, "
-                        + "שמרו בשם כ-xlsx או CSV ונסו שוב.";
+                error = "The file is in the old Excel format (xls). Open it in Excel or Google Sheets, "
+                        + "save it as xlsx or CSV and try again.";
             } catch (Exception e) {
-                error = "לא ניתן לקרוא את הקובץ: " + e.getMessage();
+                error = "Could not read the file: " + e.getMessage();
             }
             final String err = error;
             final FundImportParser.Result res = result;
@@ -843,13 +843,13 @@ public class FundsFragment extends Fragment {
             getActivity().runOnUiThread(() -> {
                 if (getView() == null) return;
                 if (err != null) {
-                    new AlertDialog.Builder(requireContext()).setMessage(err).setPositiveButton("אישור", null).show();
+                    new AlertDialog.Builder(requireContext()).setMessage(err).setPositiveButton("OK", null).show();
                 } else if (res.funds.isEmpty()) {
                     new AlertDialog.Builder(requireContext())
-                            .setTitle("לא נמצאו קופות")
-                            .setMessage("לא מצאתי בקובץ טבלה עם עמודות כמו שם קופה / חברה מנהלת ויתרה.\n"
-                                    + "ודאו שזה הקובץ שהורד מהר הכסף, או הוסיפו את הקופות ידנית.")
-                            .setPositiveButton("אישור", null)
+                            .setTitle("No funds found")
+                            .setMessage("No table with columns like fund name / managing company / balance was found in the file.\n"
+                                    + "Make sure this is the file downloaded from Har HaKesef, or add the funds manually.")
+                            .setPositiveButton("OK", null)
                             .show();
                 } else {
                     confirmImport(res.funds);
@@ -865,13 +865,13 @@ public class FundsFragment extends Fragment {
             SavingsFund f = found.get(i);
             labels[i] = f.displayName() + (f.company.isEmpty() ? "" : " · " + f.company)
                     + "\n" + ils(f.balance) + (f.fundId > 0 ? " · #" + f.fundId : "")
-                    + (f.active ? "" : " · לא פעילה");
+                    + (f.active ? "" : " · inactive");
             checked[i] = true;
         }
         new AlertDialog.Builder(requireContext())
-                .setTitle("נמצאו " + found.size() + " קופות")
+                .setTitle("Found " + found.size() + " funds")
                 .setMultiChoiceItems(labels, checked, (d, which, isChecked) -> checked[which] = isChecked)
-                .setPositiveButton("ייבוא", (d, w) -> {
+                .setPositiveButton("Import", (d, w) -> {
                     int added = 0, updated = 0;
                     for (int i = 0; i < found.size(); i++) {
                         if (!checked[i]) continue;
@@ -893,10 +893,10 @@ public class FundsFragment extends Fragment {
                             added++;
                         }
                     }
-                    toast("נוספו " + added + ", עודכנו " + updated);
+                    toast("Added " + added + ", updated " + updated);
                     refreshFromServer(true);
                 })
-                .setNegativeButton("ביטול", null)
+                .setNegativeButton("Cancel", null)
                 .show();
     }
 

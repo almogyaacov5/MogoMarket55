@@ -238,18 +238,18 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
     private void showHeroChooser() {
         AssetsOverview.HeroMode[] modes = AssetsOverview.HeroMode.values();
         // Same order as HeroMode.
-        String[] labels = {"מניות בלבד (כולל מזומן)", "מניות + נכסים לטווח ארוך",
-                "נכסים לטווח ארוך בלבד"};
+        String[] labels = {"Stocks only (including cash)", "Stocks + long-term assets",
+                "Long-term assets only"};
         int checked = AssetsOverview.parseMode(
                 prefs().getString(AssetsOverview.PREF_HERO_MODE, "")).ordinal();
         new AlertDialog.Builder(requireContext())
-                .setTitle("מה להציג בסכום למעלה?")
+                .setTitle("What to show in the total above?")
                 .setSingleChoiceItems(labels, checked, (dialog, which) -> {
                     prefs().edit().putString(AssetsOverview.PREF_HERO_MODE, modes[which].name()).apply();
                     renderHero();
                     dialog.dismiss();
                 })
-                .setNegativeButton("ביטול", null)
+                .setNegativeButton("Cancel", null)
                 .show();
     }
 

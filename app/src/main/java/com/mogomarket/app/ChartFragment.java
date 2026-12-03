@@ -1538,9 +1538,9 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
 
     private String buildChartAiContext() {
         StringBuilder context = new StringBuilder()
-                .append("סימול: ").append(symbol)
-                .append("\nטווח גרף: ").append(visibleChartRange)
-                .append("\nמחיר אחרון: ").append(lastPrice);
+                .append("Symbol: ").append(symbol)
+                .append("\nChart range: ").append(visibleChartRange)
+                .append("\nLast price: ").append(lastPrice);
         if (fullCloses.size() >= 2) {
             float first = fullCloses.get(0);
             float high = first;
@@ -1550,13 +1550,13 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                 if (c < low) low = c;
             }
             float last = fullCloses.get(fullCloses.size() - 1);
-            context.append("\nשינוי לאורך כל הטווח: ")
+            context.append("\nChange over the whole range: ")
                     .append(String.format(java.util.Locale.US, "%.2f%%",
                             first != 0f ? (last - first) / first * 100f : 0f))
-                    .append("\nשיא בטווח: ").append(high)
-                    .append("\nשפל בטווח: ").append(low);
+                    .append("\nHigh in range: ").append(high)
+                    .append("\nLow in range: ").append(low);
         }
-        context.append("\nמחירי סגירה אחרונים (מהישן לחדש): ");
+        context.append("\nRecent closing prices (oldest to newest): ");
         int start = Math.max(0, fullCloses.size() - 10);
         for (int i = start; i < fullCloses.size(); i++) {
             if (i > start) context.append(", ");

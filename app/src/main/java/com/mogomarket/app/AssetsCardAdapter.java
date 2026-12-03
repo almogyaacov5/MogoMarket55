@@ -58,10 +58,10 @@ class AssetsCardAdapter extends RecyclerView.Adapter<AssetsCardAdapter.Holder> {
     public void onBindViewHolder(@NonNull Holder holder, int position) {
         if (overview == null) return;
         holder.value.setText(FundsFragment.ils(overview.totalIls));
-        holder.count.setText(overview.count == 1 ? "קופה אחת" : overview.count + " קופות");
+        holder.count.setText(overview.count == 1 ? "1 fund" : overview.count + " funds");
         double yearly = overview.yearlyReturn;
-        holder.yearly.setText(Double.isNaN(yearly) ? "אין נתוני תשואה"
-                : "12 חודשים (הערכה) " + String.format(Locale.US, "‎%s%.2f%%",
+        holder.yearly.setText(Double.isNaN(yearly) ? "No return data"
+                : "12 months (estimate) " + String.format(Locale.US, "‎%s%.2f%%",
                 yearly > 0 ? "+" : "", yearly));
         holder.yearly.setTextColor(holder.itemView.getContext().getColor(Double.isNaN(yearly)
                 ? R.color.pf_8d9aae : yearly < 0 ? R.color.pf_ff7279 : R.color.pf_34d399));

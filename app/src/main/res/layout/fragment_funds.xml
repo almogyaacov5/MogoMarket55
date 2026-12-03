@@ -28,7 +28,7 @@
                 android:layout_width="44dp"
                 android:layout_height="44dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="חזרה לתיק ההשקעות"
+                android:contentDescription="Back to the investment portfolio"
                 android:src="@drawable/baseline_arrow_back_24"
                 app:tint="@color/pf_ffffff" />
 
@@ -37,7 +37,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:gravity="right"
-                android:text="הנכסים שלי"
+                android:text="My assets"
                 android:textColor="@color/pf_ffffff"
                 android:textDirection="rtl"
                 android:textSize="22sp"
@@ -64,7 +64,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="right"
-                    android:text="סך החיסכון לטווח ארוך"
+                    android:text="Total long-term savings"
                     android:textColor="@color/pf_63d7f2"
                     android:textDirection="rtl"
                     android:textSize="17sp"
@@ -116,7 +116,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:gravity="right"
-                android:text="להציג את הנכסים ככרטיס בפורטפוליו"
+                android:text="Show the assets as a card in the portfolio"
                 android:textColor="@color/pf_e6ddf4"
                 android:textDirection="rtl"
                 android:textSize="14sp" />
@@ -125,7 +125,7 @@
                 android:id="@+id/cbShowInPortfolio"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
-                android:contentDescription="להציג את הנכסים ככרטיס בפורטפוליו" />
+                android:contentDescription="Show the assets as a card in the portfolio" />
         </LinearLayout>
 
         <LinearLayout
@@ -145,7 +145,7 @@
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:paddingHorizontal="8dp"
-                android:text="רענון"
+                android:text="Refresh"
                 android:textColor="@color/pf_8fdff0"
                 android:textSize="12sp" />
 
@@ -155,7 +155,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:gravity="right"
-                android:text="הקופות שלי"
+                android:text="My funds"
                 android:textColor="@color/pf_ffffff"
                 android:textDirection="rtl"
                 android:textSize="16sp"
@@ -169,7 +169,7 @@
             android:layout_marginVertical="12dp"
             android:gravity="right"
             android:lineSpacingExtra="3dp"
-            android:text="עוד אין כאן קופות.\n\nהדרך הקלה היא לייבא את כולן מאתר הר הכסף. אפשר גם להוסיף קופה אחת לפי השם או המספר שלה."
+            android:text="No funds here yet.\n\nThe easy way is to import them all from the Har HaKesef site. You can also add a single fund by its name or number."
             android:textColor="@color/pf_8d9aae"
             android:textDirection="rtl"
             android:textSize="14sp" />
@@ -185,7 +185,7 @@
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="ייבוא מהר הכסף"
+            android:text="Import from Har HaKesef"
             android:textColor="@color/pf_8fdff0"
             android:visibility="gone" />
 
@@ -193,7 +193,7 @@
             android:id="@+id/btnAddFund"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="+ הוספת קופה"
+            android:text="+ Add fund"
             android:textColor="@color/pf_07080b"
             android:textStyle="bold"
             app:backgroundTint="@color/pf_22d3ee" />
@@ -206,7 +206,7 @@
             android:background="?attr/selectableItemBackground"
             android:gravity="right"
             android:paddingVertical="12dp"
-            android:text="עוד מידע  ▼"
+            android:text="More info  ▼"
             android:textColor="@color/pf_8d9aae"
             android:textDirection="rtl"
             android:textSize="14sp" />
@@ -284,7 +284,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="6dp"
                     android:gravity="right"
-                    android:text="חלוקה לפי מסלול השקעה"
+                    android:text="Breakdown by investment track"
                     android:textColor="@color/pf_ffffff"
                     android:textDirection="rtl"
                     android:textSize="15sp"
@@ -309,7 +309,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:gravity="right"
-            android:text="תשואות ודמי ניהול: נתוני גמל-נט, פנסיה-נט וביטוח-נט של רשות שוק ההון (data.gov.il), מתעדכנים פעם בחודש. התשואות הן ברוטו (לפני דמי ניהול). השווי הנוכחי הוא הערכה: היתרה שהזנתם, בתוספת התשואות החודשיות שפורסמו מאז, פחות דמי הניהול ובתוספת ההפקדה החודשית. מדד S&amp;P 500 במונחי דולר. אין לראות בזה ייעוץ השקעות."
+            android:text="Returns and management fees: Gemel-Net, Pension-Net and Insurance-Net data from the Israel Capital Market Authority (data.gov.il), updated monthly. Returns are gross (before management fees). The current value is an estimate: the balance you entered, plus the monthly returns published since, minus management fees, plus the monthly deposit. S&amp;P 500 in dollar terms. This is not investment advice."
             android:textColor="@color/pf_657184"
             android:textDirection="rtl"
             android:textSize="11sp" />

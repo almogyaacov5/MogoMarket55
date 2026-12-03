@@ -184,8 +184,8 @@ public class SavingsFund {
                     sb.append(i++).append(". ").append(str(t.get("name")));
                     double y = num(t.get("avgAnnual3y"), Double.NaN);
                     double fee = num(t.get("fee"), Double.NaN);
-                    if (!Double.isNaN(y)) sb.append(String.format(Locale.US, " · %.2f%% לשנה", y));
-                    if (!Double.isNaN(fee)) sb.append(String.format(Locale.US, " · ד\"נ %.2f%%", fee));
+                    if (!Double.isNaN(y)) sb.append(String.format(Locale.US, " · %.2f%% per year", y));
+                    if (!Double.isNaN(fee)) sb.append(String.format(Locale.US, " · fee %.2f%%", fee));
                     long id = (long) num(t.get("fundId"), 0);
                     if (id > 0) sb.append(" · #").append(id);
                 }
@@ -253,19 +253,19 @@ public class SavingsFund {
     public String displayName() {
         if (name != null && !name.trim().isEmpty()) return name.trim();
         if (market != null && !market.name.isEmpty()) return market.name;
-        return fundId > 0 ? "קופה " + fundId : kindLabel(kind);
+        return fundId > 0 ? "Fund " + fundId : kindLabel(kind);
     }
 
     public static String kindLabel(String kind) {
-        if (kind == null) return "אחר";
+        if (kind == null) return "Other";
         switch (kind) {
-            case KIND_PENSION: return "קרן פנסיה";
-            case KIND_GEMEL: return "קופת גמל";
-            case KIND_HISHTALMUT: return "קרן השתלמות";
-            case KIND_INVEST: return "גמל להשקעה";
-            case KIND_CHILD: return "חיסכון לכל ילד";
-            case KIND_POLICY: return "ביטוח מנהלים / פוליסה";
-            default: return "אחר";
+            case KIND_PENSION: return "Pension fund";
+            case KIND_GEMEL: return "Provident fund";
+            case KIND_HISHTALMUT: return "Study fund";
+            case KIND_INVEST: return "Investment provident fund";
+            case KIND_CHILD: return "Savings for every child";
+            case KIND_POLICY: return "Executive insurance / policy";
+            default: return "Other";
         }
     }
 

@@ -924,20 +924,20 @@ public class PortfolioAddStockFragment extends Fragment {
 
     private void showExistingTradeDialog(String key, StockData existing, StockData added) {
         StockData combined = StockData.combine(existing, added, false);
-        String message = "כבר יש לך טרייד פתוח ב-" + added.symbol
-                + ".\n\nאם תצרף אותו, מחיר הקנייה הממוצע יהיה "
+        String message = "You already have an open trade in " + added.symbol
+                + ".\n\nIf you merge them, the average buy price will be "
                 + String.format(Locale.US, "$%.2f", combined.buyPrice)
-                + " והסכום המושקע יהיה "
+                + " and the amount invested will be "
                 + String.format(Locale.US, "$%,.2f", combined.tradeAmount)
-                + ".\n\nאיך תרצה להמשיך?";
+                + ".\n\nHow would you like to continue?";
         new AlertDialog.Builder(requireContext())
-                .setTitle("טרייד פתוח קיים")
+                .setTitle("Open trade exists")
                 .setMessage(message)
-                .setPositiveButton("צרף לטרייד הקיים",
+                .setPositiveButton("Merge into existing trade",
                         (dialog, which) -> saveStock(key, added, true, true))
-                .setNeutralButton("השתמש רק בנתונים החדשים",
+                .setNeutralButton("Use only the new data",
                         (dialog, which) -> saveStock(key, added, false, true))
-                .setNegativeButton("ביטול", null)
+                .setNegativeButton("Cancel", null)
                 .show();
     }
 
@@ -980,7 +980,7 @@ public class PortfolioAddStockFragment extends Fragment {
                                    @Nullable DataSnapshot currentData) {
                 if (!isAdded()) return;
                 if (error != null) {
-                    Toast.makeText(getContext(), "שגיאה בהוספה: " + error.getMessage(),
+                    Toast.makeText(getContext(), "Error adding: " + error.getMessage(),
                             Toast.LENGTH_LONG).show();
                     return;
                 }
@@ -1028,7 +1028,7 @@ public class PortfolioAddStockFragment extends Fragment {
                     }
                     return;
                 }
-                Toast.makeText(getContext(), "נוסף לתיק!", Toast.LENGTH_SHORT).show();
+                Toast.makeText(getContext(), "Added to portfolio!", Toast.LENGTH_SHORT).show();
                 if (entryScreenshotUri != null) {
                     Uri imageUri = entryScreenshotUri;
                     entryScreenshotUri = null;
