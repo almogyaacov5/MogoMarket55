@@ -65,7 +65,7 @@ public final class TradingRules {
         String[] items = new String[rules.size() + 1];
         for (int i = 0; i < rules.size(); i++) items[i] = rules.get(i);
         items[rules.size()] = "+ Add a rule";
-        new AlertDialog.Builder(context)
+        new LAlertDialogBuilder(context)
                 .setTitle("My entry rules")
                 .setItems(items, (dialog, which) -> {
                     if (which == rules.size()) {
@@ -87,7 +87,7 @@ public final class TradingRules {
         int padding = Math.round(20 * context.getResources().getDisplayMetrics().density);
         input.setPadding(padding, padding / 2, padding, padding / 2);
 
-        AlertDialog.Builder builder = new AlertDialog.Builder(context)
+        AlertDialog.Builder builder = new LAlertDialogBuilder(context)
                 .setTitle(index >= 0 ? "Edit rule" : "New rule")
                 .setView(input)
                 .setPositiveButton("Save", (dialog, which) -> {
@@ -99,7 +99,7 @@ public final class TradingRules {
                     if (index >= 0) {
                         rules.set(index, text);
                     } else if (rules.size() >= MAX_RULES) {
-                        Toast.makeText(context, "Up to " + MAX_RULES + " rules",
+                        AppLanguage.toast(context, "Up to " + MAX_RULES + " rules",
                                 Toast.LENGTH_SHORT).show();
                     } else {
                         rules.add(text);
@@ -129,7 +129,7 @@ public final class TradingRules {
             return;
         }
         boolean[] checked = new boolean[rules.size()];
-        new AlertDialog.Builder(context)
+        new LAlertDialogBuilder(context)
                 .setTitle("Do you meet your entry rules?")
                 .setMultiChoiceItems(rules.toArray(new String[0]), checked,
                         (dialog, which, isChecked) -> checked[which] = isChecked)
@@ -142,7 +142,7 @@ public final class TradingRules {
                         onConfirmed.onConfirmed(summary);
                         return;
                     }
-                    new AlertDialog.Builder(context)
+                    new LAlertDialogBuilder(context)
                             .setTitle("Not all rules are met")
                             .setMessage(String.format(Locale.US,
                                     "%d of %d rules are met. Add the trade anyway?",

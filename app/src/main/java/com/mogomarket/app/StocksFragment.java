@@ -139,7 +139,7 @@ public class StocksFragment extends Fragment implements StocksAdapter.OnStockCli
             }
             @Override
             public void onCancelled(@NonNull DatabaseError error) {
-                Toast.makeText(getContext(), "Failed to load stocks", Toast.LENGTH_SHORT).show();
+                AppLanguage.toast(getContext(), "Failed to load stocks", Toast.LENGTH_SHORT).show();
             }
         });
     }
@@ -170,7 +170,7 @@ public class StocksFragment extends Fragment implements StocksAdapter.OnStockCli
             public void onFailure(Call call, IOException e) {
                 if (getActivity() != null) {
                     getActivity().runOnUiThread(() ->
-                            Toast.makeText(getContext(),
+                            AppLanguage.toast(getContext(),
                                     "Failed to load " + cleanSymbol,
                                     Toast.LENGTH_SHORT).show());
                 }
@@ -222,7 +222,7 @@ public class StocksFragment extends Fragment implements StocksAdapter.OnStockCli
                 } catch (Exception e) {
                     if (getActivity() != null) {
                         getActivity().runOnUiThread(() ->
-                                Toast.makeText(getContext(),
+                                AppLanguage.toast(getContext(),
                                         "Failed to parse " + cleanSymbol,
                                         Toast.LENGTH_SHORT).show());
                     }
@@ -242,7 +242,7 @@ public class StocksFragment extends Fragment implements StocksAdapter.OnStockCli
     public void onStockDelete(String symbol, double sellPrice, String exitReason,
                               double exitFees, double taxes) {
         stocksRef.child(symbol).removeValue();
-        Toast.makeText(getContext(), "Removed from watchlist", Toast.LENGTH_SHORT).show();
+        AppLanguage.toast(getContext(), "Removed from watchlist", Toast.LENGTH_SHORT).show();
     }
 
     @Override
@@ -252,7 +252,7 @@ public class StocksFragment extends Fragment implements StocksAdapter.OnStockCli
 
     @Override
     public void onManageScreenshots(StockData stock) {
-        Toast.makeText(getContext(), "Screenshots are available for portfolio trades",
+        AppLanguage.toast(getContext(), "Screenshots are available for portfolio trades",
                 Toast.LENGTH_SHORT).show();
     }
 }

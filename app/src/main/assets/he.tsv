@@ -1,0 +1,568 @@
+Analyze the chart and explain the trend and the risks.	נתח את הגרף והסבר את המגמה והסיכונים.
+Clear	נקה
+Ask about the chart...	שאל על הגרף...
+Send	שלח
+Sign in to an account to use the AI assistant.	צריך להתחבר לחשבון כדי להשתמש בעוזר ה-AI.
+Typing...	מקליד...
+\n\nCurrent context:\n	\n\nהקשר נוכחי:\n
+Error	שגיאה
+Hi! Ask me anything about the data shown here, or tap one of the suggestions below.	היי! אפשר לשאול אותי כל שאלה על הנתונים שמוצגים כאן, או ללחוץ על אחת ההצעות למטה.
+Ask the AI	שאל את ה-AI
+💡 Examples: 'What do you think of a short term investment?' or 'Should I buy now?'	💡 דוגמאות: 'מה דעתך על השקעה קצרת טווח?' או 'האם לקנות עכשיו?'
+Type a question...	הקלד שאלה...
+Send to AI	שלח ל-AI
+Error loading data	שגיאה בטעינת נתונים
+No closed trades to analyze	אין עסקאות סגורות לניתוח
+Number of trades: 	מספר עסקאות: 
+\nAverage win: 	\nרווח ממוצע: 
+\nAverage loss: 	\nהפסד ממוצע: 
+\nAverage holding days: 	\nמשך החזקה ממוצע בימים: 
+\nMax drawdown: 	\nירידה מרבית: 
+\nBest strategy: 	\nאסטרטגיה מובילה: 
+% success, 	% הצלחה, 
+ trades)	 עסקאות)
+\n\nRecent trades:	\n\nעסקאות אחרונות:
+ | Entry: 	 | כניסה: 
+ | Exit: 	 | יציאה: 
+ | P&L: 	 | רווח/הפסד: 
+ | Strategy: 	 | אסטרטגיה: 
+Not specified	לא צוין
+Analyze my trade history, point out patterns and suggest questions for improvement.	נתח את היסטוריית העסקאות שלי, הצבע על דפוסים והצע שאלות לשיפור.
+Delete trade	מחיקת עסקה
+Are you sure you want to delete the trade 	האם אתה בטוח שברצונך למחוק את עסקת 
+?\nThis cannot be undone.	?\nהפעולה אינה ניתנת לביטול.
+Delete	מחק
+Cancel	ביטול
+\u2705 Trade deleted	\u2705 העסקה נמחקה בהצלחה
+Error deleting: 	שגיאה במחיקה: 
+Edit trade: 	עריכת עסקה: 
+Buy price ($)	מחיר קנייה ($)
+Sell price ($)	מחיר מכירה ($)
+Amount invested ($)	סכום הושקע ($)
+Save changes	שמור שינויים
+Please fill in all fields	נא למלא את כל השדות
+Fees and taxes must be positive numbers	עמלות ומסים חייבים להיות מספרים חיוביים
+Please enter valid numbers only	נא להזין מספרים תקינים בלבד
+Error updating: 	שגיאה בעדכון: 
+Trade updated	העסקה עודכנה בהצלחה
+The data entered is not valid	הנתונים שהוזנו אינם תקינים
+Sign in with Google	כניסה עם Google
+More info  ▲	עוד מידע  ▲
+More info  ▼	עוד מידע  ▼
+Sign in to an account to save funds.	כדי לשמור קופות צריך להתחבר לחשבון.
+Could not read the funds: 	לא ניתן לקרוא את הקופות: 
+Funds 12-month return (estimate): 	תשואת הקופות ב־12 חודשים (הערכה): 
+ · based on 	 · לפי 
+ funds" : "	 קופות" : "
+My funds" : "My funds (	הקופות שלי" : "הקופות שלי (
+ funds · estimate based on data from 	 קופות · הערכה לפי נתוני 
+ funds · based on the balances entered	 קופות · לפי היתרות שהוזנו
+Total including stocks: 	סה"כ כולל מניות: 
+Long-term savings %.0f%% · stocks %.0f%%	חיסכון ארוך טווח %.0f%% · מניות %.0f%%
+The stock portfolio will appear here after you open the Portfolio screen.	תיק המניות יתווסף כאן אחרי פתיחת מסך הפורטפוליו.
+Weighted exposure of the funds: stocks %.0f%% · abroad %.0f%%	חשיפה משוקללת של הקופות: מניות %.0f%% · חו\"ל %.0f%%
+⚠ Management fees above the track average:	⚠ דמי ניהול גבוהים מהממוצע במסלול:
+You can ask the fund for a reduction, or consider moving to a cheaper fund on the same track.	אפשר לבקש מהקופה הפחתה, או לשקול מעבר לקופה זולה יותר באותו מסלול.
+ · inactive	 · לא פעילה
+Management fee %.2f%%%s	דמי ניהול %.2f%%%s
+The fund number is missing, so there are no returns. Open the fund and link it.	חסר מספר קופה, ולכן אין תשואות. פתחו את הקופה וקשרו אותה.
+Waiting for data from the server. Tap "Refresh".	ממתין לנתונים מהשרת. לחצו על "רענון".
+Update failed: 	העדכון נכשל: 
+Back to the funds list	חזרה לרשימת הקופות
+Estimated value	שווי משוער
+How the fund performs	איך הקופה מתפקדת
+Track average, year to date	ממוצע המסלול, מתחילת השנה
+Track average, 3 years	ממוצע המסלול, 3 שנים
+Annual average, 3 years	ממוצע שנתי, 3 שנים
+Year to date	מתחילת השנה
+Management fees	דמי ניהול
+On balance (fund average)" : "On balance	מצבירה (ממוצע הקופה)" : "מצבירה
+On deposits	מהפקדה
+Track average	ממוצע במסלול
+More about the fund	עוד על הקופה
+Company: 	חברה: 
+Track: 	מסלול: 
+Fund number / track	מספר קופה / מסלול
+TA-125 index, 12 months	מדד ת"א 125, 12 חודשים
+S&P 500 in dollars, 12 months	S&P 500 בדולרים, 12 חודשים
+Top funds in the track (3-year average):\n	המובילות במסלול (ממוצע 3 שנים):\n
+Edit fund	עריכת הקופה
+Updating…	מעדכן…
+Refresh data	רענן נתונים
+ not found	 לא נמצאו
+The funds functions are not installed on the server yet (firebase deploy --only functions).	פונקציות הקופות עוד לא הותקנו בשרת (firebase deploy --only functions).
+You reached today's update limit. The data also updates automatically.	הגעתם למגבלת העדכונים להיום. הנתונים מתעדכנים גם אוטומטית.
+Sign in to an account.	צריך להתחבר לחשבון.
+Server error: 	שגיאה מהשרת: 
+No connection to the server	אין חיבור לשרת
+Step 1: search for the fund by name or number	שלב 1: חיפוש הקופה לפי שם או מספר
+🔍 Search	🔍 חיפוש
+Step 2: how much money is in it? (₪)" : "Balance (₪)	שלב 2: כמה כסף יש בה? (₪)" : "יתרה (₪)
++ More details (optional)	+ פרטים נוספים (לא חובה)
+Fund name	שם הקופה
+Managing company	חברה מנהלת
+Investment track	מסלול השקעה
+Balance as of month (MM/YYYY)	היתרה נכונה לחודש (MM/YYYY)
+Monthly deposit (₪, optional)	הפקדה חודשית (₪, לא חובה)
+Import all funds from "Har HaKesef"	ייבוא כל הקופות מ"הר הכסף"
+Enter a fund number or part of the name	כתבו מספר קופה או חלק מהשם
+Searching…	מחפש…
+No matching fund found. You can fill in the details manually.	לא נמצאה קופה מתאימה. אפשר למלא את הפרטים ידנית.
+Choose a fund	בחרו קופה
+Add fund" : "Edit fund	הוספת קופה" : "עריכת קופה
+Save	שמירה
+Delete	מחיקה
+Choose a fund from the search, or fill in a name or number in the extra details	בחרו קופה מהחיפוש, או מלאו שם או מספר בפרטים הנוספים
+Saving failed	השמירה נכשלה
+Import from Har HaKesef	ייבוא מהר הכסף
+1. Open the \"Har HaKesef\" site of the Ministry of Finance and sign in.	1. היכנסו לאתר \"הר הכסף\" של משרד האוצר והזדהו.
+2. In the savings list, choose export / download to Excel and save the file on your phone.	2. ברשימת החסכונות בחרו ייצוא / הורדה לאקסל ושמרו את הקובץ בטלפון.
+3. Tap \"Choose file\" and select it.	3. לחצו \"בחירת קובץ\" ובחרו אותו.
+xlsx and csv files saved from the site are read. A fund that already exists is updated, not duplicated.	נקראים קבצי xlsx, csv ו-xls שנשמר מהאתר. קופה שכבר קיימת תתעדכן ולא תוכפל.
+Choose file	בחירת קובץ
+The file is in the old Excel format (xls). Open it in Excel or Google Sheets, 	הקובץ בפורמט Excel ישן (xls). פתחו אותו ב-Excel או ב-Google Sheets, 
+save it as xlsx or CSV and try again.	שמרו בשם כ-xlsx או CSV ונסו שוב.
+Could not read the file: 	לא ניתן לקרוא את הקובץ: 
+OK	אישור
+No funds found	לא נמצאו קופות
+No table with columns like fund name / managing company / balance was found in the file.\n	לא מצאתי בקובץ טבלה עם עמודות כמו שם קופה / חברה מנהלת ויתרה.\n
+Make sure this is the file downloaded from Har HaKesef, or add the funds manually.	ודאו שזה הקובץ שהורד מהר הכסף, או הוסיפו את הקופות ידנית.
+Import	ייבוא
+· %.2f%% per year	· %.2f%% לשנה
+· fee %.2f%%	· ד\"נ %.2f%%
+return "Other"	return "אחר"
+return "Pension fund"	return "קרן פנסיה"
+return "Provident fund"	return "קופת גמל"
+return "Study fund"	return "קרן השתלמות"
+return "Investment provident fund"	return "גמל להשקעה"
+return "Savings for every child"	return "חיסכון לכל ילד"
+return "Executive insurance / policy"	return "ביטוח מנהלים / פוליסה"
+Back to the investment portfolio	חזרה לתיק ההשקעות
+My assets	הנכסים שלי
+Total long-term savings	סך החיסכון לטווח ארוך
+Show the assets as a card in the portfolio	להציג את הנכסים ככרטיס בפורטפוליו
+Refresh	רענון
+My funds	הקופות שלי
+No funds here yet.\n\nThe easy way is to import them all from the Har HaKesef site. You can also add a single fund by its name or number.	עוד אין כאן קופות.\n\nהדרך הקלה היא לייבא את כולן מאתר הר הכסף. אפשר גם להוסיף קופה אחת לפי השם או המספר שלה.
++ Add fund	+ הוספת קופה
+Breakdown by investment track	חלוקה לפי מסלול השקעה
+Returns and management fees: Gemel-Net, Pension-Net and Insurance-Net data from the Israel Capital Market Authority (data.gov.il), updated monthly. Returns are gross (before management fees). The current value is an estimate: the balance you entered, plus the monthly returns published since, minus management fees, plus the monthly deposit. S&amp;P 500 in dollar terms. This is not investment advice.	תשואות ודמי ניהול: נתוני גמל-נט, פנסיה-נט וביטוח-נט של רשות שוק ההון (data.gov.il), מתעדכנים פעם בחודש. התשואות הן ברוטו (לפני דמי ניהול). השווי הנוכחי הוא הערכה: היתרה שהזנתם, בתוספת התשואות החודשיות שפורסמו מאז, פחות דמי הניהול ובתוספת ההפקדה החודשית. מדד S&amp;P 500 במונחי דולר. אין לראות בזה ייעוץ השקעות.
+Log In	כניסה
+Welcome back, trader	ברוך שובך, סוחר
+Email address	כתובת אימייל
+Password	סיסמה
+Biometric Log In	כניסה ביומטרית
+Sign in with Google	כניסה עם Google
+Continue as Guest	המשך כאורח
+Register	הרשמה
+Create account	יצירת חשבון
+Forgot Password	שכחתי סיסמה
+Enter your email and we'll send you a reset link	הזינו את האימייל ונשלח לכם קישור לאיפוס
+Send Reset Email	שלח אימייל איפוס
+Back to Login	חזרה לכניסה
+TRADE SMARTER	לסחור חכם יותר
+Please fill out all the fields	נא למלא את כל השדות
+User created successfully	המשתמש נוצר בהצלחה
+Failed to create user	יצירת המשתמש נכשלה
+Password reset failed	איפוס הסיסמה נכשל
+Fullscreen	מסך מלא
+Exit fullscreen	יציאה ממסך מלא
+More chart controls	עוד כלי גרף
+Options	אפשרויות
+Chat with AI about this chart	שיחה עם ה-AI על הגרף
+Select Timeframe	בחירת טווח זמן
+Volume	נפח
+No volume	ללא נפח
+Volume error:	שגיאת נפח:
+Off	כבוי
+Close	סגור
+Apply	החל
+Color	צבע
+Price	מחיר
+Yellow	צהוב
+Solid	רציף
+Dashed	מקווקו
+Dotted	מנוקד
+Tap chart...	לחצו על הגרף...
+Target price	מחיר יעד
+Price alert -	התראת מחיר -
+Set alert	הגדר התראה
+Network error:	שגיאת רשת:
+No data for:	אין נתונים עבור:
+Crypto error:	שגיאת קריפטו:
+Chg	שינוי
+Vol	נפח
+Closed Trades	עסקאות סגורות
+Best setup:	הסטאפ הטוב ביותר:
+Details	פרטים
+Show or hide details	הצגה או הסתרה של פרטים
+TOTAL P&L	רווח/הפסד כולל
+WIN RATE	אחוז הצלחה
+Total transactions:	סה״כ עסקאות:
+PROFIT FACTOR	פקטור רווח
+AVG HOLD	החזקה ממוצעת
+AVG WIN / LOSS	רווח / הפסד ממוצע
+MAX DRAWDOWN	ירידה מרבית
+AI Trade Analysis	ניתוח עסקאות ב-AI
+Journal insights (setups, moods, exits)	תובנות מהיומן (סטאפים, מצבי רוח, יציאות)
+Export	ייצוא
+Import CSV / Excel	ייבוא CSV / Excel
+Export closed trades	ייצוא עסקאות סגורות
+Import closed trades	ייבוא עסקאות סגורות
+Closed trades exported	העסקאות הסגורות יוצאו
+Excel workbook exported	קובץ Excel יוצא
+Excel export failed:	ייצוא ל-Excel נכשל:
+Import file is too large	קובץ הייבוא גדול מדי
+Import failed:	הייבוא נכשל:
+Failed to save missed P&L	שמירת הרווח שהוחמץ נכשלה
+Buy Price	מחיר קנייה
+Sell Price	מחיר מכירה
+Curr Price	מחיר נוכחי
+Missed P&L: calculating	רווח שהוחמץ: מחשב
+Missed P&L:	רווח שהוחמץ:
+Invested:	הושקע:
+Manage trade screenshots	ניהול צילומי מסך של העסקה
+Edit	עריכה
+Delete	מחיקה
+Held:	החזקה:
+Hit TP	הגיע ליעד
+Hit SL	הגיע לסטופ
+Not recorded	לא נרשם
+Setup:	סטאפ:
+Sector:	סקטור:
+Exit:	יציאה:
+Closed	נסגר
+Other	אחר
+Exit fees ($)	עמלות יציאה ($)
+Taxes paid ($)	מסים ששולמו ($)
+Exit price ($)	מחיר יציאה ($)
+Close Trade	סגירת עסקה
+Select date	בחירת תאריך
+Add date	הוספת תאריך
+Not set	לא הוגדר
+Not available	לא זמין
+Not tagged	ללא תיוג
+No setup tagged	אין סטאפ מתויג
+Closed trades:	עסקאות סגורות:
+By setup	לפי סטאפ
+By weekday	לפי יום בשבוע
+Ask AI to review	בקשו מה-AI לסקור
+Hit take profit	הגיע לרווח היעד
+Hit stop loss	הגיע לסטופ לוס
+Portfolio Value	שווי התיק
+Choose what the total includes	בחירת מה כלול בסכום
+Today	היום
+Today:	היום:
+Total Profit	רווח כולל
+Open Positions	פוזיציות פתוחות
+Assets	נכסים
+Assets Value	שווי הנכסים
+Shared	משותף
+Show portfolio details	הצגת פרטי התיק
+Hide portfolio details	הסתרת פרטי התיק
+Open	פתוחות
+Positions	פוזיציות
+Cash	מזומן
+Cash balance. Long press to edit	יתרת מזומן. לחיצה ארוכה לעריכה
+Invested	מושקע
+Concentration risk warning	אזהרת ריכוזיות
+Concentration Risk	סיכון ריכוזיות
+HIGH RISK	סיכון גבוה
+Portfolio beta vs. S&P 500:	בטא התיק מול S&P 500:
+calculating	מחשב
+Share portfolio or trade	שיתוף תיק או עסקה
+Return over a period	תשואה לפי תקופה
+Add trade	הוספת עסקה
+Stocks Value	שווי המניות
+Stocks Profit	רווח המניות
+Stocks	מניות
+Stock	מניה
+No trades yet	אין עדיין עסקאות
+Failed to load assets:	טעינת הנכסים נכשלה:
+Failed to load portfolio:	טעינת התיק נכשלה:
+Last week	שבוע אחרון
+Last 2 weeks	שבועיים אחרונים
+Last 7 days	7 הימים האחרונים
+Last 14 days	14 הימים האחרונים
+Last 30 days	30 הימים האחרונים
+Last 90 days	90 הימים האחרונים
+Last 365 days	365 הימים האחרונים
+Last month	חודש אחרון
+Last 3 months	3 חודשים אחרונים
+Last 6 months	6 חודשים אחרונים
+Last year	שנה אחרונה
+Custom period	תקופה מותאמת אישית
+Another period	תקופה אחרת
+Number of days (1 to 1825)	מספר ימים (1 עד 1825)
+Number of days (1 to 730)	מספר ימים (1 עד 730)
+Summary for a period	סיכום לפי תקופה
+Show	הצג
+Fear & Greed (CNN):	פחד וחמדנות (CNN):
+Set portfolio cash	הגדרת מזומן בתיק
+Failed to save cash:	שמירת המזומן נכשלה:
+Share trades	שיתוף עסקאות
+Share full portfolio (live)	שיתוף התיק המלא (חי)
+Choose a trade	בחירת עסקה
+Share	שיתוף
+Outside the app	מחוץ לאפליקציה
+Both	שניהם
+No valid trades to share	אין עסקאות תקינות לשיתוף
+Who sees my portfolio	מי רואה את התיק שלי
+Shared with me	שותף איתי
+Shared trade	עסקה משותפת
+From	מאת
+Trade	עסקה
+No app is available to share this trade	אין אפליקציה זמינה לשיתוף העסקה
+Failed to record the closed trade	רישום העסקה הסגורה נכשל
+Failed to close trade:	סגירת העסקה נכשלה:
+Failed to update trade:	עדכון העסקה נכשל:
+Trade updated successfully	העסקה עודכנה בהצלחה
+Trade updated	העסקה עודכנה
+Shared portfolio	תיק משותף
+LIVE	חי
+Loading...	טוען...
+No closed trades yet.	אין עדיין עסקאות סגורות.
+Last sell	מכירה אחרונה
+Watchlist	רשימת מעקב
+Track your favorite markets	עקבו אחרי השווקים האהובים עליכם
+Sectors	סקטורים
+S&P 500 sectors - today	סקטורי S&P 500 - היום
+SORT & FILTER	מיון וסינון
+Gainers	עולות
+Losers	יורדות
+Top Gainers	הכי עולות
+Top Losers	הכי יורדות
+A-Z	א-ת
+Default	ברירת מחדל
+Ticker symbol (e.g. AAPL)	סימול מניה (למשל AAPL)
+Add	הוסף
+Open add stock	פתיחת הוספת מניה
+Remove from watchlist	הסרה מרשימת המעקב
+Removed from watchlist	הוסרה מרשימת המעקב
+Failed to load watchlist:	טעינת רשימת המעקב נכשלה:
+Failed to load stocks	טעינת המניות נכשלה
+Use symbol:	השתמשו בסימול:
+Symbol	סימול
+Search Symbol	חיפוש סימול
+Back	חזרה
+Popular	פופולרי
+Popular Stocks	מניות פופולריות
+Popular Crypto & Forex	קריפטו ומט״ח פופולריים
+Results	תוצאות
+Use ticker	השתמשו בסימול
+Crypto	קריפטו
+Forex	מט״ח
+Commodity	סחורה
+Set price alert	הגדרת התראת מחיר
+Price Alerts	התראות מחיר
+Price alert:	התראת מחיר:
+Alert	התראה
+Disable	כיבוי
+Pre	מוקדם
+After	מאוחר
+Stock Ticker (e.g. AAPL)	סימול מניה (למשל AAPL)
+Entry Price ($)	מחיר כניסה ($)
+Target Price ($) - optional	מחיר יעד ($) - לא חובה
+Stop Loss ($) - optional	סטופ לוס ($) - לא חובה
+Trade Amount ($) - optional	סכום העסקה ($) - לא חובה
+Number of shares - optional	מספר מניות - לא חובה
+Entry fees ($) - optional	עמלות כניסה ($) - לא חובה
+Open date: Today	תאריך פתיחה: היום
+Open date:	תאריך פתיחה:
+Notes / Buy Reason - optional	הערות / סיבת קנייה - לא חובה
+Import / attach trade screenshot	ייבוא / צירוף צילום מסך של העסקה
+Position size calculator	מחשבון גודל פוזיציה
+My entry rules	כללי הכניסה שלי
+Review details	בדיקת פרטים
+Trade detected	זוהתה עסקה
+Healthcare	בריאות
+Utilities	שירותים
+Real Estate	נדל״ן
+Materials	חומרים
+Technology	טכנולוגיה
+Financials	פיננסים
+Energy	אנרגיה
+Industrials	תעשייה
+Consumer Discretionary	צריכה מחזורית
+Consumer Staples	צריכה בסיסית
+Communication Services	שירותי תקשורת
+Health Care	בריאות
+Stop loss ($)	סטופ לוס ($)
+Stop loss	סטופ לוס
+Take profit	רווח יעד
+Shares	מניות
+Exit fees / taxes	עמלות / מסים ביציאה
+Risk / reward	סיכון / סיכוי
+Sector	סקטור
+Strategy	אסטרטגיה
+Strategy / Setup	אסטרטגיה / סטאפ
+Ticker (Symbol)	סימול
+Trade details	פרטי העסקה
+View chart	הצגת גרף
+Portfolio position. Tap to view chart, long press for actions	פוזיציה בתיק. לחיצה להצגת גרף, לחיצה ארוכה לפעולות
+Portfolio allocation percentage	אחוז הקצאה בתיק
+Trade duration. Tap to set the open date	משך העסקה. לחיצה להגדרת תאריך הפתיחה
+Change since entry	שינוי מאז הכניסה
+Change today	שינוי היום
+P&L Calculator	מחשבון רווח/הפסד
+Trade Details	פרטי העסקה
+Target Price ($)	מחיר יעד ($)
+Stop Loss ($)	סטופ לוס ($)
+Number of Shares	מספר מניות
+Position Size by Risk	גודל פוזיציה לפי סיכון
+Risk amount ($) - optional	סכום סיכון ($) - לא חובה
+Account size ($) - for risk percentage	גודל חשבון ($) - לאחוז סיכון
+Risk percentage (%) - optional	אחוז סיכון (%) - לא חובה
+Calculate Position Size	חישוב גודל פוזיציה
+Calculate P&L	חישוב רווח/הפסד
+Clear	נקה
+Potential Profit	רווח פוטנציאלי
+Max Loss (Stop)	הפסד מרבי (סטופ)
+Profit %	רווח %
+Risk / Reward	סיכון / סיכוי
+Total Investment	סך ההשקעה
+Settings	הגדרות
+App preferences and account	העדפות האפליקציה והחשבון
+About MogoMarket	אודות MogoMarket
+MogoMarket is a smart stock market trading app that lets you track real-time prices, manage your portfolio, simulate trades, and analyze your performance using AI. It supports a watchlist with price alerts, closed trades history, and a built-in trading simulator.	MogoMarket היא אפליקציה חכמה למסחר בשוק ההון המאפשרת לכם לעקוב אחר מחירים בזמן אמת, לנהל את תיק ההשקעות שלכם, לבצע סימולציות מסחר ולנתח את הביצועים שלכם בעזרת בינה מלאכותית. היא כוללת רשימת מעקב עם התראות מחיר, היסטוריית עסקאות סגורות וסימולטור מסחר מובנה.
+Appearance	מראה
+Choose your preferred app theme	בחרו את ערכת הנושא המועדפת
+Current theme:	ערכת נושא נוכחית:
+Dark	כהה
+Light	בהיר
+Navigation	ניווט
+Tap stock opens Chart tab	לחיצה על מניה פותחת את לשונית הגרף
+Tapping a stock in the watchlist navigates to the Chart tab	לחיצה על מניה ברשימת המעקב מעבירה ללשונית הגרף
+Hide keyboard after adding stock	הסתרת המקלדת אחרי הוספת מניה
+Keyboard dismisses automatically after adding a stock to the watchlist	המקלדת נסגרת אוטומטית אחרי הוספת מניה לרשימת המעקב
+Notifications and summaries	התראות וסיכומים
+Price target alerts	התראות מחיר יעד
+Alert when a stock in your portfolio reaches its target price – every 15 minutes	התראה כשמניה בתיק מגיעה למחיר היעד שלה - כל 15 דקות
+Daily summary email	אימייל סיכום יומי
+Receive a summary Monday through Saturday at your chosen time	קבלת סיכום מיום שני עד שבת בשעה שבחרתם
+EMAIL SETTINGS	הגדרות אימייל
+Summary time:	שעת הסיכום:
+Email language:	שפת האימייל:
+Choose what to include	בחירת התוכן
+Send to: my account email	שליחה אל: אימייל החשבון שלי
+Send daily summary now	שליחת סיכום יומי עכשיו
+Send weekly summary now	שליחת סיכום שבועי עכשיו
+Weekly summary email	אימייל סיכום שבועי
+How your portfolio and the market did over the last 7 days, once a week. Uses the same content, language and recipient as the daily summary.	איך התיק והשוק הסתדרו ב-7 הימים האחרונים, פעם בשבוע. משתמש באותו תוכן, שפה ונמען כמו הסיכום היומי.
+Day:	יום:
+Time:	שעה:
+Default Symbol	סימול ברירת מחדל
+Choose which symbol loads when you open the Chart tab	בחרו איזה סימול ייטען כשפותחים את לשונית הגרף
+Startup symbol mode	מצב סימול בהפעלה
+Fixed default symbol	סימול ברירת מחדל קבוע
+e.g. AAPL, TSLA, BTC	למשל AAPL, TSLA, BTC
+Last	אחרון
+DEFAULT TIMEFRAME	טווח זמן ברירת מחדל
+CHANGE PERCENTAGE	אחוז שינוי
+Selected timeframe	טווח הזמן שנבחר
+Start Page	עמוד פתיחה
+Choose which page opens when you launch the app	בחרו איזה עמוד ייפתח בהפעלת האפליקציה
+Chart	גרף
+Trades	עסקאות
+Account	חשבון
+Logged in as:	מחוברים כ:
+Export my data (CSV / Excel)	ייצוא הנתונים שלי (CSV / Excel)
+Log Out	התנתקות
+Delete Account	מחיקת חשבון
+App Info	מידע על האפליקציה
+Version	גרסה
+Developer	מפתח
+MogoMarket Team	צוות MogoMarket
+Built with	נבנה עם
+Guest	אורח
+File saved	הקובץ נשמר
+Price target alerts disabled	התראות מחיר יעד כובו
+Allow exact alarms	אישור התראות מדויקות
+Daily summary email disabled	אימייל הסיכום היומי כובה
+Weekly summary email disabled	אימייל הסיכום השבועי כובה
+Who receives the summary?	מי מקבל את הסיכום?
+Default chart timeframe saved	טווח הזמן ברירת המחדל נשמר
+Default chart timeframe	טווח זמן ברירת מחדל לגרף
+Save	שמירה
+Cancel	ביטול
+OK	אישור
+Next	הבא
+Skip	דילוג
+Get started	בואו נתחיל
+Step	שלב
+Portfolio	פורטפוליו
+Simulator	סימולטור
+Orders	פקודות
+History	היסטוריה
+Stats	סטטיסטיקה
+What-if	מה אם
+Take profit hit	הגיע לרווח היעד
+Stop loss hit	הגיע לסטופ לוס
+Take profit:	רווח יעד:
+Stop loss:	סטופ לוס:
+Total equity	הון כולל
+Today: --	היום: --
+Total: --	סה״כ: --
+Ticker (AAPL, SPY, BTC, GOLD...)	סימול (AAPL, SPY, BTC, GOLD...)
+Buy	קנייה
+Sell	מכירה
+Market	שוק
+Limit	לימיט
+Stop	סטופ
+Market fills at the live price. Limit waits for a better price,	שוק מתמלא במחיר החי. לימיט ממתין למחיר טוב יותר,
+Limit price	מחיר לימיט
+Number of shares	מספר מניות
+Take profit $	רווח יעד $
+Stop loss $	סטופ לוס $
+Stop (trigger) price	מחיר סטופ (הפעלה)
+No quote	אין מחיר
+No cash available	אין מזומן זמין
+Take profit must be above stop loss	רווח היעד חייב להיות מעל הסטופ לוס
+No quote available	אין מחיר זמין
+Equity curve	עקומת ההון
+Equity	הון
+Close all	סגירת הכול
+Sell 50%	מכירת 50%
+No trades yet.	אין עדיין עסקאות.
+Export trades (CSV / Excel)	ייצוא עסקאות (CSV / Excel)
+Export equity history (CSV)	ייצוא היסטוריית הון (CSV)
+Realized P&L	רווח/הפסד ממומש
+Fees paid	עמלות ששולמו
+Closed trades	עסקאות סגורות
+Average loss	הפסד ממוצע
+Average win	רווח ממוצע
+Profit factor	פקטור רווח
+Best trade	העסקה הטובה ביותר
+Worst trade	העסקה הגרועה ביותר
+Your period	התקופה שלכם
+This week	השבוע
+Leave	יציאה
+Reset the simulator?	לאפס את הסימולטור?
+Reset	איפוס
+Profit	רווח
+Loss	הפסד
+Order filled	פקודה בוצעה
+Simulator order fills	ביצועי פקודות בסימולטור
+Bought	נקנה
+Sold	נמכר
+Placed	הוגשה
+Trade failed:	העסקה נכשלה:
+Quote failed	קבלת המחיר נכשלה
+Take profit / stop loss saved	רווח יעד / סטופ לוס נשמרו
+Failed:	נכשל:
++ Add a rule	+ הוספת כלל
+For example: price is above the 200 day average	למשל: המחיר מעל ממוצע 200 יום
+Edit rule	עריכת כלל
+New rule	כלל חדש
+Not all rules are met	לא כל הכללים מתקיימים
+Go back	חזרה
+Back to the investment portfolio	חזרה לתיק ההשקעות
+Long-term assets	נכסים לטווח ארוך
+My assets	הנכסים שלי
+Long term	טווח ארוך
+Upload failed:	ההעלאה נכשלה:
+Cash balance	יתרת מזומן
+MogoMarket	MogoMarket
+Total Value	שווי כולל
+Widget refresh failed	רענון הווידג'ט נכשל
+Language	שפה

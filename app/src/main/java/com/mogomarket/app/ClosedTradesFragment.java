@@ -190,7 +190,7 @@ public class ClosedTradesFragment extends Fragment {
 
                 @Override
                 public void onCancelled(@NonNull DatabaseError error) {
-                    Toast.makeText(getContext(), "Error loading data", Toast.LENGTH_SHORT).show();
+                    AppLanguage.toast(getContext(), "Error loading data", Toast.LENGTH_SHORT).show();
                 }
             };
             closedTradesRef.addValueEventListener(closedTradesListener);
@@ -213,7 +213,7 @@ public class ClosedTradesFragment extends Fragment {
                     JournalInsightsDialog.show(requireContext(), new ArrayList<>(closedTrades)));
         }
         v.findViewById(R.id.btnExportTrades).setOnClickListener(view -> {
-            new AlertDialog.Builder(requireContext())
+            new LAlertDialogBuilder(requireContext())
                     .setTitle("Export closed trades")
                     .setItems(new String[]{"CSV", "Excel (.xlsx)"}, (dialog, which) -> {
                         if (which == 0) {
@@ -228,10 +228,10 @@ public class ClosedTradesFragment extends Fragment {
         });
         v.findViewById(R.id.btnImportTrades).setOnClickListener(view -> {
             if (closedTradesRef == null) {
-                Toast.makeText(requireContext(), "Sign in to import trades", Toast.LENGTH_SHORT).show();
+                AppLanguage.toast(requireContext(), "Sign in to import trades", Toast.LENGTH_SHORT).show();
                 return;
             }
-            new AlertDialog.Builder(requireContext())
+            new LAlertDialogBuilder(requireContext())
                     .setTitle("Import closed trades")
                     .setMessage("This imports trade history only and does not change your cash balance.")
                     .setPositiveButton("Continue", (dialog, which) ->
@@ -256,7 +256,7 @@ public class ClosedTradesFragment extends Fragment {
 
     private void showAiTradeAnalysis() {
         if (closedTrades == null || closedTrades.isEmpty()) {
-            Toast.makeText(requireContext(), "No closed trades to analyze", Toast.LENGTH_SHORT).show();
+            AppLanguage.toast(requireContext(), "No closed trades to analyze", Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -347,9 +347,9 @@ public class ClosedTradesFragment extends Fragment {
         try (OutputStream output = requireContext().getContentResolver().openOutputStream(uri)) {
             if (output == null) throw new IOException("Could not open selected file");
             output.write(content.getBytes(StandardCharsets.UTF_8));
-            Toast.makeText(getContext(), "Closed trades exported", Toast.LENGTH_SHORT).show();
+            AppLanguage.toast(getContext(), "Closed trades exported", Toast.LENGTH_SHORT).show();
         } catch (IOException | SecurityException e) {
-            Toast.makeText(getContext(), "CSV export failed: " + e.getMessage(),
+            AppLanguage.toast(getContext(), "CSV export failed: " + e.getMessage(),
                     Toast.LENGTH_LONG).show();
         }
     }
@@ -361,9 +361,9 @@ public class ClosedTradesFragment extends Fragment {
         try (OutputStream output = requireContext().getContentResolver().openOutputStream(uri)) {
             if (output == null) throw new IOException("Could not open selected file");
             TradeExcel.exportTrades(trades, output);
-            Toast.makeText(getContext(), "Excel workbook exported", Toast.LENGTH_SHORT).show();
+            AppLanguage.toast(getContext(), "Excel workbook exported", Toast.LENGTH_SHORT).show();
         } catch (IOException | SecurityException e) {
-            Toast.makeText(getContext(), "Excel export failed: " + e.getMessage(),
+            AppLanguage.toast(getContext(), "Excel export failed: " + e.getMessage(),
                     Toast.LENGTH_LONG).show();
         }
     }
@@ -404,25 +404,25 @@ public class ClosedTradesFragment extends Fragment {
             closedTradesRef.updateChildren(updates)
                     .addOnSuccessListener(unused -> {
                         if (getContext() != null) {
-                            Toast.makeText(getContext(), imported.size() + " trades imported",
+                            AppLanguage.toast(getContext(), imported.size() + " trades imported",
                                     Toast.LENGTH_SHORT).show();
                         }
                     })
                     .addOnFailureListener(error -> {
                         if (getContext() != null) {
-                            Toast.makeText(getContext(), "Import failed: " + error.getMessage(),
+                            AppLanguage.toast(getContext(), "Import failed: " + error.getMessage(),
                                     Toast.LENGTH_LONG).show();
                         }
                     });
         } catch (IOException | SecurityException e) {
-            Toast.makeText(getContext(), "Import failed: " + e.getMessage(),
+            AppLanguage.toast(getContext(), "Import failed: " + e.getMessage(),
                     Toast.LENGTH_LONG).show();
         }
     }
 
     private void showScreenshotMenu(StockData trade) {
         if (trade == null || trade.closedTradeId == null) {
-            Toast.makeText(getContext(), "This trade has no screenshot record key",
+            AppLanguage.toast(getContext(), "This trade has no screenshot record key",
                     Toast.LENGTH_SHORT).show();
             return;
         }
@@ -431,7 +431,7 @@ public class ClosedTradesFragment extends Fragment {
         List<String> choices = new ArrayList<>();
         choices.add("Add screenshot");
         for (int i = 0; i < urls.size(); i++) choices.add("View screenshot " + (i + 1));
-        new AlertDialog.Builder(requireContext())
+        new LAlertDialogBuilder(requireContext())
                 .setTitle("Trade screenshots")
                 .setItems(choices.toArray(new String[0]), (dialog, index) -> {
                     if (index == 0) {
@@ -454,7 +454,7 @@ public class ClosedTradesFragment extends Fragment {
         TradeScreenshotStorage.uploadAndAttach(requireContext(), uri, user.getUid(),
                 userRef, tradePath, (success, message) -> {
                     if (!isAdded() || getContext() == null) return;
-                    requireActivity().runOnUiThread(() -> Toast.makeText(getContext(), message,
+                    requireActivity().runOnUiThread(() -> AppLanguage.toast(getContext(), message,
                             success ? Toast.LENGTH_SHORT : Toast.LENGTH_LONG).show());
                 });
     }
@@ -463,7 +463,7 @@ public class ClosedTradesFragment extends Fragment {
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
         } catch (android.content.ActivityNotFoundException e) {
-            Toast.makeText(getContext(), "No app can open this screenshot",
+            AppLanguage.toast(getContext(), "No app can open this screenshot",
                     Toast.LENGTH_SHORT).show();
         }
     }
@@ -494,7 +494,7 @@ public class ClosedTradesFragment extends Fragment {
     // ==================== מחיקת עסקה ====================
 
     private void showDeleteConfirmDialog(StockData trade) {
-        new AlertDialog.Builder(getContext())
+        new LAlertDialogBuilder(getContext())
                 .setTitle("Delete trade")
                 .setMessage("Are you sure you want to delete the trade " + trade.symbol
                         + " " + trade.tradeNumber + "?\nThis cannot be undone.")
@@ -511,18 +511,18 @@ public class ClosedTradesFragment extends Fragment {
                 .addOnSuccessListener(a -> {
                     TradeScreenshotStorage.deleteAll(trade.screenshotPaths);
                     if (getContext() != null) {
-                        Toast.makeText(getContext(), "\u2705 Trade deleted",
+                        AppLanguage.toast(getContext(), "\u2705 Trade deleted",
                                 Toast.LENGTH_SHORT).show();
                     }
                 })
                 .addOnFailureListener(e ->
-                        Toast.makeText(getContext(), "Error deleting: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+                        AppLanguage.toast(getContext(), "Error deleting: " + e.getMessage(), Toast.LENGTH_SHORT).show());
     }
 
     // ==================== עריכה ====================
 
     private void showEditDialog(StockData trade) {
-        AlertDialog.Builder builder = new AlertDialog.Builder(getContext());
+        AlertDialog.Builder builder = new LAlertDialogBuilder(getContext());
         builder.setTitle("Edit trade: " + trade.symbol + " " + trade.tradeNumber);
 
         LinearLayout layout = new LinearLayout(getContext());
@@ -619,7 +619,7 @@ public class ClosedTradesFragment extends Fragment {
                 String exitFeesStr = inputExitFees.getText().toString().trim();
                 String taxesStr = inputTaxes.getText().toString().trim();
                 if (buyStr.isEmpty() || sellStr.isEmpty()) {
-                    Toast.makeText(getContext(), "Please fill in all fields", Toast.LENGTH_SHORT).show();
+                    AppLanguage.toast(getContext(), "Please fill in all fields", Toast.LENGTH_SHORT).show();
                     return;
                 }
                 double entryFees = entryFeesStr.isEmpty() ? 0 : Double.parseDouble(entryFeesStr);
@@ -628,7 +628,7 @@ public class ClosedTradesFragment extends Fragment {
                 if (entryFees < 0 || exitFees < 0 || taxes < 0
                         || !Double.isFinite(entryFees) || !Double.isFinite(exitFees)
                         || !Double.isFinite(taxes)) {
-                    Toast.makeText(getContext(), "Fees and taxes must be positive numbers",
+                    AppLanguage.toast(getContext(), "Fees and taxes must be positive numbers",
                             Toast.LENGTH_SHORT).show();
                     return;
                 }
@@ -644,7 +644,7 @@ public class ClosedTradesFragment extends Fragment {
                         "None".equals(mood.getSelectedItem().toString())
                                 ? "" : mood.getSelectedItem().toString());
             } catch (NumberFormatException e) {
-                Toast.makeText(getContext(), "Please enter valid numbers only", Toast.LENGTH_SHORT).show();
+                AppLanguage.toast(getContext(), "Please enter valid numbers only", Toast.LENGTH_SHORT).show();
             }
         });
         builder.setNegativeButton("Cancel", (d, w) -> d.cancel());
@@ -733,12 +733,12 @@ public class ClosedTradesFragment extends Fragment {
                                    @Nullable DataSnapshot currentData) {
                 if (!isAdded() || getContext() == null) return;
                 if (error != null) {
-                    Toast.makeText(getContext(), "Error updating: " + error.getMessage(),
+                    AppLanguage.toast(getContext(), "Error updating: " + error.getMessage(),
                             Toast.LENGTH_SHORT).show();
                 } else if (committed) {
-                    Toast.makeText(getContext(), "Trade updated", Toast.LENGTH_SHORT).show();
+                    AppLanguage.toast(getContext(), "Trade updated", Toast.LENGTH_SHORT).show();
                 } else {
-                    Toast.makeText(getContext(), "The data entered is not valid",
+                    AppLanguage.toast(getContext(), "The data entered is not valid",
                             Toast.LENGTH_SHORT).show();
                 }
             }

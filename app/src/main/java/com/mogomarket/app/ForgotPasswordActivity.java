@@ -87,7 +87,7 @@ public class ForgotPasswordActivity extends AppCompatActivity {
                     progressBar.setVisibility(View.GONE);
                     btnSendReset.setEnabled(true);
                     if (task.isSuccessful()) {
-                        Toast.makeText(this,
+                        AppLanguage.toast(this,
                                 "If this email has an account, a reset link was sent. "
                                         + "Check your inbox (and spam folder).",
                                 Toast.LENGTH_LONG).show();
@@ -99,7 +99,7 @@ public class ForgotPasswordActivity extends AppCompatActivity {
                     String msg;
                     if (error instanceof FirebaseAuthInvalidUserException) {
                         // Same answer as success, so the screen does not reveal who has an account.
-                        Toast.makeText(this,
+                        AppLanguage.toast(this,
                                 "If this email has an account, a reset link was sent. "
                                         + "Check your inbox (and spam folder).",
                                 Toast.LENGTH_LONG).show();
@@ -112,7 +112,7 @@ public class ForgotPasswordActivity extends AppCompatActivity {
                     } else {
                         msg = "Could not send the reset email. Please try again.";
                     }
-                    Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+                    AppLanguage.toast(this, msg, Toast.LENGTH_LONG).show();
                 });
     }
 }

@@ -109,7 +109,7 @@ public class WatchlistFragment extends Fragment {
 
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         if (user == null) {
-            Toast.makeText(getContext(), "You must sign in to use watchlist", Toast.LENGTH_SHORT).show();
+            AppLanguage.toast(getContext(), "You must sign in to use watchlist", Toast.LENGTH_SHORT).show();
             return v;
         }
 
@@ -245,7 +245,7 @@ public class WatchlistFragment extends Fragment {
         if (addStockBtn != null) {
             addStockBtn.setOnClickListener(view -> {
                 if (isGuest()) {
-                    Toast.makeText(
+                    AppLanguage.toast(
                             getContext(),
                             "Guest mode cannot save a watchlist. Please sign in.",
                             Toast.LENGTH_LONG
@@ -258,7 +258,7 @@ public class WatchlistFragment extends Fragment {
                         : "";
 
                 if (raw.isEmpty()) {
-                    Toast.makeText(getContext(), "Enter a symbol", Toast.LENGTH_SHORT).show();
+                    AppLanguage.toast(getContext(), "Enter a symbol", Toast.LENGTH_SHORT).show();
                     return;
                 }
 
@@ -358,7 +358,7 @@ public class WatchlistFragment extends Fragment {
         loading.setText("Loading...");
         loading.setTextSize(16f);
         list.addView(loading);
-        AlertDialog dialog = new AlertDialog.Builder(requireContext())
+        AlertDialog dialog = new LCompatDialogBuilder(requireContext())
                 .setTitle("S&P 500 sectors - today")
                 .setView(scroll)
                 .setPositiveButton("Close", null)
@@ -635,10 +635,10 @@ public class WatchlistFragment extends Fragment {
                     boolean hideKb = prefs.getBoolean(KEY_WATCHLIST_HIDE_KB, true);
                     if (hideKb) hideKeyboard();
 
-                    Toast.makeText(getContext(), symbol + " added", Toast.LENGTH_SHORT).show();
+                    AppLanguage.toast(getContext(), symbol + " added", Toast.LENGTH_SHORT).show();
                 })
                 .addOnFailureListener(e ->
-                        Toast.makeText(getContext(), "Failed: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+                        AppLanguage.toast(getContext(), "Failed: " + e.getMessage(), Toast.LENGTH_SHORT).show());
     }
 
     private void loadWatchlist() {
@@ -670,7 +670,7 @@ public class WatchlistFragment extends Fragment {
 
             @Override
             public void onCancelled(@NonNull DatabaseError error) {
-                Toast.makeText(getContext(),
+                AppLanguage.toast(getContext(),
                         "Failed to load watchlist: " + error.getMessage(),
                         Toast.LENGTH_SHORT).show();
             }
@@ -933,7 +933,7 @@ public class WatchlistFragment extends Fragment {
         alertBox.addView(input);
         alertBox.addView(directionGroup);
 
-        new AlertDialog.Builder(requireContext())
+        new LCompatDialogBuilder(requireContext())
                 .setTitle("Set price alert")
                 .setView(alertBox)
                 .setPositiveButton("Save", (dialog, which) -> {
@@ -943,7 +943,7 @@ public class WatchlistFragment extends Fragment {
                     try {
                         float target = Float.parseFloat(txt);
                         if (!Float.isFinite(target) || target <= 0f || watchlistRef == null) {
-                            Toast.makeText(getContext(), "Enter a price greater than 0",
+                            AppLanguage.toast(getContext(), "Enter a price greater than 0",
                                     Toast.LENGTH_SHORT).show();
                             return;
                         }
@@ -964,18 +964,18 @@ public class WatchlistFragment extends Fragment {
                                         preferences.edit().putBoolean(
                                                 PriceAlertScheduler.KEY_ENABLED, true).apply();
                                         PriceAlertScheduler.schedule(requireContext());
-                                        Toast.makeText(getContext(),
+                                        AppLanguage.toast(getContext(),
                                                 "Price alerts enabled for your watchlist",
                                                 Toast.LENGTH_SHORT).show();
                                     }
                                 })
                                 .addOnFailureListener(error -> {
-                                    if (isAdded()) Toast.makeText(getContext(),
+                                    if (isAdded()) AppLanguage.toast(getContext(),
                                             "Could not save price alert: " + error.getMessage(),
                                             Toast.LENGTH_LONG).show();
                                 });
                     } catch (NumberFormatException e) {
-                        Toast.makeText(getContext(), "Invalid number", Toast.LENGTH_SHORT).show();
+                        AppLanguage.toast(getContext(), "Invalid number", Toast.LENGTH_SHORT).show();
                     }
                 })
                 .setNeutralButton("Disable", (dialog, which) -> {
@@ -988,7 +988,7 @@ public class WatchlistFragment extends Fragment {
                     alertUpdate.put("alertTriggered", false);
                     watchlistRef.child(key).updateChildren(alertUpdate)
                             .addOnFailureListener(error -> {
-                                if (isAdded()) Toast.makeText(getContext(),
+                                if (isAdded()) AppLanguage.toast(getContext(),
                                         "Could not disable price alert: " + error.getMessage(),
                                         Toast.LENGTH_LONG).show();
                             });

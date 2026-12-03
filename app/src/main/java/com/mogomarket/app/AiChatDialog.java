@@ -32,10 +32,12 @@ import java.util.Map;
  */
 public class AiChatDialog {
 
-    private static final String SYSTEM_PROMPT =
-            "You are a professional financial advisor inside a trading app. Always answer in English, concise, clear and well organized. "
+    private static String systemPrompt() {
+        return
+            "You are a professional financial advisor inside a trading app. Always answer in " + AppLanguage.promptLanguage() + ", concise, clear and well organized. "
                     + "Rely only on the data you were given and never invent numbers. Emphasize risks, "
                     + "and briefly remind that this is not investment advice when you give a recommendation.";
+    }
 
     private static final String[] CHART_SUGGESTIONS = {
             "Analyze the chart", "What are the risks?", "Where are support and resistance?", "What is the trend?"};
@@ -143,7 +145,7 @@ public class AiChatDialog {
         inputRowParams.topMargin = Math.round(8 * dp);
         root.addView(inputRow, inputRowParams);
 
-        final AlertDialog dialog = new AlertDialog.Builder(context).setView(root).create();
+        final AlertDialog dialog = new LCompatDialogBuilder(context).setView(root).create();
 
         // ---- Behaviour ----
         final View[] pending = new View[1];
@@ -171,7 +173,7 @@ public class AiChatDialog {
             messages.addView(pending[0]);
             scrollDown.run();
 
-            String system = SYSTEM_PROMPT + (contextText == null || contextText.trim().isEmpty()
+            String system = systemPrompt() + (contextText == null || contextText.trim().isEmpty()
                     ? "" : "\n\nCurrent context:\n" + contextText);
             List<LLMService.Turn> recent = new ArrayList<>(turns.subList(
                     Math.max(0, turns.size() - MAX_SENT_TURNS), turns.size()));

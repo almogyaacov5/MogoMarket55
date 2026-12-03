@@ -99,7 +99,7 @@ public class PnlCalculatorFragment extends Fragment {
     }
 
     private void showMessage(String message) {
-        android.widget.Toast.makeText(getContext(), message, android.widget.Toast.LENGTH_LONG).show();
+        AppLanguage.toast(getContext(), message, android.widget.Toast.LENGTH_LONG).show();
     }
 
     private void calculate() {
@@ -111,7 +111,7 @@ public class PnlCalculatorFragment extends Fragment {
         if (TextUtils.isEmpty(sEntry) || TextUtils.isEmpty(sTarget) ||
                 TextUtils.isEmpty(sStop) || TextUtils.isEmpty(sQty)) {
             if (getContext() != null) {
-                android.widget.Toast.makeText(getContext(),
+                AppLanguage.toast(getContext(),
                         "Please fill in all fields", android.widget.Toast.LENGTH_SHORT).show();
             }
             return;
@@ -124,7 +124,7 @@ public class PnlCalculatorFragment extends Fragment {
             double qty    = Double.parseDouble(sQty);
 
             if (entry <= 0 || qty <= 0) {
-                android.widget.Toast.makeText(getContext(),
+                AppLanguage.toast(getContext(),
                         "Entry price and quantity must be > 0", android.widget.Toast.LENGTH_SHORT).show();
                 return;
             }
@@ -154,7 +154,7 @@ public class PnlCalculatorFragment extends Fragment {
             resultsCard.setVisibility(View.VISIBLE);
 
         } catch (NumberFormatException e) {
-            android.widget.Toast.makeText(getContext(),
+            AppLanguage.toast(getContext(),
                     "Invalid number format", android.widget.Toast.LENGTH_SHORT).show();
         }
     }

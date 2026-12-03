@@ -149,7 +149,7 @@ final class PositionSizeDialog {
         ScrollView scroll = new ScrollView(ctx);
         scroll.addView(box, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
-        AlertDialog.Builder builder = new AlertDialog.Builder(ctx)
+        AlertDialog.Builder builder = new LAlertDialogBuilder(ctx)
                 .setTitle(symbol == null || symbol.isEmpty() ? "Position size calculator"
                         : "Position size - " + symbol)
                 .setView(scroll)

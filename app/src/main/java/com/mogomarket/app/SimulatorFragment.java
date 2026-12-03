@@ -1291,7 +1291,7 @@ public class SimulatorFragment extends Fragment {
         box.addView(tilTp);
         box.addView(tilSl, lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 8));
-        new AlertDialog.Builder(ctx)
+        new LAlertDialogBuilder(ctx)
                 .setTitle(pos.symbol + " - exits")
                 .setView(box)
                 .setPositiveButton("Save", (d, w) -> {
@@ -1784,7 +1784,7 @@ public class SimulatorFragment extends Fragment {
         box.setPadding(dp(20), dp(10), dp(20), 0);
         box.addView(input, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
-        new AlertDialog.Builder(requireContext())
+        new LAlertDialogBuilder(requireContext())
                 .setTitle("Leaderboard nickname")
                 .setMessage("Do not use your real name or email.")
                 .setView(box)
@@ -1834,7 +1834,7 @@ public class SimulatorFragment extends Fragment {
                 ViewGroup.LayoutParams.WRAP_CONTENT, 10));
         box.addView(tilFee, lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 8));
-        new AlertDialog.Builder(ctx)
+        new LAlertDialogBuilder(ctx)
                 .setTitle("Simulator account")
                 .setView(box)
                 .setPositiveButton("Reset account", (d, w) -> {
@@ -1844,7 +1844,7 @@ public class SimulatorFragment extends Fragment {
                         return;
                     }
                     final double newFee = Math.max(0, parse(feeEt));
-                    new AlertDialog.Builder(ctx)
+                    new LAlertDialogBuilder(ctx)
                             .setTitle("Reset the simulator?")
                             .setMessage("All positions, orders, history and the equity curve "
                                     + "will be deleted. This cannot be undone.")
@@ -1962,7 +1962,7 @@ public class SimulatorFragment extends Fragment {
 
     private void toast(String msg) {
         if (isAdded() && !TextUtils.isEmpty(msg)) {
-            Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show();
+            AppLanguage.toast(requireContext(), msg, Toast.LENGTH_SHORT).show();
         }
     }
 

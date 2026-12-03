@@ -70,7 +70,7 @@ public class AuthRegister extends AppCompatActivity {
 
         // וידוא שהשדות לא ריקים
         if (email.isEmpty() || pass.isEmpty()) {
-            Toast.makeText(this, "Please fill out all the fields", Toast.LENGTH_SHORT).show();
+            AppLanguage.toast(this, "Please fill out all the fields", Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -90,7 +90,7 @@ public class AuthRegister extends AppCompatActivity {
                         if (task.isSuccessful()) {
                             Log.i("AuthRegister", "createUserWithEmailAndPassword: success");
                             FirebaseUser user = refAuth.getCurrentUser(); // המשתמש שנוצר
-                            Toast.makeText(getApplicationContext(),
+                            AppLanguage.toast(getApplicationContext(),
                                     "User created successfully",
                                     Toast.LENGTH_SHORT).show();
 
@@ -104,7 +104,7 @@ public class AuthRegister extends AppCompatActivity {
                         } else {
                             // כישלון ביצירת המשתמש - בדרך כלל אימייל כבר קיים או סיסמה קצרה מדי
                             Log.e("AuthRegister", "createUserWithEmailAndPassword: failure", task.getException());
-                            Toast.makeText(getApplicationContext(),
+                            AppLanguage.toast(getApplicationContext(),
                                     "Failed to create user",
                                     Toast.LENGTH_SHORT).show();
                         }

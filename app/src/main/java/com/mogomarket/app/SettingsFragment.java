@@ -43,7 +43,7 @@ public class SettingsFragment extends Fragment {
                         String csv = pendingExportCsv;
                         pendingExportCsv = null;
                         String error = DataExport.write(requireContext(), uri, csv);
-                        Toast.makeText(getContext(), error == null ? "File saved" : error,
+                        AppLanguage.toast(getContext(), error == null ? "File saved" : error,
                                 Toast.LENGTH_LONG).show();
                     });
 
@@ -120,10 +120,10 @@ public class SettingsFragment extends Fragment {
                 prefs.edit().putBoolean(KEY_PRICE_ALERTS, isChecked).apply();
                 if (isChecked) {
                     PriceAlertScheduler.schedule(requireContext());
-                    Toast.makeText(requireContext(), "Price target alerts enabled", Toast.LENGTH_SHORT).show();
+                    AppLanguage.toast(requireContext(), "Price target alerts enabled", Toast.LENGTH_SHORT).show();
                 } else {
                     PriceAlertScheduler.cancel(requireContext());
-                    Toast.makeText(requireContext(), "Price target alerts disabled", Toast.LENGTH_SHORT).show();
+                    AppLanguage.toast(requireContext(), "Price target alerts disabled", Toast.LENGTH_SHORT).show();
                 }
             });
         }
@@ -157,7 +157,7 @@ public class SettingsFragment extends Fragment {
                 prefs.edit().putBoolean(KEY_DAILY_EMAIL, isChecked).apply();
                 if (isChecked) {
                     DailySummaryEmailService.scheduleDailySummary(requireContext());
-                    Toast.makeText(requireContext(),
+                    AppLanguage.toast(requireContext(),
                             "Daily summary enabled Monday through Saturday", Toast.LENGTH_LONG).show();
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                         android.app.AlarmManager alarmManager =
@@ -165,7 +165,7 @@ public class SettingsFragment extends Fragment {
                         if (alarmManager != null && !alarmManager.canScheduleExactAlarms()) {
                             int hour = prefs.getInt(DailySummaryEmailService.KEY_HOUR, 8);
                             int minute = prefs.getInt(DailySummaryEmailService.KEY_MINUTE, 0);
-                            new AlertDialog.Builder(requireContext())
+                            new LAlertDialogBuilder(requireContext())
                                     .setTitle("Allow exact alarms")
                                     .setMessage(String.format(Locale.getDefault(),
                                             "Allow MogoMarket to schedule exact alarms so the email can be sent at %02d:%02d.",
@@ -182,7 +182,7 @@ public class SettingsFragment extends Fragment {
                     }
                 } else {
                     DailySummaryEmailService.cancelDailySummary(requireContext());
-                    Toast.makeText(requireContext(), "Daily summary email disabled", Toast.LENGTH_SHORT).show();
+                    AppLanguage.toast(requireContext(), "Daily summary email disabled", Toast.LENGTH_SHORT).show();
                 }
             });
         }
@@ -198,7 +198,7 @@ public class SettingsFragment extends Fragment {
             btnSummaryLanguage.setOnClickListener(view -> {
                 boolean hebrew = "he".equals(
                         prefs.getString(DailySummaryEmailService.KEY_LANGUAGE, "en"));
-                new AlertDialog.Builder(requireContext())
+                new LAlertDialogBuilder(requireContext())
                         .setTitle("Email language / שפת המייל")
                         .setSingleChoiceItems(new String[]{"English", "עברית"}, hebrew ? 1 : 0,
                                 (dialog, which) -> {
@@ -224,16 +224,17 @@ public class SettingsFragment extends Fragment {
             btnSendEmailNow.setOnClickListener(view -> {
                 FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
                 if (user == null || user.isAnonymous() || user.getEmail() == null || user.getEmail().trim().isEmpty()) {
-                    Toast.makeText(requireContext(), "No valid user email found", Toast.LENGTH_SHORT).show();
+                    AppLanguage.toast(requireContext(), "No valid user email found", Toast.LENGTH_SHORT).show();
                     return;
                 }
-                Toast.makeText(requireContext(), "Sending daily summary email...", Toast.LENGTH_SHORT).show();
+                AppLanguage.toast(requireContext(), "Sending daily summary email...", Toast.LENGTH_SHORT).show();
                 DailySummaryEmailService.sendNow(requireContext(), true);
             });
         }
 
         setupWeeklySummarySection(v);
         setupPeriodSummaryButton(v);
+        setupAppLanguageButton(v);
 
         setupDefaultSymbolSection(v);
         setupDefaultChartTimeframe(v);
@@ -397,7 +398,7 @@ public class SettingsFragment extends Fragment {
         for (int i = 0; i < ids.length; i++) {
             checked[i] = DailySummaryEmailService.isItemEnabled(prefs, ids[i]);
         }
-        new AlertDialog.Builder(requireContext())
+        new LAlertDialogBuilder(requireContext())
                 .setTitle("Include in the daily and weekly summary")
                 .setMultiChoiceItems(labels, checked, (dialog, which, isChecked) ->
                         checked[which] = isChecked)
@@ -408,7 +409,7 @@ public class SettingsFragment extends Fragment {
                                 checked[i]);
                     }
                     editor.apply();
-                    Toast.makeText(requireContext(), "Summary content saved",
+                    AppLanguage.toast(requireContext(), "Summary content saved",
                             Toast.LENGTH_SHORT).show();
                 })
                 .setNegativeButton("Cancel", null)
@@ -436,7 +437,7 @@ public class SettingsFragment extends Fragment {
         android.widget.FrameLayout holder = new android.widget.FrameLayout(requireContext());
         holder.setPadding(pad, pad / 2, pad, 0);
         holder.addView(input);
-        new AlertDialog.Builder(requireContext())
+        new LAlertDialogBuilder(requireContext())
                 .setTitle("Who receives the summary?")
                 .setMessage("Leave empty to use your account email.")
                 .setView(holder)
@@ -445,7 +446,7 @@ public class SettingsFragment extends Fragment {
                     if (!value.isEmpty()) {
                         for (String part : value.split(",")) {
                             if (!android.util.Patterns.EMAIL_ADDRESS.matcher(part.trim()).matches()) {
-                                Toast.makeText(requireContext(),
+                                AppLanguage.toast(requireContext(),
                                         "Invalid email: " + part.trim(), Toast.LENGTH_LONG).show();
                                 return;
                             }
@@ -465,6 +466,26 @@ public class SettingsFragment extends Fragment {
     private static final String[] WEEK_DAY_NAMES = {"Sunday", "Monday", "Tuesday", "Wednesday",
             "Thursday", "Friday", "Saturday"};
 
+    /** Switches the whole app between English and Hebrew. */
+    private void setupAppLanguageButton(View v) {
+        MaterialButton button = v.findViewById(R.id.btnAppLanguage);
+        if (button == null) return;
+        boolean hebrew = AppLanguage.isHebrew();
+        button.setText(hebrew ? "שפת האפליקציה: עברית" : "App language: English");
+        button.setOnClickListener(view -> new LAlertDialogBuilder(requireContext())
+                .setTitle("App language / שפת האפליקציה")
+                .setSingleChoiceItems(new String[]{"English", "עברית"}, hebrew ? 1 : 0,
+                        (dialog, which) -> {
+                            dialog.dismiss();
+                            boolean chooseHebrew = which == 1;
+                            if (chooseHebrew == AppLanguage.isHebrew()) return;
+                            AppLanguage.set(requireContext().getApplicationContext(), chooseHebrew);
+                            requireActivity().recreate();
+                        })
+                .setNegativeButton(hebrew ? "ביטול" : "Cancel", null)
+                .show());
+    }
+
     /** Sends a summary for a period the user picks: two weeks, a month, or any number of days. */
     private void setupPeriodSummaryButton(View v) {
         MaterialButton button = v.findViewById(R.id.btnSendPeriodEmail);
@@ -473,14 +494,14 @@ public class SettingsFragment extends Fragment {
             FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
             if (user == null || user.isAnonymous() || user.getEmail() == null
                     || user.getEmail().trim().isEmpty()) {
-                Toast.makeText(requireContext(), "No valid user email found",
+                AppLanguage.toast(requireContext(), "No valid user email found",
                         Toast.LENGTH_SHORT).show();
                 return;
             }
             String[] labels = {"Last 7 days", "Last 14 days", "Last 30 days", "Last 90 days",
                     "Last 365 days", "Custom number of days..."};
             int[] days = {7, 14, 30, 90, 365, 0};
-            new AlertDialog.Builder(requireContext())
+            new LAlertDialogBuilder(requireContext())
                     .setTitle("Summary for a period")
                     .setItems(labels, (dialog, which) -> {
                         if (days[which] > 0) {
@@ -500,7 +521,7 @@ public class SettingsFragment extends Fragment {
         input.setHint("Number of days (1 to 730)");
         int padding = Math.round(20 * getResources().getDisplayMetrics().density);
         input.setPadding(padding, padding / 2, padding, padding / 2);
-        new AlertDialog.Builder(requireContext())
+        new LAlertDialogBuilder(requireContext())
                 .setTitle("Custom period")
                 .setView(input)
                 .setPositiveButton("Send", (dialog, which) -> {
@@ -511,7 +532,7 @@ public class SettingsFragment extends Fragment {
                         value = 0;
                     }
                     if (value < 1 || value > 730) {
-                        Toast.makeText(requireContext(), "Enter 1 to 730 days",
+                        AppLanguage.toast(requireContext(), "Enter 1 to 730 days",
                                 Toast.LENGTH_SHORT).show();
                         return;
                     }
@@ -522,7 +543,7 @@ public class SettingsFragment extends Fragment {
     }
 
     private void sendPeriodSummary(int days) {
-        Toast.makeText(requireContext(), "Sending a summary of the last " + days + " days...",
+        AppLanguage.toast(requireContext(), "Sending a summary of the last " + days + " days...",
                 Toast.LENGTH_SHORT).show();
         DailySummaryEmailWorker.enqueuePeriod(requireContext(), days);
     }
@@ -541,7 +562,7 @@ public class SettingsFragment extends Fragment {
                         DailySummaryEmailService.DEFAULT_WEEKLY_DAY);
                 int checked = 0;
                 for (int i = 0; i < WEEK_DAYS.length; i++) if (WEEK_DAYS[i] == current) checked = i;
-                new AlertDialog.Builder(requireContext())
+                new LAlertDialogBuilder(requireContext())
                         .setTitle("Send the weekly summary on")
                         .setSingleChoiceItems(WEEK_DAY_NAMES, checked, (dialog, which) -> {
                             prefs.edit().putInt(DailySummaryEmailService.KEY_WEEKLY_DAY,
@@ -582,11 +603,11 @@ public class SettingsFragment extends Fragment {
                 prefs.edit().putBoolean(keyEnabled, isChecked).apply();
                 if (isChecked) {
                     DailySummaryEmailService.scheduleWeeklySummary(requireContext());
-                    Toast.makeText(requireContext(), "Weekly summary enabled: every "
+                    AppLanguage.toast(requireContext(), "Weekly summary enabled: every "
                             + weeklyDayName() + " at " + weeklyTimeText(), Toast.LENGTH_LONG).show();
                 } else {
                     DailySummaryEmailService.cancelWeeklySummary(requireContext());
-                    Toast.makeText(requireContext(), "Weekly summary email disabled",
+                    AppLanguage.toast(requireContext(), "Weekly summary email disabled",
                             Toast.LENGTH_SHORT).show();
                 }
             });
@@ -596,11 +617,11 @@ public class SettingsFragment extends Fragment {
                 FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
                 if (user == null || user.isAnonymous() || user.getEmail() == null
                         || user.getEmail().trim().isEmpty()) {
-                    Toast.makeText(requireContext(), "No valid user email found",
+                    AppLanguage.toast(requireContext(), "No valid user email found",
                             Toast.LENGTH_SHORT).show();
                     return;
                 }
-                Toast.makeText(requireContext(), "Sending weekly summary email...",
+                AppLanguage.toast(requireContext(), "Sending weekly summary email...",
                         Toast.LENGTH_SHORT).show();
                 DailySummaryEmailService.sendWeeklyNow(requireContext(), true);
             });
@@ -641,16 +662,16 @@ public class SettingsFragment extends Fragment {
     private void showExportDialog() {
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         if (user == null) {
-            Toast.makeText(requireContext(), "Please log in first", Toast.LENGTH_SHORT).show();
+            AppLanguage.toast(requireContext(), "Please log in first", Toast.LENGTH_SHORT).show();
             return;
         }
-        new AlertDialog.Builder(requireContext())
+        new LAlertDialogBuilder(requireContext())
                 .setTitle("Export my data (opens in Excel)")
                 .setItems(DataExport.LABELS, (dialog, which) ->
                         DataExport.build(which, user.getUid(), (csv, error) -> {
                             if (!isAdded()) return;
                             if (csv == null) {
-                                Toast.makeText(requireContext(), error, Toast.LENGTH_LONG).show();
+                                AppLanguage.toast(requireContext(), error, Toast.LENGTH_LONG).show();
                                 return;
                             }
                             pendingExportCsv = csv;
@@ -661,7 +682,7 @@ public class SettingsFragment extends Fragment {
     }
 
     private void showDeleteAccountDialog() {
-        new AlertDialog.Builder(requireContext())
+        new LAlertDialogBuilder(requireContext())
                 .setTitle("Delete Account")
                 .setMessage("This will permanently delete your account and ALL your data (portfolio, watchlist, trades).\n\nThis cannot be undone. Are you sure?")
                 .setPositiveButton("Delete", (dialog, which) -> deleteAccount())
@@ -692,7 +713,7 @@ public class SettingsFragment extends Fragment {
                     user.delete().addOnCompleteListener(authTask -> {
                         pd.dismiss();
                         if (authTask.isSuccessful()) {
-                            Toast.makeText(requireContext(),
+                            AppLanguage.toast(requireContext(),
                                     "Account deleted successfully",
                                     Toast.LENGTH_SHORT).show();
                             Intent intent = new Intent(requireActivity(), AuthLogin.class);
@@ -702,7 +723,7 @@ public class SettingsFragment extends Fragment {
                             String msg = authTask.getException() != null
                                     ? authTask.getException().getMessage()
                                     : "Unknown error";
-                            Toast.makeText(requireContext(),
+                            AppLanguage.toast(requireContext(),
                                     "Failed to delete account: " + msg,
                                     Toast.LENGTH_LONG).show();
                         }
@@ -733,7 +754,7 @@ public class SettingsFragment extends Fragment {
                 if ("fixed".equals(prefs.getString(ChartFragment.KEY_SYMBOL_MODE, "last"))) {
                     prefs.edit().putString(MainActivity.KEY_LAST_SYMBOL, sym).apply();
                 }
-                Toast.makeText(requireContext(), "\u2705 Default symbol saved: " + sym, Toast.LENGTH_SHORT).show();
+                AppLanguage.toast(requireContext(), "\u2705 Default symbol saved: " + sym, Toast.LENGTH_SHORT).show();
             });
         }
 
@@ -746,7 +767,7 @@ public class SettingsFragment extends Fragment {
                 String msg = "fixed".equals(next)
                         ? "\uD83D\uDCCC Switched to fixed default symbol"
                         : "\uD83D\uDD04 Switched to last viewed symbol";
-                Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show();
+                AppLanguage.toast(requireContext(), msg, Toast.LENGTH_SHORT).show();
             });
         }
     }
@@ -759,7 +780,7 @@ public class SettingsFragment extends Fragment {
         button.setOnClickListener(view -> {
             String current = prefs.getString(ChartFragment.KEY_DEFAULT_TIMEFRAME, "1Y");
             int selected = java.util.Arrays.asList(timeframes).indexOf(current);
-            new AlertDialog.Builder(requireContext())
+            new LAlertDialogBuilder(requireContext())
                     .setTitle("Default chart timeframe")
                     .setSingleChoiceItems(timeframes, Math.max(0, selected),
                             (dialog, which) -> {
@@ -769,7 +790,7 @@ public class SettingsFragment extends Fragment {
                                         .apply();
                                 button.setText(timeframe);
                                 dialog.dismiss();
-                                Toast.makeText(requireContext(),
+                                AppLanguage.toast(requireContext(),
                                         "Default chart timeframe saved",
                                         Toast.LENGTH_SHORT).show();
                             })
@@ -787,7 +808,7 @@ public class SettingsFragment extends Fragment {
         button.setOnClickListener(view -> {
             boolean currentlyDaily = prefs.getBoolean(
                     ChartFragment.KEY_CHANGE_PERCENT_DAILY, false);
-            new AlertDialog.Builder(requireContext())
+            new LAlertDialogBuilder(requireContext())
                     .setTitle("Chart change percentage")
                     .setSingleChoiceItems(options, currentlyDaily ? 1 : 0, (dialog, which) -> {
                         boolean daily = which == 1;
@@ -846,7 +867,7 @@ public class SettingsFragment extends Fragment {
 
             btn.setOnClickListener(click -> {
                 prefs.edit().putInt(MainActivity.KEY_START_PAGE, navId).apply();
-                Toast.makeText(requireContext(), "\u2705 Start page saved", Toast.LENGTH_SHORT).show();
+                AppLanguage.toast(requireContext(), "\u2705 Start page saved", Toast.LENGTH_SHORT).show();
                 for (int j = 0; j < btnIds.length; j++) {
                     MaterialButton b = v.findViewById(btnIds[j]);
                     if (b == null) continue;

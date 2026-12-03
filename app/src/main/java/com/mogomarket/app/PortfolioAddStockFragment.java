@@ -449,7 +449,7 @@ public class PortfolioAddStockFragment extends Fragment {
                         TradeScreenshotParser.ParsedTrade trade =
                                 TradeScreenshotParser.parse(result.getText());
                         if (trade == null) {
-                            Toast.makeText(getContext(),
+                            AppLanguage.toast(getContext(),
                                     "Trade details were not recognized. You can enter them manually; "
                                             + "the screenshot will still be attached.",
                                     Toast.LENGTH_LONG).show();
@@ -463,7 +463,7 @@ public class PortfolioAddStockFragment extends Fragment {
                         editTicker.dismissDropDown();
                         selectedCompanyName = isSpxTicker(trade.symbol)
                                 ? "S&P 500 Index" : "";
-                        new AlertDialog.Builder(requireContext())
+                        new LAlertDialogBuilder(requireContext())
                                 .setTitle("Trade detected")
                                 .setMessage(String.format(Locale.US,
                                         "%s — %.6f shares at $%.2f (about $%,.2f invested). "
@@ -478,7 +478,7 @@ public class PortfolioAddStockFragment extends Fragment {
                         if (!isAdded()) return;
                         android.util.Log.w("PortfolioAddStock",
                                 "Could not recognize trade screenshot", error);
-                        Toast.makeText(getContext(),
+                        AppLanguage.toast(getContext(),
                                 "Could not read the screenshot. Enter trade details manually.",
                                 Toast.LENGTH_LONG).show();
                     })
@@ -495,7 +495,7 @@ public class PortfolioAddStockFragment extends Fragment {
                 btnEntryScreenshot.setText("Screenshot selected");
             }
             android.util.Log.w("PortfolioAddStock", "Could not open trade screenshot", error);
-            Toast.makeText(getContext(), "Could not open this screenshot",
+            AppLanguage.toast(getContext(), "Could not open this screenshot",
                     Toast.LENGTH_LONG).show();
         }
     }
@@ -605,18 +605,18 @@ public class PortfolioAddStockFragment extends Fragment {
         if (mapped != null) ticker = mapped;
 
         if (ticker.isEmpty() || priceStr.isEmpty()) {
-            Toast.makeText(getContext(), "Enter a ticker and price", Toast.LENGTH_SHORT).show();
+            AppLanguage.toast(getContext(), "Enter a ticker and price", Toast.LENGTH_SHORT).show();
             return;
         }
 
         float price;
         try { price = Float.parseFloat(priceStr); }
         catch (NumberFormatException e) {
-            Toast.makeText(getContext(), "Invalid price", Toast.LENGTH_SHORT).show();
+            AppLanguage.toast(getContext(), "Invalid price", Toast.LENGTH_SHORT).show();
             return;
         }
         if (!Float.isFinite(price) || price <= 0) {
-            Toast.makeText(getContext(), "Price must be greater than 0", Toast.LENGTH_SHORT).show();
+            AppLanguage.toast(getContext(), "Price must be greater than 0", Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -624,15 +624,15 @@ public class PortfolioAddStockFragment extends Fragment {
         if (!targetStr.isEmpty()) {
             try { targetPrice = Float.parseFloat(targetStr); }
             catch (NumberFormatException e) {
-                Toast.makeText(getContext(), "Invalid target price", Toast.LENGTH_SHORT).show();
+                AppLanguage.toast(getContext(), "Invalid target price", Toast.LENGTH_SHORT).show();
                 return;
             }
             if (!Float.isFinite(targetPrice) || targetPrice < 0) {
-                Toast.makeText(getContext(), "Enter a valid target price", Toast.LENGTH_SHORT).show();
+                AppLanguage.toast(getContext(), "Enter a valid target price", Toast.LENGTH_SHORT).show();
                 return;
             }
             if (targetPrice > 0 && targetPrice <= price) {
-                Toast.makeText(getContext(), "Target price must be above entry price", Toast.LENGTH_SHORT).show();
+                AppLanguage.toast(getContext(), "Target price must be above entry price", Toast.LENGTH_SHORT).show();
                 return;
             }
         }
@@ -641,11 +641,11 @@ public class PortfolioAddStockFragment extends Fragment {
         if (!stopLossStr.isEmpty()) {
             try { stopLossPrice = Float.parseFloat(stopLossStr); }
             catch (NumberFormatException e) {
-                Toast.makeText(getContext(), "Invalid stop loss price", Toast.LENGTH_SHORT).show();
+                AppLanguage.toast(getContext(), "Invalid stop loss price", Toast.LENGTH_SHORT).show();
                 return;
             }
             if (!Float.isFinite(stopLossPrice) || stopLossPrice <= 0 || stopLossPrice >= price) {
-                Toast.makeText(getContext(), "Stop loss must be above 0 and below entry price",
+                AppLanguage.toast(getContext(), "Stop loss must be above 0 and below entry price",
                         Toast.LENGTH_SHORT).show();
                 return;
             }
@@ -656,22 +656,22 @@ public class PortfolioAddStockFragment extends Fragment {
         if (!amountStr.isEmpty()) {
             try { tradeAmount = Double.parseDouble(amountStr); }
             catch (NumberFormatException e) {
-                Toast.makeText(getContext(), "Invalid trade amount", Toast.LENGTH_SHORT).show();
+                AppLanguage.toast(getContext(), "Invalid trade amount", Toast.LENGTH_SHORT).show();
                 return;
             }
         }
         if (!Double.isFinite(tradeAmount) || tradeAmount < 0) {
-            Toast.makeText(getContext(), "Enter a valid non-negative trade amount", Toast.LENGTH_SHORT).show();
+            AppLanguage.toast(getContext(), "Enter a valid non-negative trade amount", Toast.LENGTH_SHORT).show();
             return;
         }
         if (!sharesStr.isEmpty()) {
             try { shares = Double.parseDouble(sharesStr); }
             catch (NumberFormatException e) {
-                Toast.makeText(getContext(), "Invalid share quantity", Toast.LENGTH_SHORT).show();
+                AppLanguage.toast(getContext(), "Invalid share quantity", Toast.LENGTH_SHORT).show();
                 return;
             }
             if (!Double.isFinite(shares) || shares < 0) {
-                Toast.makeText(getContext(), "Enter a valid non-negative share quantity",
+                AppLanguage.toast(getContext(), "Enter a valid non-negative share quantity",
                         Toast.LENGTH_SHORT).show();
                 return;
             }
@@ -680,7 +680,7 @@ public class PortfolioAddStockFragment extends Fragment {
             }
             else shares = tradeAmount / price;
             if (!Double.isFinite(tradeAmount)) {
-                Toast.makeText(getContext(), "Trade amount is too large", Toast.LENGTH_SHORT).show();
+                AppLanguage.toast(getContext(), "Trade amount is too large", Toast.LENGTH_SHORT).show();
                 return;
             }
         } else if (tradeAmount > 0) {
@@ -691,11 +691,11 @@ public class PortfolioAddStockFragment extends Fragment {
         if (!feesStr.isEmpty()) {
             try { entryFees = Double.parseDouble(feesStr); }
             catch (NumberFormatException e) {
-                Toast.makeText(getContext(), "Invalid entry fees", Toast.LENGTH_SHORT).show();
+                AppLanguage.toast(getContext(), "Invalid entry fees", Toast.LENGTH_SHORT).show();
                 return;
             }
             if (!Double.isFinite(entryFees) || entryFees < 0) {
-                Toast.makeText(getContext(), "Enter valid non-negative entry fees",
+                AppLanguage.toast(getContext(), "Enter valid non-negative entry fees",
                         Toast.LENGTH_SHORT).show();
                 return;
             }
@@ -768,7 +768,7 @@ public class PortfolioAddStockFragment extends Fragment {
             @Override
             public void onCancelled(@NonNull DatabaseError error) {
                 if (getContext() != null) {
-                    Toast.makeText(getContext(), "Failed to check open trade: " + error.getMessage(),
+                    AppLanguage.toast(getContext(), "Failed to check open trade: " + error.getMessage(),
                             Toast.LENGTH_LONG).show();
                 }
             }
@@ -930,7 +930,7 @@ public class PortfolioAddStockFragment extends Fragment {
                 + " and the amount invested will be "
                 + String.format(Locale.US, "$%,.2f", combined.tradeAmount)
                 + ".\n\nHow would you like to continue?";
-        new AlertDialog.Builder(requireContext())
+        new LAlertDialogBuilder(requireContext())
                 .setTitle("Open trade exists")
                 .setMessage(message)
                 .setPositiveButton("Merge into existing trade",
@@ -980,13 +980,13 @@ public class PortfolioAddStockFragment extends Fragment {
                                    @Nullable DataSnapshot currentData) {
                 if (!isAdded()) return;
                 if (error != null) {
-                    Toast.makeText(getContext(), "Error adding: " + error.getMessage(),
+                    AppLanguage.toast(getContext(), "Error adding: " + error.getMessage(),
                             Toast.LENGTH_LONG).show();
                     return;
                 }
                 if (!committed) {
                     if (currentData == null) {
-                        Toast.makeText(getContext(), "Could not open this trade",
+                        AppLanguage.toast(getContext(), "Could not open this trade",
                                 Toast.LENGTH_LONG).show();
                         return;
                     }
@@ -1003,32 +1003,32 @@ public class PortfolioAddStockFragment extends Fragment {
                             double availableCash = cash + refund;
                             if (Double.isFinite(availableCash)
                                     && data.tradeAmount + data.entryFees > availableCash + 0.0000001) {
-                                Toast.makeText(getContext(),
+                                AppLanguage.toast(getContext(),
                                         String.format(Locale.US,
                                                 "Insufficient cash. Available: $%,.2f",
                                                 Math.max(0, availableCash)),
                                         Toast.LENGTH_LONG).show();
                             } else {
-                                Toast.makeText(getContext(), "Could not open this trade",
+                                AppLanguage.toast(getContext(), "Could not open this trade",
                                         Toast.LENGTH_LONG).show();
                             }
                         }
                     } else {
                         double cash = getCashBalance(currentData);
                         if (data.tradeAmount + data.entryFees > cash + 0.0000001) {
-                            Toast.makeText(getContext(),
+                            AppLanguage.toast(getContext(),
                                     String.format(Locale.US,
                                             "Insufficient cash. Available: $%,.2f",
                                             Math.max(0, cash)),
                                     Toast.LENGTH_LONG).show();
                         } else {
-                            Toast.makeText(getContext(), "Could not open this trade",
+                            AppLanguage.toast(getContext(), "Could not open this trade",
                                     Toast.LENGTH_LONG).show();
                         }
                     }
                     return;
                 }
-                Toast.makeText(getContext(), "Added to portfolio!", Toast.LENGTH_SHORT).show();
+                AppLanguage.toast(getContext(), "Added to portfolio!", Toast.LENGTH_SHORT).show();
                 if (entryScreenshotUri != null) {
                     Uri imageUri = entryScreenshotUri;
                     entryScreenshotUri = null;
@@ -1038,7 +1038,7 @@ public class PortfolioAddStockFragment extends Fragment {
                         Context appContext = requireContext().getApplicationContext();
                         TradeScreenshotStorage.uploadAndAttach(appContext, imageUri, uid,
                                 userRef, "portfolio-stocks/" + key,
-                                (success, message) -> android.widget.Toast.makeText(appContext,
+                                (success, message) -> AppLanguage.toast(appContext,
                                         message, success ? Toast.LENGTH_SHORT : Toast.LENGTH_LONG)
                                         .show());
                     }

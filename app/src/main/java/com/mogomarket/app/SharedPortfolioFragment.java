@@ -225,7 +225,7 @@ public class SharedPortfolioFragment extends Fragment implements StocksAdapter.O
             String message = newCount == 1
                     ? ownerLabel + " sold " + displaySymbol(newest)
                     : ownerLabel + " closed " + newCount + " trades";
-            Toast.makeText(getContext(), message, Toast.LENGTH_LONG).show();
+            AppLanguage.toast(getContext(), message, Toast.LENGTH_LONG).show();
         }
     }
 
@@ -257,7 +257,7 @@ public class SharedPortfolioFragment extends Fragment implements StocksAdapter.O
                 : "Couldn't load the shared portfolio: " + error.getMessage();
         tvEmpty.setText(message);
         tvEmpty.setVisibility(View.VISIBLE);
-        Toast.makeText(getContext(), message, Toast.LENGTH_LONG).show();
+        AppLanguage.toast(getContext(), message, Toast.LENGTH_LONG).show();
     }
 
     private void showOpenSummary(double invested, double marketValue, double totalPnl,

@@ -293,7 +293,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showFirstRunGuide(SharedPreferences preferences) {
-        new AlertDialog.Builder(this)
+        new LCompatDialogBuilder(this)
                 .setTitle("Language / שפה")
                 .setMessage("In which language should the tour be? / באיזו שפה להציג את ההסבר?")
                 .setPositiveButton("English", (d, w) -> startGuide(preferences, false))
@@ -340,7 +340,7 @@ public class MainActivity extends AppCompatActivity {
             }
         }
 
-        final AlertDialog dialog = new AlertDialog.Builder(this)
+        final AlertDialog dialog = new LCompatDialogBuilder(this)
                 .setView(content)
                 .setPositiveButton(hebrew ? "הבא" : "Next", null)
                 .setNegativeButton(hebrew ? "דלג" : "Skip", null)

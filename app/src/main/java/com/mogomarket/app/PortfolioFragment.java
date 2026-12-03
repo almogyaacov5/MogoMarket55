@@ -160,7 +160,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
             listenToPortfolio();
             listenToAssets(btnFunds);
         } else {
-            Toast.makeText(getContext(), "Sign in to view your portfolio", Toast.LENGTH_SHORT).show();
+            AppLanguage.toast(getContext(), "Sign in to view your portfolio", Toast.LENGTH_SHORT).show();
         }
 
         return view;
@@ -202,7 +202,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
             @Override
             public void onCancelled(@NonNull DatabaseError error) {
                 if (getContext() != null) {
-                    Toast.makeText(getContext(), "Failed to load assets: " + error.getMessage(),
+                    AppLanguage.toast(getContext(), "Failed to load assets: " + error.getMessage(),
                             Toast.LENGTH_LONG).show();
                 }
             }
@@ -242,7 +242,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                 "Long-term assets only"};
         int checked = AssetsOverview.parseMode(
                 prefs().getString(AssetsOverview.PREF_HERO_MODE, "")).ordinal();
-        new AlertDialog.Builder(requireContext())
+        new LAlertDialogBuilder(requireContext())
                 .setTitle("What to show in the total above?")
                 .setSingleChoiceItems(labels, checked, (dialog, which) -> {
                     prefs().edit().putString(AssetsOverview.PREF_HERO_MODE, modes[which].name()).apply();
@@ -331,7 +331,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
             @Override
             public void onCancelled(@NonNull DatabaseError error) {
                 if (getContext() != null) {
-                    Toast.makeText(getContext(), "Failed to load portfolio: " + error.getMessage(),
+                    AppLanguage.toast(getContext(), "Failed to load portfolio: " + error.getMessage(),
                             Toast.LENGTH_LONG).show();
                 }
             }
@@ -350,7 +350,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
             @Override
             public void onCancelled(@NonNull DatabaseError error) {
                 if (getContext() != null) {
-                    Toast.makeText(getContext(), "Failed to load cash balance: " + error.getMessage(),
+                    AppLanguage.toast(getContext(), "Failed to load cash balance: " + error.getMessage(),
                             Toast.LENGTH_LONG).show();
                 }
             }
@@ -382,13 +382,13 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
     /** Asks for a period (week, month, 3 months, ... or any number of days). */
     private void chooseReturnPeriod() {
         if (stocks.isEmpty() && !realizedLoaded) {
-            Toast.makeText(getContext(), "No trades yet", Toast.LENGTH_SHORT).show();
+            AppLanguage.toast(getContext(), "No trades yet", Toast.LENGTH_SHORT).show();
             return;
         }
         String[] labels = {"Last week", "Last 2 weeks", "Last month", "Last 3 months",
                 "Last 6 months", "Last year", "Custom number of days..."};
         int[] days = {7, 14, 30, 90, 180, 365, 0};
-        new AlertDialog.Builder(requireContext())
+        new LAlertDialogBuilder(requireContext())
                 .setTitle("Return over a period")
                 .setItems(labels, (dialog, which) -> {
                     if (days[which] > 0) {
@@ -407,7 +407,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         input.setHint("Number of days (1 to 1825)");
         int padding = Math.round(20 * getResources().getDisplayMetrics().density);
         input.setPadding(padding, padding / 2, padding, padding / 2);
-        new AlertDialog.Builder(requireContext())
+        new LAlertDialogBuilder(requireContext())
                 .setTitle("Custom period")
                 .setView(input)
                 .setPositiveButton("Show", (dialog, which) -> {
@@ -418,7 +418,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                         value = 0;
                     }
                     if (value < 1 || value > 1825) {
-                        Toast.makeText(getContext(), "Enter 1 to 1825 days",
+                        AppLanguage.toast(getContext(), "Enter 1 to 1825 days",
                                 Toast.LENGTH_SHORT).show();
                         return;
                     }
@@ -430,7 +430,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
 
     private void showReturnForPeriod(int days, String label) {
         if (userRef == null) return;
-        Toast.makeText(getContext(), "Calculating...", Toast.LENGTH_SHORT).show();
+        AppLanguage.toast(getContext(), "Calculating...", Toast.LENGTH_SHORT).show();
         List<StockData> open = new ArrayList<>(stocks);
         userRef.child("closed-trades").get().addOnSuccessListener(snapshot -> {
             List<StockData> closed = new ArrayList<>();
@@ -445,7 +445,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
             }).start();
         }).addOnFailureListener(error -> {
             if (getContext() != null) {
-                Toast.makeText(getContext(), "Couldn't load trades", Toast.LENGTH_LONG).show();
+                AppLanguage.toast(getContext(), "Couldn't load trades", Toast.LENGTH_LONG).show();
             }
         });
     }
@@ -466,7 +466,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         message.append("\nAn estimate from your trades. Cash and deposits are not included, ")
                 .append("and a trade opened before the period is counted from its entry ")
                 .append("when it closed inside it.");
-        new AlertDialog.Builder(requireContext())
+        new LAlertDialogBuilder(requireContext())
                 .setTitle("Return, " + label)
                 .setMessage(message.toString())
                 .setPositiveButton("OK", null)
@@ -642,7 +642,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         input.setText(String.format(Locale.US, "%.2f", cashBalance));
         input.setSelectAllOnFocus(true);
 
-        AlertDialog dialog = new AlertDialog.Builder(requireContext())
+        AlertDialog dialog = new LAlertDialogBuilder(requireContext())
                 .setTitle("Set portfolio cash")
                 .setView(input)
                 .setPositiveButton("Save", (ignoredDialog, which) -> {
@@ -651,18 +651,18 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                     try {
                         newCash = Double.parseDouble(value);
                     } catch (NumberFormatException e) {
-                        Toast.makeText(getContext(), "Enter a valid cash amount", Toast.LENGTH_SHORT).show();
+                        AppLanguage.toast(getContext(), "Enter a valid cash amount", Toast.LENGTH_SHORT).show();
                         return;
                     }
                     if (!Double.isFinite(newCash) || newCash < 0) {
-                        Toast.makeText(getContext(), "Enter a valid non-negative cash amount",
+                        AppLanguage.toast(getContext(), "Enter a valid non-negative cash amount",
                                 Toast.LENGTH_SHORT).show();
                         return;
                     }
                     userRef.child("portfolio-cash").setValue(newCash)
                             .addOnFailureListener(error -> {
                                 if (getContext() != null) {
-                                    Toast.makeText(getContext(), "Failed to save cash: " + error.getMessage(),
+                                    AppLanguage.toast(getContext(), "Failed to save cash: " + error.getMessage(),
                                             Toast.LENGTH_LONG).show();
                                 }
                             });
@@ -688,7 +688,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
     }
 
     private void showPortfolioShareOptions() {
-        new AlertDialog.Builder(requireContext())
+        new LAlertDialogBuilder(requireContext())
                 .setTitle("Share trades")
                 .setItems(new String[]{"Share full portfolio (live)", "Share one trade",
                         "Who sees my portfolio"}, (dialog, which) -> {
@@ -698,7 +698,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                     } else if (which == 2) {
                         showLiveViewers();
                     } else if (stocks.isEmpty()) {
-                        Toast.makeText(getContext(), "There are no open trades to share",
+                        AppLanguage.toast(getContext(), "There are no open trades to share",
                                 Toast.LENGTH_SHORT).show();
                     } else {
                         String[] tradeNames = new String[stocks.size()];
@@ -708,7 +708,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                                     + (stock.name == null || stock.name.trim().isEmpty()
                                     ? "" : " — " + stock.name.trim());
                         }
-                        new AlertDialog.Builder(requireContext())
+                        new LAlertDialogBuilder(requireContext())
                                 .setTitle("Choose a trade")
                                 .setItems(tradeNames, (chooseDialog, index) ->
                                         chooseShareDestination(
@@ -727,7 +727,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
     private void chooseShareDestination(String title, String text, List<StockData> trades,
                                         boolean live) {
         String inside = live ? "Inside Mogo Market (updates live)" : "Inside Mogo Market";
-        new AlertDialog.Builder(requireContext())
+        new LAlertDialogBuilder(requireContext())
                 .setTitle("Share")
                 .setItems(new String[]{inside, "Outside the app", "Both"}, (dialog, choice) -> {
                     if (choice == 0) {
@@ -746,13 +746,13 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                                       @Nullable Runnable afterSend) {
         FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
         if (currentUser == null || currentUser.isAnonymous()) {
-            Toast.makeText(getContext(), "Sign in to share inside Mogo Market",
+            AppLanguage.toast(getContext(), "Sign in to share inside Mogo Market",
                     Toast.LENGTH_LONG).show();
             if (afterSend != null) afterSend.run();
             return;
         }
         if (!live && trades.isEmpty()) {
-            Toast.makeText(getContext(), "There are no open trades to share",
+            AppLanguage.toast(getContext(), "There are no open trades to share",
                     Toast.LENGTH_SHORT).show();
             if (afterSend != null) afterSend.run();
             return;
@@ -766,7 +766,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         int padding = Math.round(20 * getResources().getDisplayMetrics().density);
         emailInput.setPadding(padding, padding / 2, padding, padding / 2);
 
-        AlertDialog dialog = new AlertDialog.Builder(requireContext())
+        AlertDialog dialog = new LAlertDialogBuilder(requireContext())
                 .setTitle("Send inside Mogo Market")
                 .setMessage(live
                         ? "Enter the email address used by the recipient's Mogo Market account. "
@@ -817,7 +817,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
             sharedTrades.add(trade);
         }
         if (sharedTrades.isEmpty()) {
-            Toast.makeText(getContext(), "No valid trades to share", Toast.LENGTH_SHORT).show();
+            AppLanguage.toast(getContext(), "No valid trades to share", Toast.LENGTH_SHORT).show();
             if (afterSend != null) afterSend.run();
             return;
         }
@@ -833,7 +833,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         payload.put("title", title);
         payload.put("trades", sharedTrades);
         payload.put("createdAt", System.currentTimeMillis());
-        Toast.makeText(getContext(), "Sending trade...", Toast.LENGTH_SHORT).show();
+        AppLanguage.toast(getContext(), "Sending trade...", Toast.LENGTH_SHORT).show();
 
         // 1. Find the recipient's uid through the email index (written by each user on login).
         FirebaseDatabase.getInstance().getReference("user-emails")
@@ -842,7 +842,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                     String recipientUid = snapshot.getValue(String.class);
                     if (recipientUid == null || recipientUid.isEmpty()) {
                         if (isAdded() && getContext() != null) {
-                            Toast.makeText(getContext(), "No Mogo Market user found with "
+                            AppLanguage.toast(getContext(), "No Mogo Market user found with "
                                     + "that email (they must open the updated app once)",
                                     Toast.LENGTH_LONG).show();
                         }
@@ -854,7 +854,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                     inbox.setValue(payload)
                             .addOnSuccessListener(unused -> {
                                 if (!isAdded() || getContext() == null) return;
-                                Toast.makeText(getContext(), "Trade shared inside Mogo Market",
+                                AppLanguage.toast(getContext(), "Trade shared inside Mogo Market",
                                         Toast.LENGTH_LONG).show();
                             })
                             .addOnFailureListener(error -> showShareError(error));
@@ -870,14 +870,14 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
             if (afterSend != null) afterSend.run();
             return;
         }
-        Toast.makeText(getContext(), "Sharing portfolio...", Toast.LENGTH_SHORT).show();
+        AppLanguage.toast(getContext(), "Sharing portfolio...", Toast.LENGTH_SHORT).show();
         FirebaseDatabase.getInstance().getReference("user-emails")
                 .child(emailKey(recipientEmail)).get()
                 .addOnSuccessListener(snapshot -> {
                     String recipientUid = snapshot.getValue(String.class);
                     if (recipientUid == null || recipientUid.isEmpty()) {
                         if (isAdded() && getContext() != null) {
-                            Toast.makeText(getContext(), "No Mogo Market user found with "
+                            AppLanguage.toast(getContext(), "No Mogo Market user found with "
                                             + "that email (they must open the updated app once)",
                                     Toast.LENGTH_LONG).show();
                         }
@@ -885,7 +885,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                     }
                     if (recipientUid.equals(owner.getUid())) {
                         if (isAdded() && getContext() != null) {
-                            Toast.makeText(getContext(), "That's your own account",
+                            AppLanguage.toast(getContext(), "That's your own account",
                                     Toast.LENGTH_SHORT).show();
                         }
                         return;
@@ -894,7 +894,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                                     recipientUid, recipientEmail)
                             .addOnSuccessListener(unused -> {
                                 if (!isAdded() || getContext() == null) return;
-                                Toast.makeText(getContext(), recipientEmail
+                                AppLanguage.toast(getContext(), recipientEmail
                                                 + " now sees your portfolio live",
                                         Toast.LENGTH_LONG).show();
                             })
@@ -908,7 +908,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
     private void showLiveViewers() {
         FirebaseUser owner = FirebaseAuth.getInstance().getCurrentUser();
         if (owner == null || owner.isAnonymous()) {
-            Toast.makeText(getContext(), "Sign in to share inside Mogo Market",
+            AppLanguage.toast(getContext(), "Sign in to share inside Mogo Market",
                     Toast.LENGTH_LONG).show();
             return;
         }
@@ -923,17 +923,17 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                         labels.add(email == null || email.isEmpty() ? "Mogo Market user" : email);
                     }
                     if (viewerUids.isEmpty()) {
-                        new AlertDialog.Builder(requireContext())
+                        new LAlertDialogBuilder(requireContext())
                                 .setTitle("Who sees my portfolio")
                                 .setMessage("Your portfolio isn't shared live with anyone.")
                                 .setPositiveButton("OK", null)
                                 .show();
                         return;
                     }
-                    new AlertDialog.Builder(requireContext())
+                    new LAlertDialogBuilder(requireContext())
                             .setTitle("Who sees my portfolio")
                             .setItems(labels.toArray(new String[0]), (dialog, index) ->
-                                    new AlertDialog.Builder(requireContext())
+                                    new LAlertDialogBuilder(requireContext())
                                             .setTitle("Stop sharing?")
                                             .setMessage(labels.get(index)
                                                     + " will no longer see your portfolio.")
@@ -942,7 +942,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                                                                     viewerUids.get(index))
                                                             .addOnSuccessListener(unused -> {
                                                                 if (!isAdded() || getContext() == null) return;
-                                                                Toast.makeText(getContext(),
+                                                                AppLanguage.toast(getContext(),
                                                                         "Stopped sharing with "
                                                                                 + labels.get(index),
                                                                         Toast.LENGTH_SHORT).show();
@@ -965,7 +965,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
             message = "permission denied. The sharing rules are not published in Firebase "
                     + "(Realtime Database > Rules).";
         }
-        Toast.makeText(getContext(), "Couldn't share trade: "
+        AppLanguage.toast(getContext(), "Couldn't share trade: "
                         + (message == null ? "unknown error" : message),
                 Toast.LENGTH_LONG).show();
     }
@@ -990,7 +990,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
     private void showIncomingTradeShares() {
         FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
         if (currentUser == null || currentUser.isAnonymous()) {
-            Toast.makeText(getContext(), "Sign in to view shared trades", Toast.LENGTH_SHORT).show();
+            AppLanguage.toast(getContext(), "Sign in to view shared trades", Toast.LENGTH_SHORT).show();
             return;
         }
         // Live portfolios first; if that node isn't readable yet, fall back to the old inbox only.
@@ -1022,7 +1022,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                     shares.sort((a, b) -> Double.compare(valueAsDouble(b.get("createdAt")),
                             valueAsDouble(a.get("createdAt"))));
                     if (shares.isEmpty() && liveOwnerUids.isEmpty()) {
-                        new AlertDialog.Builder(requireContext())
+                        new LAlertDialogBuilder(requireContext())
                                 .setTitle("Shared with me")
                                 .setMessage("No trades have been shared with you yet.")
                                 .setPositiveButton("OK", null)
@@ -1043,7 +1043,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                         labels[liveCount + i] = (sender.isEmpty() ? "Mogo Market user" : sender) + " — "
                                 + (shareTitle.isEmpty() ? "Shared trade" : shareTitle);
                     }
-                    AlertDialog listDialog = new AlertDialog.Builder(requireContext())
+                    AlertDialog listDialog = new LAlertDialogBuilder(requireContext())
                             .setTitle("Shared with me")
                             .setItems(labels, (dialog, index) -> {
                                 if (index < liveCount) {
@@ -1061,7 +1061,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                         listDialog.getListView().setOnItemLongClickListener((parent, row, index, id) -> {
                             if (index >= liveCount) return false;
                             String owner = liveOwnerEmails.get(index);
-                            new AlertDialog.Builder(requireContext())
+                            new LAlertDialogBuilder(requireContext())
                                     .setTitle("Stop following?")
                                     .setMessage("You will no longer see "
                                             + (owner.isEmpty() ? "this" : owner + "'s")
@@ -1080,7 +1080,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                 .addOnFailureListener(error -> {
                     if (isAdded() && getContext() != null) {
                         String message = error.getLocalizedMessage();
-                        Toast.makeText(getContext(), "Couldn't load shared trades: "
+                        AppLanguage.toast(getContext(), "Couldn't load shared trades: "
                                         + (message == null ? "unknown error" : message),
                                 Toast.LENGTH_LONG).show();
                     }
@@ -1113,7 +1113,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                                 shares, entry, current, pnl >= 0 ? "+" : "-", Math.abs(pnl), pnlPercent));
             }
         }
-        new AlertDialog.Builder(requireContext())
+        new LAlertDialogBuilder(requireContext())
                 .setTitle("Shared trade")
                 .setMessage(details.toString())
                 .setPositiveButton("OK", null)
@@ -1161,7 +1161,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         try {
             startActivity(Intent.createChooser(shareIntent, "Share trades"));
         } catch (android.content.ActivityNotFoundException error) {
-            Toast.makeText(getContext(), "No app is available to share this trade",
+            AppLanguage.toast(getContext(), "No app is available to share this trade",
                     Toast.LENGTH_LONG).show();
         }
     }
@@ -1186,13 +1186,13 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         DatabaseReference dailyEventsRef = userRef.child("daily-trade-events");
         String eventKey = dailyEventsRef.push().getKey();
         if (eventKey == null) {
-            Toast.makeText(getContext(), "Failed to record the closed trade", Toast.LENGTH_LONG).show();
+            AppLanguage.toast(getContext(), "Failed to record the closed trade", Toast.LENGTH_LONG).show();
             return;
         }
         DatabaseReference closedTradesRef = userRef.child("closed-trades");
         String closedTradeId = closedTradesRef.push().getKey();
         if (closedTradeId == null) {
-            Toast.makeText(getContext(), "Failed to record the closed trade", Toast.LENGTH_LONG).show();
+            AppLanguage.toast(getContext(), "Failed to record the closed trade", Toast.LENGTH_LONG).show();
             return;
         }
         String closingSymbol = symbol;
@@ -1256,10 +1256,10 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                                    @Nullable DataSnapshot currentData) {
                 if (!isAdded() || getContext() == null) return;
                 if (error != null) {
-                    Toast.makeText(getContext(), "Failed to close trade: " + error.getMessage(),
+                    AppLanguage.toast(getContext(), "Failed to close trade: " + error.getMessage(),
                             Toast.LENGTH_LONG).show();
                 } else if (!committed) {
-                    Toast.makeText(getContext(), "Open trade was not found", Toast.LENGTH_SHORT).show();
+                    AppLanguage.toast(getContext(), "Open trade was not found", Toast.LENGTH_SHORT).show();
                 }
             }
         });
@@ -1317,15 +1317,15 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                                    @Nullable DataSnapshot currentData) {
                 if (!isAdded() || getContext() == null) return;
                 if (error != null) {
-                    Toast.makeText(getContext(), "Failed to update trade: " + error.getMessage(),
+                    AppLanguage.toast(getContext(), "Failed to update trade: " + error.getMessage(),
                             Toast.LENGTH_LONG).show();
                 } else if (!committed) {
-                    Toast.makeText(getContext(),
+                    AppLanguage.toast(getContext(),
                             "Trade update failed. Check the cash balance and ticker.",
                             Toast.LENGTH_LONG).show();
                 } else {
                     updatedStock.firebaseKey = newKey;
-                    Toast.makeText(getContext(), "Trade updated successfully",
+                    AppLanguage.toast(getContext(), "Trade updated successfully",
                             Toast.LENGTH_SHORT).show();
                 }
             }
@@ -1346,7 +1346,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         List<String> choices = new ArrayList<>();
         choices.add("Add screenshot");
         for (int i = 0; i < urls.size(); i++) choices.add("View screenshot " + (i + 1));
-        new AlertDialog.Builder(requireContext())
+        new LAlertDialogBuilder(requireContext())
                 .setTitle("Trade screenshots")
                 .setItems(choices.toArray(new String[0]), (dialog, index) -> {
                     if (index == 0) {
@@ -1371,7 +1371,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         Context appContext = context.getApplicationContext();
         TradeScreenshotStorage.uploadAndAttach(appContext, uri, user.getUid(),
                 userRef, tradePath, (success, message) -> {
-                    Toast.makeText(appContext, message,
+                    AppLanguage.toast(appContext, message,
                             success ? Toast.LENGTH_SHORT : Toast.LENGTH_LONG).show();
                 });
     }
@@ -1380,7 +1380,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
         } catch (android.content.ActivityNotFoundException e) {
-            Toast.makeText(getContext(), "No app can open this screenshot",
+            AppLanguage.toast(getContext(), "No app can open this screenshot",
                     Toast.LENGTH_SHORT).show();
         }
     }

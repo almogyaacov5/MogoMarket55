@@ -156,12 +156,12 @@ public class LLMService {
             pricesStr = String.join(", ", formatted);
         }
         String prompt = String.format(
-                "You are a professional financial advisor. Always answer in English, concise and clear.\n\n" +
+                "You are a professional financial advisor. Always answer in " + AppLanguage.promptLanguage() + ", concise and clear.\n\n" +
                         "Question about stock %s:\n\n" +
                         "Question: %s\n\n" +
                         "Context: %s\n" +
                         "Latest closing prices: %s\n\n" +
-                        "Answer in English only, concise and professional.",
+                        "Answer in " + AppLanguage.promptLanguage() + " only, concise and professional.",
                 symbol, question, context, pricesStr);
         List<Turn> turns = new ArrayList<>();
         turns.add(new Turn("user", prompt));

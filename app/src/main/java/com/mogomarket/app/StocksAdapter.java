@@ -546,7 +546,7 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
         scrollView.setFillViewport(false);
         scrollView.addView(details);
 
-        new AlertDialog.Builder(context)
+        new LAlertDialogBuilder(context)
                 .setTitle(displaySymbol + " · Trade details")
                 .setView(scrollView)
                 .setPositiveButton("View chart",
@@ -935,7 +935,7 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
     // ========================= EDIT DIALOG =========================
 
     private void showEditDialog(Context context, StockData stock) {
-        AlertDialog.Builder builder = new AlertDialog.Builder(context);
+        AlertDialog.Builder builder = new LAlertDialogBuilder(context);
         boolean isCrypto = CryptoHelper.isCryptoSymbol(stock.symbol);
         builder.setTitle("\u270f\ufe0f Edit " + (isCrypto ? CryptoHelper.getShortName(stock.symbol) : stock.symbol));
 
@@ -1049,7 +1049,7 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
                     ? rawSym.trim()
                     : rawSym.toUpperCase(Locale.US);
             if (newSymbol.isEmpty()) {
-                Toast.makeText(context, "Ticker cannot be empty", Toast.LENGTH_SHORT).show();
+                AppLanguage.toast(context, "Ticker cannot be empty", Toast.LENGTH_SHORT).show();
                 return;
             }
 
@@ -1070,7 +1070,7 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
                 stopLossPrice = stopLossStr.isEmpty() ? 0f : Float.parseFloat(stopLossStr);
                 entryFees = entryFeesStr.isEmpty() ? 0 : Double.parseDouble(entryFeesStr);
             } catch (NumberFormatException e) {
-                Toast.makeText(context, "Enter valid numeric trade values", Toast.LENGTH_SHORT).show();
+                AppLanguage.toast(context, "Enter valid numeric trade values", Toast.LENGTH_SHORT).show();
                 return;
             }
             // Keep the exact stored values when the user did not change them (the dialog shows cents only).
@@ -1082,19 +1082,19 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
                     || !Float.isFinite(targetPrice) || targetPrice < 0
                     || !Float.isFinite(stopLossPrice) || stopLossPrice < 0
                     || !Double.isFinite(entryFees) || entryFees < 0) {
-                Toast.makeText(context, "Enter valid non-negative trade values", Toast.LENGTH_SHORT).show();
+                AppLanguage.toast(context, "Enter valid non-negative trade values", Toast.LENGTH_SHORT).show();
                 return;
             }
             if (targetPrice > 0 && targetPrice <= buyPrice) {
-                Toast.makeText(context, "Target price must be above entry price", Toast.LENGTH_SHORT).show();
+                AppLanguage.toast(context, "Target price must be above entry price", Toast.LENGTH_SHORT).show();
                 return;
             }
             if (stopLossPrice > 0 && stopLossPrice >= buyPrice) {
-                Toast.makeText(context, "Stop loss must be below entry price", Toast.LENGTH_SHORT).show();
+                AppLanguage.toast(context, "Stop loss must be below entry price", Toast.LENGTH_SHORT).show();
                 return;
             }
             if (selectedOpenDate.getTimeInMillis() > System.currentTimeMillis()) {
-                Toast.makeText(context, "Open date cannot be in the future", Toast.LENGTH_SHORT).show();
+                AppLanguage.toast(context, "Open date cannot be in the future", Toast.LENGTH_SHORT).show();
                 return;
             }
 
@@ -1223,7 +1223,7 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
         String symbol = stock.symbol;
         boolean isCrypto = CryptoHelper.isCryptoSymbol(symbol);
         String displaySym = isCrypto ? CryptoHelper.getShortName(symbol) : symbol;
-        AlertDialog.Builder builder = new AlertDialog.Builder(context);
+        AlertDialog.Builder builder = new LAlertDialogBuilder(context);
         builder.setTitle("Close Position - " + displaySym);
         LinearLayout content = new LinearLayout(context);
         content.setOrientation(LinearLayout.VERTICAL);

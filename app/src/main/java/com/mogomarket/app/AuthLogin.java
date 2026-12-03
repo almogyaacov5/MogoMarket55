@@ -180,7 +180,7 @@ public class AuthLogin extends AppCompatActivity {
         Intent data = result.getData();
         if (data == null) {
             Log.e(TAG, "Google Sign-In returned null intent data");
-            Toast.makeText(this, "Google Sign-In failed: empty result", Toast.LENGTH_LONG).show();
+            AppLanguage.toast(this, "Google Sign-In failed: empty result", Toast.LENGTH_LONG).show();
             return;
         }
 
@@ -190,7 +190,7 @@ public class AuthLogin extends AppCompatActivity {
             GoogleSignInAccount account = task.getResult(ApiException.class);
             if (account == null) {
                 Log.e(TAG, "GoogleSignInAccount is null");
-                Toast.makeText(this, "Google Sign-In failed: account is null", Toast.LENGTH_LONG).show();
+                AppLanguage.toast(this, "Google Sign-In failed: account is null", Toast.LENGTH_LONG).show();
                 return;
             }
 
@@ -201,12 +201,12 @@ public class AuthLogin extends AppCompatActivity {
 
         } catch (ApiException e) {
             Log.e(TAG, "Google Sign-In failed, statusCode=" + e.getStatusCode(), e);
-            Toast.makeText(this,
+            AppLanguage.toast(this,
                     "Google Sign-In failed: " + e.getStatusCode(),
                     Toast.LENGTH_LONG).show();
         } catch (Exception e) {
             Log.e(TAG, "Unexpected Google Sign-In error", e);
-            Toast.makeText(this,
+            AppLanguage.toast(this,
                     "Google Sign-In unexpected error: " + e.getMessage(),
                     Toast.LENGTH_LONG).show();
         }
@@ -215,7 +215,7 @@ public class AuthLogin extends AppCompatActivity {
     private void firebaseAuthWithGoogle(String idToken) {
         if (idToken == null || idToken.trim().isEmpty()) {
             Log.e(TAG, "firebaseAuthWithGoogle: idToken is null or empty");
-            Toast.makeText(this, "Google ID token is missing", Toast.LENGTH_LONG).show();
+            AppLanguage.toast(this, "Google ID token is missing", Toast.LENGTH_LONG).show();
             return;
         }
 
@@ -238,7 +238,7 @@ public class AuthLogin extends AppCompatActivity {
                         ? user.getDisplayName() : "";
                 Log.d(TAG, "Firebase Google auth success, uid=" +
                         (user != null ? user.getUid() : "null"));
-                Toast.makeText(this, "Welcome, " + name + "!", Toast.LENGTH_SHORT).show();
+                AppLanguage.toast(this, "Welcome, " + name + "!", Toast.LENGTH_SHORT).show();
                 startActivity(new Intent(AuthLogin.this, MainActivity.class));
                 finish();
             } else {
@@ -251,7 +251,7 @@ public class AuthLogin extends AppCompatActivity {
 
                 } else {
                     logFirebaseException("Firebase Google auth failed", ex);
-                    Toast.makeText(this,
+                    AppLanguage.toast(this,
                             "Google Sign-In failed: " + getReadableError(ex),
                             Toast.LENGTH_LONG).show();
                 }
@@ -261,7 +261,7 @@ public class AuthLogin extends AppCompatActivity {
 
     private void handleGoogleCollisionWithEmailLink(AuthCredential googleCredential) {
         // שואל את המשתמש להזין סיסמה כדי לקשר את החשבונות
-        android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(this);
+        android.app.AlertDialog.Builder builder = new LAlertDialogBuilder(this);
         builder.setTitle("Link Accounts");
         builder.setMessage("This email is already registered with Email/Password.\n\nEnter your password to link both sign-in methods:");
 
@@ -279,7 +279,7 @@ public class AuthLogin extends AppCompatActivity {
             String password = passwordInput.getText().toString().trim();
 
             if (email.isEmpty() || password.isEmpty()) {
-                Toast.makeText(this, "Please enter your email and password", Toast.LENGTH_SHORT).show();
+                AppLanguage.toast(this, "Please enter your email and password", Toast.LENGTH_SHORT).show();
                 return;
             }
 
@@ -301,26 +301,26 @@ public class AuthLogin extends AppCompatActivity {
                             pd2.dismiss();
                             if (linkTask.isSuccessful()) {
                                 Log.d(TAG, "Accounts linked successfully");
-                                Toast.makeText(this,
+                                AppLanguage.toast(this,
                                         "Accounts linked! You can now sign in with both methods.",
                                         Toast.LENGTH_LONG).show();
                                 startActivity(new Intent(AuthLogin.this, MainActivity.class));
                                 finish();
                             } else {
                                 logFirebaseException("Account linking failed", linkTask.getException());
-                                Toast.makeText(this,
+                                AppLanguage.toast(this,
                                         "Linking failed: " + getReadableError(linkTask.getException()),
                                         Toast.LENGTH_LONG).show();
                             }
                         });
                     } else {
                         pd2.dismiss();
-                        Toast.makeText(this, "Sign-in error: user is null", Toast.LENGTH_SHORT).show();
+                        AppLanguage.toast(this, "Sign-in error: user is null", Toast.LENGTH_SHORT).show();
                     }
                 } else {
                     pd2.dismiss();
                     logFirebaseException("Email sign-in for linking failed", signInTask.getException());
-                    Toast.makeText(this,
+                    AppLanguage.toast(this,
                             "Wrong password or email: " + getReadableError(signInTask.getException()),
                             Toast.LENGTH_LONG).show();
                 }
@@ -346,7 +346,7 @@ public class AuthLogin extends AppCompatActivity {
             if (task.isSuccessful()) {
                 FirebaseUser user = refAuth.getCurrentUser();
                 Log.d(TAG, "Guest login success, uid=" + (user != null ? user.getUid() : "null"));
-                Toast.makeText(this, "Signed in as guest", Toast.LENGTH_SHORT).show();
+                AppLanguage.toast(this, "Signed in as guest", Toast.LENGTH_SHORT).show();
                 startActivity(new Intent(AuthLogin.this, MainActivity.class));
                 finish();
             } else {
@@ -358,7 +358,7 @@ public class AuthLogin extends AppCompatActivity {
                         ? "Guest login is not enabled in Firebase"
                         : "Guest login failed: " + err;
 
-                Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+                AppLanguage.toast(this, msg, Toast.LENGTH_LONG).show();
             }
         });
     }
@@ -368,7 +368,7 @@ public class AuthLogin extends AppCompatActivity {
         String pass = editTextPassword.getText().toString().trim();
 
         if (email.isEmpty() || pass.isEmpty()) {
-            Toast.makeText(this, "Please fill out all the fields", Toast.LENGTH_SHORT).show();
+            AppLanguage.toast(this, "Please fill out all the fields", Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -391,7 +391,7 @@ public class AuthLogin extends AppCompatActivity {
 
                         SecureCredentials.save(this, email, pass);
 
-                        Toast.makeText(this, "User logged in successfully", Toast.LENGTH_SHORT).show();
+                        AppLanguage.toast(this, "User logged in successfully", Toast.LENGTH_SHORT).show();
                         startActivity(new Intent(AuthLogin.this, MainActivity.class));
                         finish();
 
@@ -401,17 +401,17 @@ public class AuthLogin extends AppCompatActivity {
                         if (ex instanceof FirebaseAuthUserCollisionException) {
                             // אותו מייל קיים עם Google Sign-In
                             Log.w(TAG, "Account collision: email exists with Google provider");
-                            Toast.makeText(this,
+                            AppLanguage.toast(this,
                                     "This email is linked to a Google account.\n" +
                                             "Please sign in with Google, or use 'Link Accounts' from settings.",
                                     Toast.LENGTH_LONG).show();
 
                         } else if (ex instanceof com.google.firebase.auth.FirebaseAuthInvalidCredentialsException) {
-                            Toast.makeText(this, "Wrong email or password.", Toast.LENGTH_LONG).show();
+                            AppLanguage.toast(this, "Wrong email or password.", Toast.LENGTH_LONG).show();
 
                         } else {
                             logFirebaseException("Email login failed", ex);
-                            Toast.makeText(this,
+                            AppLanguage.toast(this,
                                     "Login failed: " + getReadableError(ex),
                                     Toast.LENGTH_LONG).show();
                         }
@@ -434,23 +434,23 @@ public class AuthLogin extends AppCompatActivity {
         int canAuth = BiometricManager.from(this).canAuthenticate(allowedAuthenticators());
         Log.d(TAG, "Biometric canAuthenticate result: " + canAuth);
         if (canAuth == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED) {
-            Toast.makeText(this, "No fingerprint is set up on this phone. "
+            AppLanguage.toast(this, "No fingerprint is set up on this phone. "
                     + "Add one in Settings > Security, then try again.",
                     Toast.LENGTH_LONG).show();
             return;
         }
         if (canAuth == BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE) {
-            Toast.makeText(this, "This phone has no fingerprint / face sensor.",
+            AppLanguage.toast(this, "This phone has no fingerprint / face sensor.",
                     Toast.LENGTH_LONG).show();
             return;
         }
         if (canAuth != BiometricManager.BIOMETRIC_SUCCESS) {
-            Toast.makeText(this, "Biometric authentication is not available right now.",
+            AppLanguage.toast(this, "Biometric authentication is not available right now.",
                     Toast.LENGTH_LONG).show();
             return;
         }
         if (!SecureCredentials.has(this) && GoogleSignIn.getLastSignedInAccount(this) == null) {
-            Toast.makeText(this, "Log in once with email and password (or Google) first - "
+            AppLanguage.toast(this, "Log in once with email and password (or Google) first - "
                     + "after that the fingerprint button works.", Toast.LENGTH_LONG).show();
             return;
         }
@@ -476,7 +476,7 @@ public class AuthLogin extends AppCompatActivity {
 
                         if (errorCode != BiometricPrompt.ERROR_USER_CANCELED
                                 && errorCode != BiometricPrompt.ERROR_NEGATIVE_BUTTON) {
-                            Toast.makeText(getApplicationContext(),
+                            AppLanguage.toast(getApplicationContext(),
                                     "Biometric error: " + errString,
                                     Toast.LENGTH_SHORT).show();
                         }
@@ -486,7 +486,7 @@ public class AuthLogin extends AppCompatActivity {
                     public void onAuthenticationFailed() {
                         super.onAuthenticationFailed();
                         Log.e(TAG, "Biometric authentication failed");
-                        Toast.makeText(getApplicationContext(),
+                        AppLanguage.toast(getApplicationContext(),
                                 "Authentication failed",
                                 Toast.LENGTH_SHORT).show();
                     }
@@ -510,7 +510,7 @@ public class AuthLogin extends AppCompatActivity {
                 if (t.isSuccessful() && t.getResult() != null) {
                     firebaseAuthWithGoogle(t.getResult().getIdToken());
                 } else {
-                    Toast.makeText(this,
+                    AppLanguage.toast(this,
                             "No saved login found. Please log in once with email and password "
                                     + "or Google",
                             Toast.LENGTH_LONG).show();
@@ -537,13 +537,13 @@ public class AuthLogin extends AppCompatActivity {
                         FirebaseUser user = refAuth.getCurrentUser();
                         Log.d(TAG, "Biometric login success, uid=" +
                                 (user != null ? user.getUid() : "null"));
-                        Toast.makeText(this, "Logged in with biometrics", Toast.LENGTH_SHORT).show();
+                        AppLanguage.toast(this, "Logged in with biometrics", Toast.LENGTH_SHORT).show();
                         startActivity(new Intent(AuthLogin.this, MainActivity.class));
                         finish();
                     } else {
                         Exception ex = task.getException();
                         logFirebaseException("Biometric login failed", ex);
-                        Toast.makeText(this,
+                        AppLanguage.toast(this,
                                 "Biometric login failed: " + getReadableError(ex),
                                 Toast.LENGTH_LONG).show();
                     }

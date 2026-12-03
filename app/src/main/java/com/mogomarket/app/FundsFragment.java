@@ -712,7 +712,7 @@ public class FundsFragment extends Fragment {
                     labels[i] = SavingsFund.str(r.get("name")) + "\n" + SavingsFund.str(r.get("specialization"))
                             + " · #" + (long) SavingsFund.num(r.get("fundId"), 0);
                 }
-                new AlertDialog.Builder(ctx)
+                new LCompatDialogBuilder(ctx)
                         .setTitle("Choose a fund")
                         .setItems(labels, (d, which) -> {
                             fillFromLookup(results.get(which), etId, etName, etCompany, etTrack, kind);
@@ -728,13 +728,13 @@ public class FundsFragment extends Fragment {
         // The dialog's own background follows the system theme, so the title does too.
         title.setTextColor(etBalance.getCurrentTextColor());
         title.setPadding(dp(20), dp(18), dp(20), dp(4));
-        AlertDialog.Builder builder = new AlertDialog.Builder(ctx)
+        AlertDialog.Builder builder = new LCompatDialogBuilder(ctx)
                 .setCustomTitle(title)
                 .setView(scroll)
                 .setPositiveButton("Save", null)
                 .setNegativeButton("Cancel", null);
         if (existing != null) {
-            builder.setNeutralButton("Delete", (d, w) -> new AlertDialog.Builder(ctx)
+            builder.setNeutralButton("Delete", (d, w) -> new LCompatDialogBuilder(ctx)
                     .setMessage("Delete \"" + existing.displayName() + "\" from the app?")
                     .setPositiveButton("Delete", (d2, w2) -> fundsRef.child(existing.key).removeValue())
                     .setNegativeButton("Cancel", null)
@@ -807,7 +807,7 @@ public class FundsFragment extends Fragment {
             toast("Sign in to an account.");
             return;
         }
-        new AlertDialog.Builder(requireContext())
+        new LCompatDialogBuilder(requireContext())
                 .setTitle("Import from Har HaKesef")
                 .setMessage("1. Open the \"Har HaKesef\" site of the Ministry of Finance and sign in.\n"
                         + "2. In the savings list, choose export / download to Excel and save the file on your phone.\n"
@@ -843,9 +843,9 @@ public class FundsFragment extends Fragment {
             getActivity().runOnUiThread(() -> {
                 if (getView() == null) return;
                 if (err != null) {
-                    new AlertDialog.Builder(requireContext()).setMessage(err).setPositiveButton("OK", null).show();
+                    new LCompatDialogBuilder(requireContext()).setMessage(err).setPositiveButton("OK", null).show();
                 } else if (res.funds.isEmpty()) {
-                    new AlertDialog.Builder(requireContext())
+                    new LCompatDialogBuilder(requireContext())
                             .setTitle("No funds found")
                             .setMessage("No table with columns like fund name / managing company / balance was found in the file.\n"
                                     + "Make sure this is the file downloaded from Har HaKesef, or add the funds manually.")
@@ -868,7 +868,7 @@ public class FundsFragment extends Fragment {
                     + (f.active ? "" : " · inactive");
             checked[i] = true;
         }
-        new AlertDialog.Builder(requireContext())
+        new LCompatDialogBuilder(requireContext())
                 .setTitle("Found " + found.size() + " funds")
                 .setMultiChoiceItems(labels, checked, (d, which, isChecked) -> checked[which] = isChecked)
                 .setPositiveButton("Import", (d, w) -> {
@@ -947,7 +947,7 @@ public class FundsFragment extends Fragment {
     }
 
     private void toast(String s) {
-        if (getContext() != null) Toast.makeText(getContext(), s, Toast.LENGTH_LONG).show();
+        if (getContext() != null) AppLanguage.toast(getContext(), s, Toast.LENGTH_LONG).show();
     }
 
     static String ils(double v) {

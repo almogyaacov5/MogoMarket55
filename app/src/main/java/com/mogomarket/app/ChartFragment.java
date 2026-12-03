@@ -717,7 +717,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         divLp.setMargins(0, dpToPx(8), 0, dpToPx(12));
         root.addView(divider, divLp);
 
-        AlertDialog dialog = new AlertDialog.Builder(getContext())
+        AlertDialog dialog = new LAlertDialogBuilder(getContext())
                 .setView(root)
                 .setNegativeButton("Cancel", null)
                 .create();
@@ -1430,7 +1430,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
             content.addView(tileRow, tileRowParams);
         }
 
-        dialogHolder[0] = new AlertDialog.Builder(context)
+        dialogHolder[0] = new LAlertDialogBuilder(context)
                 .setView(content)
                 .setNegativeButton("Close", null)
                 .create();
@@ -1472,7 +1472,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
     private void showVolumeDialog() {
         String[] items = {"No volume", "Own pane under the chart", "On the price chart (candles)"};
         int current = !showVolume ? 0 : (volumeSeparate ? 1 : 2);
-        new AlertDialog.Builder(requireContext())
+        new LAlertDialogBuilder(requireContext())
                 .setTitle("Volume")
                 .setSingleChoiceItems(items, current, (dlg, which) -> {
                     showVolume = which != 0;
@@ -1496,7 +1496,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
             com.github.mikephil.charting.charts.BarLineChartBase<?> chart = visiblePriceChart();
             if (chart != null) updateFreeCrosshair(chart, freeCrosshairX, freeCrosshairY);
         }
-        Toast.makeText(requireContext(), magnetMode
+        AppLanguage.toast(requireContext(), magnetMode
                 ? "Magnet on: the + snaps to open / high / low / close"
                 : "Magnet off: the + moves freely", Toast.LENGTH_SHORT).show();
     }
@@ -1514,7 +1514,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         } catch (Exception e) {
             Log.e("ChartFragment", "Volume refresh failed", e);
             if (getContext() != null) {
-                Toast.makeText(getContext(), "Volume error: " + e, Toast.LENGTH_LONG).show();
+                AppLanguage.toast(getContext(), "Volume error: " + e, Toast.LENGTH_LONG).show();
             }
         }
     }
@@ -2073,7 +2073,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                 "RSI (14) - lower pane", "MACD (12, 26, 9) - lower pane"};
         boolean[] checked = {indMa20, indMa50, indMa200, showMa150, indBoll,
                 indPane == 1, indPane == 2};
-        new AlertDialog.Builder(requireContext())
+        new LAlertDialogBuilder(requireContext())
                 .setTitle("Indicators")
                 .setMultiChoiceItems(items, checked, (dlg, which, isChecked) -> {
                     checked[which] = isChecked;
@@ -2099,7 +2099,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                     if (wantMa150 != showMa150) toggleMa150(); // also redraws the chart
                     else refreshCurrentChart();
                     if ((indMa50 || indMa200) && currentEntries.size() < 60) {
-                        Toast.makeText(requireContext(), "Long averages need more candles - "
+                        AppLanguage.toast(requireContext(), "Long averages need more candles - "
                                 + "pick a longer visible range or smaller candles",
                                 Toast.LENGTH_LONG).show();
                     }
@@ -2122,7 +2122,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         items.add("Fibonacci retracement (2 points)");
         items.add("Edit / delete drawings (or tap a line on the chart)");
         if (drawMode != 0) items.add("Cancel current drawing");
-        new AlertDialog.Builder(requireContext())
+        new LAlertDialogBuilder(requireContext())
                 .setTitle("Drawing tools")
                 .setItems(items.toArray(new String[0]), (dlg, which) -> {
                     switch (which) {
@@ -2148,7 +2148,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
             android.graphics.RectF c = chart.getViewPortHandler().getContentRect();
             updateFreeCrosshair(chart, c.centerX(), c.centerY());
         }
-        Toast.makeText(requireContext(), mode == 1
+        AppLanguage.toast(requireContext(), mode == 1
                 ? "Drag the + to the price, then tap to place the line"
                 : "Drag the + to the first point, then tap", Toast.LENGTH_LONG).show();
     }
@@ -2166,7 +2166,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
             hasPendingPoint = true;
             pendingT = t;
             pendingP = price;
-            Toast.makeText(requireContext(), "Now drag the + to the second point and tap",
+            AppLanguage.toast(requireContext(), "Now drag the + to the second point and tap",
                     Toast.LENGTH_SHORT).show();
             return;
         }
@@ -2241,7 +2241,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         if (index < 0 || index >= list.size()) return;
         Drawing d = list.get(index);
         String[] items = {"Color", "Thickness", "Line style (solid / dashed / dotted)", "Delete"};
-        new AlertDialog.Builder(requireContext())
+        new LAlertDialogBuilder(requireContext())
                 .setTitle(drawingName(d))
                 .setItems(items, (dlg, which) -> {
                     switch (which) {
@@ -2255,7 +2255,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                             list.remove(index);
                             saveDrawings(list);
                             refreshCurrentChart();
-                            Toast.makeText(requireContext(), "Drawing deleted", Toast.LENGTH_SHORT).show();
+                            AppLanguage.toast(requireContext(), "Drawing deleted", Toast.LENGTH_SHORT).show();
                     }
                 })
                 .setNegativeButton("Close", null)
@@ -2266,7 +2266,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
 
     private void pickDrawingOption(int index, String title, String[] names, int current,
                                    DrawingEdit edit) {
-        new AlertDialog.Builder(requireContext())
+        new LAlertDialogBuilder(requireContext())
                 .setTitle(title)
                 .setSingleChoiceItems(names, current, (dlg, which) -> {
                     List<Drawing> list = loadDrawings();
@@ -2314,7 +2314,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
             hasPendingPoint = true;
             pendingT = t;
             pendingP = price;
-            Toast.makeText(requireContext(), "Now tap the second point", Toast.LENGTH_SHORT).show();
+            AppLanguage.toast(requireContext(), "Now tap the second point", Toast.LENGTH_SHORT).show();
             return;
         }
         addDrawing(drawMode, pendingT, pendingP, t, price);
@@ -2333,20 +2333,20 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         hasPendingPoint = false;
         hideCrosshairInfo();
         refreshCurrentChart();
-        Toast.makeText(requireContext(), "Drawing saved for " + cleanDisplaySymbol(symbol),
+        AppLanguage.toast(requireContext(), "Drawing saved for " + cleanDisplaySymbol(symbol),
                 Toast.LENGTH_SHORT).show();
     }
 
     private void showManageDrawings() {
         List<Drawing> list = loadDrawings();
         if (list.isEmpty()) {
-            Toast.makeText(requireContext(), "No drawings on this symbol yet", Toast.LENGTH_SHORT).show();
+            AppLanguage.toast(requireContext(), "No drawings on this symbol yet", Toast.LENGTH_SHORT).show();
             return;
         }
         List<String> items = new ArrayList<>();
         items.add("Delete ALL drawings");
         for (Drawing d : list) items.add(drawingName(d));
-        new AlertDialog.Builder(requireContext())
+        new LAlertDialogBuilder(requireContext())
                 .setTitle("Drawings - " + cleanDisplaySymbol(symbol))
                 .setItems(items.toArray(new String[0]), (dlg, which) -> {
                     if (which == 0) {
@@ -2368,7 +2368,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         com.google.firebase.auth.FirebaseUser user =
                 com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
         if (user == null) {
-            Toast.makeText(requireContext(), "Sign in to set price alerts", Toast.LENGTH_SHORT).show();
+            AppLanguage.toast(requireContext(), "Sign in to set price alerts", Toast.LENGTH_SHORT).show();
             return;
         }
         final android.widget.EditText input = new android.widget.EditText(requireContext());
@@ -2394,7 +2394,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         box.setPadding(pad, pad / 2, pad, 0);
         box.addView(input);
         box.addView(group);
-        new AlertDialog.Builder(requireContext())
+        new LAlertDialogBuilder(requireContext())
                 .setTitle("Price alert - " + cleanDisplaySymbol(symbol))
                 .setView(box)
                 .setPositiveButton("Set alert", (dlg, w) -> {
@@ -2405,7 +2405,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                         target = 0f;
                     }
                     if (!Float.isFinite(target) || target <= 0f) {
-                        Toast.makeText(requireContext(), "Enter a price greater than 0",
+                        AppLanguage.toast(requireContext(), "Enter a price greater than 0",
                                 Toast.LENGTH_SHORT).show();
                         return;
                     }
@@ -2427,11 +2427,11 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                                     prefs.edit().putBoolean(PriceAlertScheduler.KEY_ENABLED, true).apply();
                                     PriceAlertScheduler.schedule(requireContext());
                                 }
-                                Toast.makeText(requireContext(), "Alert set (the stock is also on your watchlist)",
+                                AppLanguage.toast(requireContext(), "Alert set (the stock is also on your watchlist)",
                                         Toast.LENGTH_LONG).show();
                             })
                             .addOnFailureListener(e -> {
-                                if (isAdded()) Toast.makeText(requireContext(),
+                                if (isAdded()) AppLanguage.toast(requireContext(),
                                         "Could not save alert: " + e.getMessage(),
                                         Toast.LENGTH_LONG).show();
                             });
@@ -2464,7 +2464,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         for (int i = 0; i < CANDLE_VALUES.length; i++) {
             if (CANDLE_VALUES[i] == candleMinutes) selected = i;
         }
-        new AlertDialog.Builder(requireContext())
+        new LAlertDialogBuilder(requireContext())
                 .setTitle("Candle size")
                 .setSingleChoiceItems(CANDLE_LABELS, selected, (dialog, which) -> {
                     candleMinutes = CANDLE_VALUES[which];
@@ -2473,7 +2473,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                     hideCrosshairInfo();
                     dialog.dismiss();
                     if (candleMinutes > 0 && !intradayRangeAllowed()) {
-                        Toast.makeText(requireContext(), "Intraday data is limited to "
+                        AppLanguage.toast(requireContext(), "Intraday data is limited to "
                                 + effectiveRange(visibleChartRange) + " of history",
                                 Toast.LENGTH_LONG).show();
                     }
@@ -2555,7 +2555,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                 break;
             }
         }
-        new AlertDialog.Builder(requireContext())
+        new LAlertDialogBuilder(requireContext())
                 .setTitle("Visible chart range")
                 .setSingleChoiceItems(ranges, selected, (dialog, which) -> {
                     visibleChartRange = rangeValues[which];
@@ -2879,7 +2879,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         client.newCall(req).enqueue(new Callback() {
             @Override public void onFailure(@NonNull Call call, @NonNull IOException e) {
                 if (getActivity() != null) getActivity().runOnUiThread(() ->
-                        Toast.makeText(requireContext(), "Network error: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+                        AppLanguage.toast(requireContext(), "Network error: " + e.getMessage(), Toast.LENGTH_SHORT).show());
             }
             @Override public void onResponse(@NonNull Call call, @NonNull Response response) throws IOException {
                 if (requestGeneration != chartRequestGeneration) return;
@@ -2889,7 +2889,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                     JSONArray  result = root.getJSONObject("chart").optJSONArray("result");
                     if (result == null || result.length() == 0) {
                         if (getActivity() != null) getActivity().runOnUiThread(() ->
-                                Toast.makeText(requireContext(), "No data for: " + sym, Toast.LENGTH_SHORT).show());
+                                AppLanguage.toast(requireContext(), "No data for: " + sym, Toast.LENGTH_SHORT).show());
                         return;
                     }
                     JSONObject item  = result.getJSONObject(0);
@@ -2971,7 +2971,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         client.newCall(req).enqueue(new Callback() {
             @Override public void onFailure(@NonNull Call call, @NonNull IOException e) {
                 if (getActivity() != null) getActivity().runOnUiThread(() ->
-                        Toast.makeText(requireContext(), "Crypto error: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+                        AppLanguage.toast(requireContext(), "Crypto error: " + e.getMessage(), Toast.LENGTH_SHORT).show());
             }
             @Override public void onResponse(@NonNull Call call, @NonNull Response response) throws IOException {
                 if (requestGeneration != chartRequestGeneration) return;

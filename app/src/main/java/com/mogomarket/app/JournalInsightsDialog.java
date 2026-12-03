@@ -42,7 +42,7 @@ final class JournalInsightsDialog {
 
     static void show(Context ctx, List<StockData> closed) {
         if (closed == null || closed.isEmpty()) {
-            new AlertDialog.Builder(ctx).setTitle("Trading journal")
+            new LAlertDialogBuilder(ctx).setTitle("Trading journal")
                     .setMessage("Close some trades first - the journal analyses your closed "
                             + "trades by setup, mood and exit reason.")
                     .setPositiveButton("OK", null).show();
@@ -98,7 +98,7 @@ final class JournalInsightsDialog {
         scroll.addView(box, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
         final String contextText = aiContext.toString();
-        new AlertDialog.Builder(ctx)
+        new LAlertDialogBuilder(ctx)
                 .setTitle("Trading journal insights")
                 .setView(scroll)
                 .setPositiveButton("Ask AI to review", (dlg, w) -> AiChatDialog.show(ctx,
