@@ -344,7 +344,9 @@ public class WatchlistFragment extends Fragment {
         final int n = SECTOR_ETFS.length;
         final double[] changes = new double[n];
         java.util.Arrays.fill(changes, Double.NaN);
-        final AtomicInteger pending = new AtomicInteger(n);
+        final String[] extLabels = new String[n];
+        final double[] extChanges = new double[n];
+        final AtomicInteger pending = new AtomicInteger(n * 2);
 
         final float dp = getResources().getDisplayMetrics().density;
         final android.widget.ScrollView scroll = new android.widget.ScrollView(requireContext());
@@ -397,6 +399,17 @@ public class WatchlistFragment extends Fragment {
                 tvPct.setMinWidth((int) (70 * dp));
                 row.addView(tvPct);
 
+                android.widget.TextView tvExt = new android.widget.TextView(requireContext());
+                if (extLabels[idx] != null) {
+                    tvExt.setText(String.format(Locale.US, "%s %+.2f%%", extLabels[idx], extChanges[idx]));
+                    tvExt.setTextColor(extChanges[idx] >= 0 ? 0xFF34D399 : 0xFFEF4444);
+                } else {
+                    tvExt.setText("");
+                }
+                tvExt.setTextSize(12f);
+                tvExt.setMinWidth((int) (92 * dp));
+                row.addView(tvExt);
+
                 android.widget.TextView tvName = new android.widget.TextView(requireContext());
                 tvName.setText(SECTOR_ETFS[idx][1]);
                 tvName.setTextSize(12f);
@@ -416,6 +429,36 @@ public class WatchlistFragment extends Fragment {
 
         for (int i = 0; i < n; i++) {
             final int index = i;
+            Request extReq = new Request.Builder()
+                    .url(ApiConfig.YAHOO_CHART + SECTOR_ETFS[i][0]
+                            + "?range=1d&interval=1m&includePrePost=true")
+                    .header("User-Agent", "Mozilla/5.0")
+                    .build();
+            httpClient.newCall(extReq).enqueue(new Callback() {
+                private void done() {
+                    if (pending.decrementAndGet() == 0 && isAdded()) {
+                        requireActivity().runOnUiThread(render);
+                    }
+                }
+
+                @Override
+                public void onFailure(@NonNull Call call, @NonNull IOException e) {
+                    done();
+                }
+
+                @Override
+                public void onResponse(@NonNull Call call, @NonNull Response response) {
+                    try {
+                        if (response.isSuccessful() && response.body() != null) {
+                            parseExtendedHours(response.body().string(), index, extLabels, extChanges);
+                        }
+                    } catch (Exception ignored) {
+                    } finally {
+                        response.close();
+                        done();
+                    }
+                }
+            });
             Request req = new Request.Builder()
                     .url(ApiConfig.YAHOO_CHART + SECTOR_ETFS[i][0] + "?range=5d&interval=1d")
                     .header("User-Agent", "Mozilla/5.0")
@@ -450,6 +493,36 @@ public class WatchlistFragment extends Fragment {
                     }
                 }
             });
+        }
+    }
+
+    /** Reads the latest pre-market or after-hours bar of a 1-minute chart into the arrays. */
+    private static void parseExtendedHours(String body, int index, String[] labels,
+                                           double[] changes) throws Exception {
+        JSONArray result = new JSONObject(body).getJSONObject("chart").optJSONArray("result");
+        if (result == null || result.length() == 0) return;
+        JSONObject item = result.getJSONObject(0);
+        JSONObject meta = item.getJSONObject("meta");
+        double regularPrice = meta.optDouble("regularMarketPrice", 0);
+        JSONObject regular = meta.getJSONObject("currentTradingPeriod").getJSONObject("regular");
+        long regularStart = regular.getLong("start");
+        long regularEnd = regular.getLong("end");
+        JSONArray stamps = item.optJSONArray("timestamp");
+        JSONArray closes = item.getJSONObject("indicators").getJSONArray("quote")
+                .getJSONObject(0).getJSONArray("close");
+        if (stamps == null || regularPrice <= 0) return;
+        long nowSec = System.currentTimeMillis() / 1000L;
+        for (int i = Math.min(stamps.length(), closes.length()) - 1; i >= 0; i--) {
+            if (closes.isNull(i)) continue;
+            long ts = stamps.getLong(i);
+            double price = closes.getDouble(i);
+            boolean fresh = nowSec - ts < 20 * 3600L;
+            if (fresh && price > 0 && ts < regularStart) labels[index] = "Pre";
+            else if (fresh && price > 0 && ts >= regularEnd) labels[index] = "After";
+            if (labels[index] != null) {
+                changes[index] = (price - regularPrice) / regularPrice * 100.0;
+            }
+            break; // only the most recent bar matters
         }
     }
 
