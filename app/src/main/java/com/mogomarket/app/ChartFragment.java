@@ -451,6 +451,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
 
         btnExpandChart     = v.findViewById(R.id.btnExpandChart);
         btnExitFullscreen  = v.findViewById(R.id.btnExitFullscreen);
+        btnAutoScaleView   = v.findViewById(R.id.btnAutoScale);
         priceText          = v.findViewById(R.id.priceText);
         changeText         = v.findViewById(R.id.changeText);
         timeFrameText      = v.findViewById(R.id.timeFrameText);
@@ -902,7 +903,10 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                 return true;
             }
 
-            if (activeCrosshairChart != chart) return false;
+            if (activeCrosshairChart != chart) {
+                trackVerticalPan(chart, event);
+                return false;
+            }
 
             if (action == MotionEvent.ACTION_MOVE) {
                 float dx = event.getX() - crosshairDragStartTouchX;
@@ -912,7 +916,9 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                         chart,
                         crosshairDragStartX + dx,
                         crosshairDragStartY + dy);
+                updateEdgeScroll(chart);
             } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                edgeScrollDir = 0;
                 boolean tapped = crosshairDismissGesture
                         && action == MotionEvent.ACTION_UP && !crosshairGestureMoved;
                 chart.setDragEnabled(true);
@@ -928,6 +934,117 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
             // Consume the active free-crosshair gesture so the chart cannot snap it to a data point.
             return true;
         });
+    }
+
+    // ---- TradingView-style navigation -------------------------------------------------------
+
+    private int edgeScrollDir = 0;
+    private boolean edgeScrollRunning = false;
+    private float panDownX, panDownY, panLastY;
+    private boolean panTracking = false, panVertical = false;
+    private boolean manualPriceScale = false;
+    private View btnAutoScaleView;
+
+    private final Runnable edgeScrollRunnable = new Runnable() {
+        @Override public void run() {
+            com.github.mikephil.charting.charts.BarLineChartBase<?> chart = activeCrosshairChart;
+            if (chart == null || edgeScrollDir == 0) { edgeScrollRunning = false; return; }
+            float range = chart.getHighestVisibleX() - chart.getLowestVisibleX();
+            float step = Math.max(0.4f, range * 0.02f) * edgeScrollDir;
+            chart.moveViewToX(chart.getLowestVisibleX() + step);
+            updateFreeCrosshair(chart, freeCrosshairX, freeCrosshairY);
+            chart.postDelayed(this, 30);
+        }
+    };
+
+    /** Dragging the + into the left or right edge scrolls the chart under it. */
+    private void updateEdgeScroll(com.github.mikephil.charting.charts.BarLineChartBase<?> chart) {
+        android.graphics.RectF content = chart.getViewPortHandler().getContentRect();
+        float zone = dpToPx(40);
+        int dir = freeCrosshairX < content.left + zone ? -1
+                : (freeCrosshairX > content.right - zone ? 1 : 0);
+        edgeScrollDir = dir;
+        if (dir != 0 && !edgeScrollRunning) {
+            edgeScrollRunning = true;
+            chart.postDelayed(edgeScrollRunnable, 30);
+        }
+    }
+
+    /**
+     * Free vertical panning like TradingView: a mostly vertical one-finger drag moves the price
+     * scale up or down. The price axis then stops auto-fitting until "Auto" is tapped.
+     */
+    private void trackVerticalPan(com.github.mikephil.charting.charts.BarLineChartBase<?> chart,
+                                  MotionEvent event) {
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                panTracking = true;
+                panVertical = false;
+                panDownX = event.getX();
+                panDownY = event.getY();
+                panLastY = event.getY();
+                break;
+            case MotionEvent.ACTION_POINTER_DOWN:
+                panTracking = false;
+                break;
+            case MotionEvent.ACTION_MOVE:
+                if (!panTracking || event.getPointerCount() != 1) break;
+                float totalDx = event.getX() - panDownX;
+                float totalDy = event.getY() - panDownY;
+                if (!panVertical) {
+                    if (Math.abs(totalDy) > dpToPx(18) && Math.abs(totalDy) > Math.abs(totalDx) * 0.6f) {
+                        panVertical = true;
+                        enterManualPriceScale(chart);
+                        panLastY = event.getY();
+                    }
+                    break;
+                }
+                float dy = event.getY() - panLastY;
+                panLastY = event.getY();
+                YAxis left = chart.getAxisLeft();
+                float h = chart.getViewPortHandler().contentHeight();
+                if (h <= 0f) break;
+                float delta = dy / h * (left.getAxisMaximum() - left.getAxisMinimum());
+                left.setAxisMinimum(left.getAxisMinimum() + delta);
+                left.setAxisMaximum(left.getAxisMaximum() + delta);
+                chart.notifyDataSetChanged();
+                chart.invalidate();
+                break;
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_CANCEL:
+                panTracking = false;
+                panVertical = false;
+                break;
+            default:
+                break;
+        }
+    }
+
+    private void enterManualPriceScale(com.github.mikephil.charting.charts.BarLineChartBase<?> chart) {
+        if (!manualPriceScale) {
+            manualPriceScale = true;
+            YAxis left = chart.getAxisLeft();
+            float min = left.getAxisMinimum(), max = left.getAxisMaximum();
+            chart.setAutoScaleMinMaxEnabled(false);
+            left.setAxisMinimum(min);
+            left.setAxisMaximum(max);
+        }
+        if (btnAutoScaleView != null) btnAutoScaleView.setVisibility(View.VISIBLE);
+    }
+
+    /** Back to the automatic price scale that fits the visible candles. */
+    private void resetPriceScale() {
+        manualPriceScale = false;
+        if (btnAutoScaleView != null) btnAutoScaleView.setVisibility(View.GONE);
+        com.github.mikephil.charting.charts.BarLineChartBase<?>[] charts = {candleStickChart, lineChart};
+        for (com.github.mikephil.charting.charts.BarLineChartBase<?> c : charts) {
+            if (c == null) continue;
+            c.setAutoScaleMinMaxEnabled(true);
+            c.getAxisLeft().resetAxisMinimum();
+            c.getAxisLeft().resetAxisMaximum();
+            c.notifyDataSetChanged();
+            c.invalidate();
+        }
     }
 
     private void updateFreeCrosshair(
@@ -1276,6 +1393,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         }
 
         if (btnExitFullscreen != null) btnExitFullscreen.setOnClickListener(v -> exitFullscreen());
+        if (btnAutoScaleView != null) btnAutoScaleView.setOnClickListener(v -> resetPriceScale());
     }
 
     private void showChartMenu(View anchor) {
@@ -2823,6 +2941,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                 + (currentTimestamps.isEmpty() ? 0 : currentTimestamps.get(currentTimestamps.size() - 1));
         if (!key.equals(lastAnimatedKey)) {
             lastAnimatedKey = key;
+            if (manualPriceScale) resetPriceScale();
             chart.fitScreen();
             chart.animateX(400);
         }
