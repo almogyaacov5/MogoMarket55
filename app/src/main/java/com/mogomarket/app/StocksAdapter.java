@@ -83,7 +83,7 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
     /** Quotes saved before this moment are requested again (pull to refresh). */
     private long forcedRefreshAt;
     private final Set<String> loadingHidden = new HashSet<>();
-    private final ExecutorService hiddenQuoteExecutor = Executors.newFixedThreadPool(4);
+    private static final ExecutorService hiddenQuoteExecutor = AppExecutors.IO;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private double cashBalance;
     /** View-only mode for a portfolio someone shared with this user: no edit, close or screenshots. */

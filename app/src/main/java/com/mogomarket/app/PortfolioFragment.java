@@ -216,7 +216,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
     }
 
     private void loadUsdIls() {
-        new Thread(() -> {
+        AppExecutors.IO.execute(() -> {
             try {
                 String json = YahooQuoteFallback.finnhubQuoteJson("OANDA:USD_ILS");
                 if (json == null) return;
@@ -232,7 +232,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
             } catch (org.json.JSONException ignored) {
                 // The saved rate is used, or the total says it is waiting for one.
             }
-        }).start();
+        });
     }
 
     private void showHeroChooser() {
@@ -315,6 +315,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         stocksListener = new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
+                java.util.List<StockData> before = StockListDiff.snapshot(stocks);
                 stocks.clear();
                 for (DataSnapshot child : snapshot.getChildren()) {
                     StockData stock = child.getValue(StockData.class);
@@ -323,7 +324,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                         stocks.add(stock);
                     }
                 }
-                if (adapter != null) adapter.notifyDataSetChanged();
+                if (adapter != null) StockListDiff.dispatch(before, stocks, adapter);
                 loadHiddenQuotes();
                 updateSummary();
             }
@@ -438,11 +439,11 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                 StockData trade = child.getValue(StockData.class);
                 if (trade != null) closed.add(trade);
             }
-            new Thread(() -> {
+            AppExecutors.IO.execute(() -> {
                 PeriodReturn result = PeriodReturn.calculate(open, closed, days);
                 if (getActivity() == null) return;
                 getActivity().runOnUiThread(() -> showReturnResult(label, days, result));
-            }).start();
+            });
         }).addOnFailureListener(error -> {
             if (getContext() != null) {
                 AppLanguage.toast(getContext(), "Couldn't load trades", Toast.LENGTH_LONG).show();

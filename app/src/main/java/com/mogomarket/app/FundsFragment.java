@@ -69,7 +69,7 @@ public class FundsFragment extends Fragment {
             0xFF60A5FA, 0xFFFB923C, 0xFF4ADE80, 0xFFE879F9, 0xFF94A3B8
     };
 
-    private final ExecutorService io = Executors.newSingleThreadExecutor();
+    private final ExecutorService io = AppExecutors.create(1);
     private final List<SavingsFund> funds = new ArrayList<>();
 
     private DatabaseReference fundsRef;

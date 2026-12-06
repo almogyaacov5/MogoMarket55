@@ -121,6 +121,7 @@ public class SharedPortfolioFragment extends Fragment implements StocksAdapter.O
         openListener = new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
+                java.util.List<StockData> before = StockListDiff.snapshot(openStocks);
                 openStocks.clear();
                 for (DataSnapshot child : snapshot.getChildren()) {
                     StockData stock = child.getValue(StockData.class);
@@ -129,7 +130,7 @@ public class SharedPortfolioFragment extends Fragment implements StocksAdapter.O
                         openStocks.add(stock);
                     }
                 }
-                openAdapter.notifyDataSetChanged();
+                StockListDiff.dispatch(before, openStocks, openAdapter);
                 if (recyclerView != null) {
                     recyclerView.post(() -> {
                         if (getContext() != null) openAdapter.loadHiddenQuotes(getContext());

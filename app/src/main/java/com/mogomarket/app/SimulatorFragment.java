@@ -95,6 +95,8 @@ public class SimulatorFragment extends Fragment {
     private DatabaseReference equityRef;
     private Query equityQuery;
     private ValueEventListener acctListener;
+    private DatabaseReference profileListenerRef;
+    private ValueEventListener profileListener;
     private ValueEventListener equityListener;
     private DatabaseReference closedTradesRef;
 
@@ -254,6 +256,11 @@ public class SimulatorFragment extends Fragment {
         if (equityQuery != null && equityListener != null) {
             equityQuery.removeEventListener(equityListener);
         }
+        if (profileListenerRef != null && profileListener != null) {
+            profileListenerRef.removeEventListener(profileListener);
+        }
+        profileListenerRef = null;
+        profileListener = null;
         acctListener = null;
         equityListener = null;
         super.onDestroyView();
@@ -359,7 +366,8 @@ public class SimulatorFragment extends Fragment {
             }
         };
         acct.addValueEventListener(acctListener);
-        profileRef().addValueEventListener(new ValueEventListener() {
+        profileListenerRef = profileRef();
+        profileListener = new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snap) {
                 if (!isAdded()) return;
@@ -372,7 +380,8 @@ public class SimulatorFragment extends Fragment {
 
             @Override
             public void onCancelled(@NonNull DatabaseError error) { }
-        });
+        };
+        profileListenerRef.addValueEventListener(profileListener);
 
         equityQuery = equityRef.limitToLast(500);
         equityListener = new ValueEventListener() {
