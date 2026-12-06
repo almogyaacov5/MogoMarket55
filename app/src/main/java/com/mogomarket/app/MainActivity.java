@@ -111,6 +111,12 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    @Override
+    protected void onStart() {
+        super.onStart();
+        DailySummaryInAppPresenter.showIfDue(this);
+    }
+
     private void setupNavigationDock() {
         int[] buttonIds = {
                 R.id.nav_chart_button,

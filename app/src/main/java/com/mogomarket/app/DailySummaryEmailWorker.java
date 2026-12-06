@@ -92,6 +92,13 @@ public class DailySummaryEmailWorker extends Worker {
         boolean notify = getInputData().getBoolean(KEY_NOTIFY, false);
         boolean weekly = getInputData().getBoolean(KEY_WEEKLY, false);
 
+        // Scheduled daily summary set to "in the app" only: nothing to e-mail.
+        if (!manual && !weekly && !DailySummaryEmailService.wantsEmail(
+                context.getSharedPreferences(DailySummaryEmailService.PREFS_NAME,
+                        Context.MODE_PRIVATE))) {
+            return Result.success();
+        }
+
         int periodDays = getInputData().getInt(KEY_PERIOD_DAYS, 0);
         long[] window = periodDays > 0 ? DailySummaryEmailService.periodWindow(periodDays)
                 : weekly ? DailySummaryEmailService.weeklyReportWindow()

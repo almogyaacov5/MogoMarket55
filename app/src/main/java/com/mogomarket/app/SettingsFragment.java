@@ -211,6 +211,29 @@ public class SettingsFragment extends Fragment {
                         .show();
             });
         }
+        MaterialButton btnSummaryDelivery = v.findViewById(R.id.btnDailySummaryDelivery);
+        if (btnSummaryDelivery != null) {
+            updateSummaryDeliveryButton(btnSummaryDelivery);
+            btnSummaryDelivery.setOnClickListener(view -> {
+                final String[] values = {"email", "app", "both"};
+                String current = DailySummaryEmailService.delivery(prefs);
+                int checked = 0;
+                for (int i = 0; i < values.length; i++) if (values[i].equals(current)) checked = i;
+                new LAlertDialogBuilder(requireContext())
+                        .setTitle("Deliver the summary / איך לקבל את הסיכום")
+                        .setSingleChoiceItems(new String[]{"Email / במייל",
+                                        "In the app / באפליקציה", "Both / בשניהם"}, checked,
+                                (dialog, which) -> {
+                                    prefs.edit().putString(
+                                            DailySummaryEmailService.KEY_DELIVERY,
+                                            values[which]).apply();
+                                    updateSummaryDeliveryButton(btnSummaryDelivery);
+                                    dialog.dismiss();
+                                })
+                        .setNegativeButton("Cancel", null)
+                        .show();
+            });
+        }
         MaterialButton btnSummaryRecipient = v.findViewById(R.id.btnDailySummaryRecipient);
         if (btnSummaryRecipient != null) {
             updateSummaryRecipientButton(btnSummaryRecipient);
@@ -648,6 +671,12 @@ public class SettingsFragment extends Fragment {
 
     private void updateWeeklyTimeButton(MaterialButton button) {
         button.setText("Time: " + weeklyTimeText());
+    }
+
+    private void updateSummaryDeliveryButton(MaterialButton button) {
+        String d = DailySummaryEmailService.delivery(prefs);
+        button.setText("Deliver summary: " + ("app".equals(d) ? "in the app"
+                : "both".equals(d) ? "email and in the app" : "email"));
     }
 
     private void updateDailySummaryTimeButton(MaterialButton button) {

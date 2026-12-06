@@ -545,6 +545,22 @@
                         app:strokeWidth="1dp" />
                 </LinearLayout>
 
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnDailySummaryDelivery"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:minHeight="60dp"
+                    android:text="Deliver summary: email"
+                    android:textAllCaps="false"
+                    android:textSize="13sp"
+                    android:maxLines="3"
+                    android:ellipsize="end"
+                    app:cornerRadius="14dp"
+                    app:strokeColor="@color/pf_3322d3ee"
+                    app:strokeWidth="1dp" />
+
                 <!-- Button: Send now -->
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnSendDailyEmailNow"

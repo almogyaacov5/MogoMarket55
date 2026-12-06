@@ -168,6 +168,27 @@ public class DailySummaryEmailService extends BroadcastReceiver {
         }
 
         try {
+            Built built = buildSummary(context, user, startMillis, endMillis, weekly,
+                    customPeriod);
+            return sendEmail(context, toEmail, built.subject, built.rendered.text,
+                    built.rendered.html, showSuccessNotification, weekly);
+        } catch (Exception e) {
+            return fail(context, "Could not build the summary: " + describe(e));
+        }
+    }
+
+    /** A built summary: the subject and the rendered text / HTML bodies. */
+    static final class Built {
+        String subject;
+        DailySummaryReport.Rendered rendered;
+    }
+
+    /** Reads the user data and renders the summary (blocking: call off the main thread). */
+    static Built buildSummary(Context context, FirebaseUser user, long startMillis,
+                              long endMillis, boolean weekly, boolean customPeriod)
+            throws Exception {
+        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        {
             DailySummaryReport.Input input = new DailySummaryReport.Input();
             for (String id : DailySummaryReport.ITEM_IDS) {
                 if (isItemEnabled(prefs, id)) input.enabledItems.add(id);
@@ -235,11 +256,28 @@ public class DailySummaryEmailService extends BroadcastReceiver {
                             + input.dateTitle
                     : (hebrew ? "MogoMarket סיכום יומי - " : "MogoMarket Daily Summary - ")
                             + new SimpleDateFormat("EEE d MMM", mailLocale).format(new Date());
-            return sendEmail(context, toEmail, subject, rendered.text, rendered.html,
-                    showSuccessNotification, weekly);
-        } catch (Exception e) {
-            return fail(context, "Could not build the summary: " + describe(e));
+            Built built = new Built();
+            built.subject = subject;
+            built.rendered = rendered;
+            return built;
         }
+    }
+
+    // Where the summary goes: e-mail, inside the app, or both.
+    public static final String KEY_DELIVERY = "daily_summary_delivery"; // email | app | both
+    public static final String KEY_LAST_SHOWN_DAY = "daily_summary_last_shown_day";
+
+    public static String delivery(SharedPreferences prefs) {
+        String d = prefs.getString(KEY_DELIVERY, "email");
+        return "app".equals(d) || "both".equals(d) ? d : "email";
+    }
+
+    public static boolean wantsEmail(SharedPreferences prefs) {
+        return !"app".equals(delivery(prefs));
+    }
+
+    public static boolean wantsApp(SharedPreferences prefs) {
+        return !"email".equals(delivery(prefs));
     }
 
     public static final String KEY_LAST_ERROR = "daily_email_last_error";
