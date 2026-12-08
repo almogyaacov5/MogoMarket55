@@ -164,6 +164,10 @@ public class FundsFragment extends Fragment {
                 funds.sort((a, b) -> Double.compare(b.currentValue(), a.currentValue()));
                 render();
                 maybeAutoRefresh();
+                resolvePendingDeposits();
+                if (getContext() != null && !funds.isEmpty()) {
+                    FundUpdateWorker.schedule(getContext().getApplicationContext());
+                }
             }
 
             @Override
@@ -747,6 +751,11 @@ public class FundsFragment extends Fragment {
                 showImportHelp();
             });
         }
+        // What the fund looked like before this edit, for the deposit calculation below.
+        final double origBalance = f.balance;
+        final int origPeriod = f.balancePeriod;
+        final String origPeriodText = etPeriod.getText().toString();
+        final String origDepositText = etDeposit.getText().toString();
         dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             long oldId = f.fundId;
             f.fundId = (long) parse(etId.getText().toString(), 0);
@@ -766,7 +775,29 @@ public class FundsFragment extends Fragment {
                 details.setVisibility(View.VISIBLE);
                 return;
             }
+            String depositNote = null;
+            boolean balanceChanged = Math.abs(f.balance - origBalance) >= 1;
+            boolean depositTyped = !etDeposit.getText().toString().equals(origDepositText);
+            Map<String, Object> pending = new HashMap<>();
+            if (depositTyped) {
+                pending.put("depositFromBalance", null);
+                pending.put("depositFromPeriod", null);
+            } else if (existing != null && balanceChanged) {
+                // A new balance from a statement is usually for last month. The month field
+                // sits under "More details", so when it was left as is, move it forward.
+                if (etPeriod.getText().toString().equals(origPeriodText) && origPeriod > 0
+                        && origPeriod < defaultPeriod) {
+                    f.balancePeriod = defaultPeriod;
+                }
+                pending.putAll(depositUpdate(f, origBalance, origPeriod));
+                if (pending.get("monthlyDeposit") instanceof Double) {
+                    f.monthlyDeposit = (Double) pending.get("monthlyDeposit");
+                    depositNote = depositNote(f.monthlyDeposit, origPeriod, f.balancePeriod);
+                }
+            }
+            final String note = depositNote;
             Map<String, Object> values = f.toUserMap();
+            values.putAll(pending);
             if (oldId != f.fundId) values.put("market", null); // data of the old number
             DatabaseReference ref = existing != null ? fundsRef.child(existing.key) : fundsRef.push();
             ref.updateChildren(values).addOnCompleteListener(t -> {
@@ -774,11 +805,74 @@ public class FundsFragment extends Fragment {
                     toast("Saving failed");
                     return;
                 }
+                if (note != null) toast(note);
                 if (f.fundId > 0) refreshFromServer(true);
             });
             dialog.dismiss();
         }));
         dialog.show();
+    }
+
+    /** Monthly deposit implied by a new balance, or NaN. Uses the fund's own fee when known. */
+    private static double impliedDeposit(SavingsFund f, double oldBalance, int oldPeriod) {
+        if (f.market == null) return Double.NaN;
+        double fee = !Double.isNaN(f.feeBalance) ? f.feeBalance : f.market.fee;
+        return SavingsFund.impliedMonthlyDeposit(oldBalance, oldPeriod, f.balance,
+                f.balancePeriod, fee, f.market.history);
+    }
+
+    /**
+     * Database changes after a fund got a new balance (f already holds it): the worked-out
+     * deposit when the returns of those months are out, otherwise the old balance is kept
+     * aside until they are (see {@link #resolvePendingDeposits}).
+     */
+    private static Map<String, Object> depositUpdate(SavingsFund f, double oldBalance, int oldPeriod) {
+        Map<String, Object> out = new HashMap<>();
+        out.put("depositFromBalance", null);
+        out.put("depositFromPeriod", null);
+        if (oldBalance <= 0 || oldPeriod <= 0 || f.balancePeriod <= oldPeriod || f.fundId <= 0) {
+            return out;
+        }
+        double deposit = impliedDeposit(f, oldBalance, oldPeriod);
+        if (!Double.isNaN(deposit)) {
+            out.put("monthlyDeposit", deposit);
+        } else if (f.market == null || f.market.period < f.balancePeriod) {
+            out.put("depositFromBalance", oldBalance);
+            out.put("depositFromPeriod", oldPeriod);
+        }
+        return out;
+    }
+
+    /** Works out deposits that were waiting for a month's returns, once the server has them. */
+    private void resolvePendingDeposits() {
+        if (fundsRef == null) return;
+        for (SavingsFund f : funds) {
+            if (f.depositFromPeriod <= 0 || f.market == null || f.market.period < f.balancePeriod) {
+                continue;
+            }
+            double deposit = impliedDeposit(f, f.depositFromBalance, f.depositFromPeriod);
+            Map<String, Object> values = new HashMap<>();
+            values.put("depositFromBalance", null);
+            values.put("depositFromPeriod", null);
+            if (!Double.isNaN(deposit)) values.put("monthlyDeposit", deposit);
+            String note = Double.isNaN(deposit) ? null
+                    : depositNote(deposit, f.depositFromPeriod, f.balancePeriod);
+            f.depositFromPeriod = 0; // not again before the database answers
+            fundsRef.child(f.key).updateChildren(values).addOnCompleteListener(t -> {
+                if (!t.isSuccessful()) return;
+                if (note != null) toast(f.displayName() + ": " + note);
+                if (!Double.isNaN(deposit)) refreshFromServer(true);
+            });
+        }
+    }
+
+    private static String depositNote(double deposit, int fromPeriod, int toPeriod) {
+        String from = SavingsFund.periodLabel(fromPeriod), to = SavingsFund.periodLabel(toPeriod);
+        return AppLanguage.isHebrew()
+                ? "ההפקדה החודשית חושבה מהשינוי ביתרה בין " + from + " ל-" + to + ": "
+                        + ils(deposit) + ". אפשר לשנות אותה ב\"פרטים נוספים\"."
+                : "Monthly deposit worked out from the balance change " + from + " to " + to
+                        + ": " + ils(deposit) + ". You can change it under More details.";
     }
 
     private void fillFromLookup(Map<String, Object> r, EditText etId, EditText etName, EditText etCompany,
@@ -884,7 +978,19 @@ public class FundsFragment extends Fragment {
                             values.put("active", f.active);
                             if (!Double.isNaN(f.feeBalance)) values.put("feeBalance", f.feeBalance);
                             if (!Double.isNaN(f.feeDeposit)) values.put("feeDeposit", f.feeDeposit);
-                            if (f.monthlyDeposit > 0) values.put("monthlyDeposit", f.monthlyDeposit);
+                            if (f.monthlyDeposit > 0) {
+                                values.put("monthlyDeposit", f.monthlyDeposit);
+                                values.put("depositFromBalance", null);
+                                values.put("depositFromPeriod", null);
+                            } else if (Math.abs(f.balance - match.balance) >= 1) {
+                                SavingsFund probe = new SavingsFund();
+                                probe.balance = f.balance;
+                                probe.balancePeriod = f.balancePeriod;
+                                probe.fundId = match.fundId > 0 ? match.fundId : f.fundId;
+                                probe.feeBalance = !Double.isNaN(f.feeBalance) ? f.feeBalance : match.feeBalance;
+                                probe.market = match.market;
+                                values.putAll(depositUpdate(probe, match.balance, match.balancePeriod));
+                            }
                             if (match.fundId <= 0 && f.fundId > 0) values.put("fundId", f.fundId);
                             fundsRef.child(match.key).updateChildren(values);
                             updated++;

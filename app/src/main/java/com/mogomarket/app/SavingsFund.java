@@ -41,6 +41,9 @@ public class SavingsFund {
     public double monthlyDeposit;
     public boolean active = true;
     public String importSource = "";        // "harhakesef" or "manual"
+    /** A previous balance still waiting for its months to be published, to work out the deposit. */
+    public double depositFromBalance;
+    public int depositFromPeriod;
 
     public Market market;
 
@@ -130,6 +133,8 @@ public class SavingsFund {
         Object active = m.get("active");
         f.active = !(active instanceof Boolean) || (Boolean) active;
         f.importSource = str(m.get("importSource"));
+        f.depositFromBalance = num(m.get("depositFromBalance"), 0);
+        f.depositFromPeriod = (int) num(m.get("depositFromPeriod"), 0);
         Object market = m.get("market");
         if (market instanceof Map) f.market = marketFromMap((Map<String, Object>) market);
         return f;
@@ -225,6 +230,40 @@ public class SavingsFund {
             return market.estimatedValue;
         }
         return balance;
+    }
+
+    /**
+     * The monthly deposit that explains how the balance moved from (oldBalance, oldPeriod) to
+     * (newBalance, newPeriod), with the server's model: each month the balance grows by the
+     * fund's gross return, pays 1/12 of the yearly fee, then gets the deposit. Solved exactly,
+     * since the result is linear in the deposit. NaN when a month's return is missing or the
+     * answer is not believable (a large withdrawal, or a deposit over half the balance).
+     */
+    public static double impliedMonthlyDeposit(double oldBalance, int oldPeriod, double newBalance,
+                                               int newPeriod, double feeBalancePct,
+                                               Map<Integer, Double> monthlyReturns) {
+        if (oldBalance <= 0 || newBalance <= 0 || oldPeriod <= 0 || newPeriod <= oldPeriod
+                || monthlyReturns == null) return Double.NaN;
+        double fee = (Double.isNaN(feeBalancePct) ? 0 : feeBalancePct) / 100 / 12;
+        double growth = 1;    // what 1 ₪ of the old balance became
+        double depositSum = 0; // what 1 ₪ deposited every month became
+        int months = 0;
+        for (int p = nextPeriod(oldPeriod); p <= newPeriod; p = nextPeriod(p)) {
+            Double y = monthlyReturns.get(p);
+            if (y == null || Double.isNaN(y)) return Double.NaN;
+            double factor = (1 + y / 100) * (1 - fee);
+            growth *= factor;
+            depositSum = depositSum * factor + 1;
+            if (++months > 36) return Double.NaN;
+        }
+        double d = (newBalance - oldBalance * growth) / depositSum;
+        if (d < -50 || d > newBalance / 2) return Double.NaN;
+        return Math.max(0, Math.round(d));
+    }
+
+    static int nextPeriod(int period) {
+        int y = period / 100, m = period % 100;
+        return m >= 12 ? (y + 1) * 100 + 1 : period + 1;
     }
 
     /** The fee this user pays from balance: their own when known, else the fund's average. */
