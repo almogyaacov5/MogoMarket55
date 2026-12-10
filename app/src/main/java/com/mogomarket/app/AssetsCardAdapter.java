@@ -50,8 +50,10 @@ class AssetsCardAdapter extends RecyclerView.Adapter<AssetsCardAdapter.Holder> {
     @NonNull
     @Override
     public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        return new Holder(LayoutInflater.from(parent.getContext())
-                .inflate(R.layout.item_assets_position, parent, false));
+        View view = LayoutInflater.from(parent.getContext())
+                .inflate(R.layout.item_assets_position, parent, false);
+        AppLanguage.applyDirection(view);
+        return new Holder(view);
     }
 
     @Override

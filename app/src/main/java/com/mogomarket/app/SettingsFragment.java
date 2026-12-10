@@ -197,9 +197,9 @@ public class SettingsFragment extends Fragment {
             updateSummaryLanguageButton(btnSummaryLanguage);
             btnSummaryLanguage.setOnClickListener(view -> {
                 boolean hebrew = "he".equals(
-                        prefs.getString(DailySummaryEmailService.KEY_LANGUAGE, "en"));
+                        DailySummaryEmailService.language(prefs));
                 new LAlertDialogBuilder(requireContext())
-                        .setTitle("Email language / שפת המייל")
+                        .setTitle("Email language")
                         .setSingleChoiceItems(new String[]{"English", "עברית"}, hebrew ? 1 : 0,
                                 (dialog, which) -> {
                                     prefs.edit().putString(DailySummaryEmailService.KEY_LANGUAGE,
@@ -220,9 +220,9 @@ public class SettingsFragment extends Fragment {
                 int checked = 0;
                 for (int i = 0; i < values.length; i++) if (values[i].equals(current)) checked = i;
                 new LAlertDialogBuilder(requireContext())
-                        .setTitle("Deliver the summary / איך לקבל את הסיכום")
-                        .setSingleChoiceItems(new String[]{"Email / במייל",
-                                        "In the app / באפליקציה", "Both / בשניהם"}, checked,
+                        .setTitle("Deliver the summary")
+                        .setSingleChoiceItems(new String[]{"By email",
+                                        "In the app", "Both"}, checked,
                                 (dialog, which) -> {
                                     prefs.edit().putString(
                                             DailySummaryEmailService.KEY_DELIVERY,
@@ -440,8 +440,8 @@ public class SettingsFragment extends Fragment {
     }
 
     private void updateSummaryLanguageButton(MaterialButton button) {
-        boolean hebrew = "he".equals(prefs.getString(DailySummaryEmailService.KEY_LANGUAGE, "en"));
-        button.setText(hebrew ? "Email language: עברית" : "Email language: English");
+        boolean hebrew = "he".equals(DailySummaryEmailService.language(prefs));
+        button.setText(hebrew ? "Email language: Hebrew" : "Email language: English");
     }
 
     private void updateSummaryRecipientButton(MaterialButton button) {
@@ -496,7 +496,7 @@ public class SettingsFragment extends Fragment {
         boolean hebrew = AppLanguage.isHebrew();
         button.setText(hebrew ? "שפת האפליקציה: עברית" : "App language: English");
         button.setOnClickListener(view -> new LAlertDialogBuilder(requireContext())
-                .setTitle("App language / שפת האפליקציה")
+                .setTitle("App language")
                 .setSingleChoiceItems(new String[]{"English", "עברית"}, hebrew ? 1 : 0,
                         (dialog, which) -> {
                             dialog.dismiss();

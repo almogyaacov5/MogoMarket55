@@ -118,7 +118,7 @@ Import from Har HaKesef	ייבוא מהר הכסף
 1. Open the \"Har HaKesef\" site of the Ministry of Finance and sign in.	1. היכנסו לאתר \"הר הכסף\" של משרד האוצר והזדהו.
 2. In the savings list, choose export / download to Excel and save the file on your phone.	2. ברשימת החסכונות בחרו ייצוא / הורדה לאקסל ושמרו את הקובץ בטלפון.
 3. Tap \"Choose file\" and select it.	3. לחצו \"בחירת קובץ\" ובחרו אותו.
-xlsx and csv files saved from the site are read. A fund that already exists is updated, not duplicated.	נקראים קבצי xlsx, csv ו-xls שנשמר מהאתר. קופה שכבר קיימת תתעדכן ולא תוכפל.
+xlsx and csv files saved from the site are read. A fund that already exists is updated, not duplicated.	נקראים קבצי xlsx ו-csv שנשמרו מהאתר. קופה שכבר קיימת תתעדכן ולא תוכפל.
 Choose file	בחירת קובץ
 The file is in the old Excel format (xls). Open it in Excel or Google Sheets, 	הקובץ בפורמט Excel ישן (xls). פתחו אותו ב-Excel או ב-Google Sheets, 
 save it as xlsx or CSV and try again.	שמרו בשם כ-xlsx או CSV ונסו שוב.
@@ -157,7 +157,7 @@ Continue as Guest	המשך כאורח
 Register	הרשמה
 Create account	יצירת חשבון
 Forgot Password	שכחתי סיסמה
-Enter your email and we'll send you a reset link	הזינו את האימייל ונשלח לכם קישור לאיפוס
+Enter your email and we'll send you a reset link	הזינו אימייל ונשלח קישור לאיפוס הסיסמה
 Send Reset Email	שלח אימייל איפוס
 Back to Login	חזרה לכניסה
 TRADE SMARTER	לסחור חכם יותר
@@ -305,7 +305,7 @@ Share full portfolio (live)	שיתוף התיק המלא (חי)
 Choose a trade	בחירת עסקה
 Share	שיתוף
 Outside the app	מחוץ לאפליקציה
-Both	שניהם
+Both	בשניהם
 No valid trades to share	אין עסקאות תקינות לשיתוף
 Who sees my portfolio	מי רואה את התיק שלי
 Shared with me	שותף איתי
@@ -376,16 +376,16 @@ My entry rules	כללי הכניסה שלי
 Review details	בדיקת פרטים
 Trade detected	זוהתה עסקה
 Healthcare	בריאות
-Utilities	שירותים
-Real Estate	נדל״ן
-Materials	חומרים
+Utilities	תשתיות
+Real Estate	נדל"ן
+Materials	חומרי גלם
 Technology	טכנולוגיה
 Financials	פיננסים
 Energy	אנרגיה
 Industrials	תעשייה
 Consumer Discretionary	צריכה מחזורית
 Consumer Staples	צריכה בסיסית
-Communication Services	שירותי תקשורת
+Communication Services	תקשורת
 Health Care	בריאות
 Stop loss ($)	סטופ לוס ($)
 Stop loss	סטופ לוס
@@ -424,7 +424,7 @@ Total Investment	סך ההשקעה
 Settings	הגדרות
 App preferences and account	העדפות האפליקציה והחשבון
 About MogoMarket	אודות MogoMarket
-MogoMarket is a smart stock market trading app that lets you track real-time prices, manage your portfolio, simulate trades, and analyze your performance using AI. It supports a watchlist with price alerts, closed trades history, and a built-in trading simulator.	MogoMarket היא אפליקציה חכמה למסחר בשוק ההון המאפשרת לכם לעקוב אחר מחירים בזמן אמת, לנהל את תיק ההשקעות שלכם, לבצע סימולציות מסחר ולנתח את הביצועים שלכם בעזרת בינה מלאכותית. היא כוללת רשימת מעקב עם התראות מחיר, היסטוריית עסקאות סגורות וסימולטור מסחר מובנה.
+MogoMarket is a smart stock market trading app that lets you track real-time prices, manage your portfolio, simulate trades, and analyze your performance using AI. It supports a watchlist with price alerts, closed trades history, and a built-in trading simulator.	MogoMarket היא אפליקציה חכמה למסחר בשוק ההון: מעקב אחרי מחירים בזמן אמת, ניהול תיק ההשקעות, סימולציות מסחר וניתוח ביצועים בעזרת בינה מלאכותית. יש בה רשימת מעקב עם התראות מחיר, היסטוריית עסקאות סגורות וסימולטור מסחר מובנה.
 Appearance	מראה
 Choose your preferred app theme	בחרו את ערכת הנושא המועדפת
 Current theme:	ערכת נושא נוכחית:
@@ -444,7 +444,7 @@ EMAIL SETTINGS	הגדרות אימייל
 Summary time:	שעת הסיכום:
 Email language:	שפת האימייל:
 Choose what to include	בחירת התוכן
-Send to: my account email	שליחה אל: אימייל החשבון שלי
+Send to: my account email	שליחה אל: האימייל של החשבון
 Send daily summary now	שליחת סיכום יומי עכשיו
 Send weekly summary now	שליחת סיכום שבועי עכשיו
 Weekly summary email	אימייל סיכום שבועי
@@ -570,3 +570,633 @@ Total Return	תשואה כוללת
 Stocks Return	תשואת המניות
 Make the percent bigger	להגדיל את האחוז
 Make the amount bigger	להגדיל את הסכום
+Forgot password?	שכחתם סיסמה?
+Don't have an account? Register now!	אין לכם חשבון? הרשמו עכשיו!
+Already have an account? Log In	כבר יש לכם חשבון? כניסה
+Auto	אוטו
+Crosshair	כוונת
+Returns and management fees: Gemel-Net, Pension-Net and Insurance-Net data from the Israel Capital Market Authority (data.gov.il), updated monthly. Returns are gross (before management fees). The current value is an estimate: the balance you entered, plus the monthly returns published since, minus management fees, plus the monthly deposit. S&P 500 in dollar terms. This is not investment advice.	תשואות ודמי ניהול: נתוני גמל-נט, פנסיה-נט וביטוח-נט של רשות שוק ההון (data.gov.il), מתעדכנים מדי חודש. התשואות ברוטו (לפני דמי ניהול). השווי הנוכחי הוא הערכה: היתרה שהזנתם, בתוספת התשואות החודשיות שפורסמו מאז, בניכוי דמי ניהול ובתוספת ההפקדה החודשית. S&P 500 במונחי דולר. זה לא ייעוץ השקעות.
+App language: English	שפת האפליקציה: אנגלית
+Email language: English	שפת המייל: אנגלית
+Email language: Hebrew	שפת המייל: עברית
+Email language	שפת המייל
+App language	שפת האפליקציה
+Deliver summary: email	קבלת הסיכום: במייל
+Deliver the summary	איך לקבל את הסיכום
+By email	במייל
+In the app	באפליקציה
+Deliver summary: in the app	קבלת הסיכום: באפליקציה
+Deliver summary: email and in the app	קבלת הסיכום: במייל ובאפליקציה
+Day: Saturday	יום: שבת
+Day: %s	יום: %s
+Tap to switch between last viewed 🔄 and fixed default 📌	לחצו כדי לעבור בין הסימול האחרון שנצפה 🔄 לברירת מחדל קבועה 📌
+Tap to switch between last viewed &#128260; and fixed default &#128204;	לחצו כדי לעבור בין הסימול האחרון שנצפה 🔄 לברירת מחדל קבועה 📌
+Long-term assets. Tap to open the assets page	נכסים לטווח ארוך. לחצו לפתיחת עמוד הנכסים
+Price trend	מגמת מחיר
+My Stocks	המניות שלי
+PNL Calculator	מחשבון רווח/הפסד
+Funds	קופות
+Mogo Market	Mogo Market
+Analyze the chart	ניתוח הגרף
+What are the risks?	מה הסיכונים?
+Where are support and resistance?	איפה התמיכה וההתנגדות?
+What is the trend?	מה המגמה?
+What patterns are in my trades?	אילו דפוסים יש בעסקאות שלי?
+How can I improve?	איך אפשר להשתפר?
+What mistakes do I repeat?	על אילו טעויות אני חוזר?
+1 fund	קופה אחת
+%d funds	%d קופות
+No return data	אין נתוני תשואה
+12 months (estimate) %s	12 חודשים (הערכה) %s
+Google Sign-In failed: empty result	ההתחברות עם Google נכשלה: לא התקבלה תוצאה
+Google Sign-In failed: account is null	ההתחברות עם Google נכשלה: לא התקבל חשבון
+Google Sign-In failed: %s	ההתחברות עם Google נכשלה: %s
+Google Sign-In unexpected error: %s	שגיאה לא צפויה בהתחברות עם Google: %s
+Google ID token is missing	חסר אסימון הזיהוי של Google
+Google Sign-In	התחברות עם Google
+Connecting...	מתחבר...
+Welcome, %s	ברוכים הבאים, %s
+Link Accounts	קישור חשבונות
+This email is already registered with Email/Password.\n\nEnter your password to link both sign-in methods:	האימייל הזה כבר רשום עם אימייל וסיסמה.\n\nהזינו את הסיסמה כדי לקשר בין שתי שיטות ההתחברות:
+Link	קישור
+Please enter your email and password	הזינו אימייל וסיסמה
+Linking Accounts	מקשר חשבונות
+Please wait...	נא להמתין...
+Accounts linked! You can now sign in with both methods.	החשבונות קושרו! אפשר להתחבר בשתי השיטות.
+Sign-in error: user is null	שגיאת התחברות: לא התקבל משתמש
+Guest Login	כניסת אורח
+Signed in as guest	מחוברים כאורח
+Guest login is not enabled in Firebase	כניסת אורח לא מופעלת ב-Firebase
+Guest login failed: %s	כניסת האורח נכשלה: %s
+Connecting	מתחבר
+Logging in...	נכנס...
+User logged in successfully	ההתחברות הצליחה
+This email is linked to a Google account.\nPlease sign in with Google, or use 'Link Accounts' from settings.	האימייל הזה מקושר לחשבון Google.\nהתחברו עם Google, או השתמשו ב'קישור חשבונות' בהגדרות.
+Wrong email or password.	אימייל או סיסמה שגויים.
+Login failed: %s	ההתחברות נכשלה: %s
+No fingerprint is set up on this phone. Add one in Settings > Security, then try again.	לא מוגדרת טביעת אצבע בטלפון. הוסיפו בהגדרות > אבטחה ונסו שוב.
+This phone has no fingerprint / face sensor.	בטלפון הזה אין חיישן טביעת אצבע או זיהוי פנים.
+Biometric authentication is not available right now.	זיהוי ביומטרי לא זמין כרגע.
+Log in once with email and password (or Google) first - after that the fingerprint button works.	קודם התחברו פעם אחת עם אימייל וסיסמה (או Google), ואחר כך כפתור טביעת האצבע יעבוד.
+Biometric error: %s	שגיאה בזיהוי הביומטרי: %s
+Authentication failed	הזיהוי נכשל
+Biometric login	כניסה ביומטרית
+Confirm your identity to sign in	אשרו את זהותכם כדי להתחבר
+No saved login found. Please log in once with email and password or Google	לא נמצאה התחברות שמורה. התחברו פעם אחת עם אימייל וסיסמה או Google
+Logged in with biometrics	התחברתם בזיהוי ביומטרי
+Biometric login failed: %s	הכניסה הביומטרית נכשלה: %s
+Unknown error	שגיאה לא ידועה
+unknown error	שגיאה לא ידועה
+Creating user ...	יוצר משתמש...
+Weekly sprint	ספרינט שבועי
+Grow the account by 2% this week	להגדיל את החשבון ב-2% השבוע
+Monthly +10%	10%+ בחודש
+Grow the account by 10% this month	להגדיל את החשבון ב-10% החודש
+You %s  vs  S&P 500 %s  (close at least one trade)	אתם %s  מול  S&P 500 %s  (סגרו לפחות עסקה אחת)
+You %s  vs  S&P 500 %s	אתם %s  מול  S&P 500 %s
+Waiting for prices...	ממתין למחירים...
+Beat the market	לנצח את השוק
+Finish the month ahead of the S&P 500 (and close at least one trade)	לסיים את החודש לפני מדד S&P 500 (ולסגור לפחות עסקה אחת)
+Sharpshooter	צלפים
+Close 10 trades this month with a win rate of at least 60%	לסגור 10 עסקאות החודש עם לפחות 60% הצלחה
+%d / 10 trades  ·  win rate %.0f%%	%d / 10 עסקאות  ·  הצלחה %.0f%%
+Capital guardian	שומרי ההון
+Close 5 trades this month without the account ever dropping 5% from its peak	לסגור 5 עסקאות החודש בלי שהחשבון ירד 5% מהשיא
+%d / 5 trades  ·  max drawdown %.2f%%	%d / 5 עסקאות  ·  ירידה מרבית %.2f%%
+%s of +%.0f%% target	%s מתוך יעד של +%.0f%%
+1 day (default)	יום אחד (ברירת מחדל)
+1 minute	דקה
+5 minutes	5 דקות
+15 minutes	15 דקות
+30 minutes	30 דקות
+1 hour	שעה
+65 minutes	65 דקות
+90 minutes	90 דקות
+2 hours	שעתיים
+4 hours	4 שעות
+1 week	שבוע
+1 day	יום אחד
+5 days	5 ימים
+1 month	חודש
+3 months	3 חודשים
+6 months	6 חודשים
+1 year	שנה
+5 years	5 שנים
+Maximum	מקסימום
+Chart options	אפשרויות גרף
+Choose an action	בחרו פעולה
+Line chart	גרף קו
+Candlesticks	נרות
+Switch to line	מעבר לקו
+Switch to candles	מעבר לנרות
+Visible range	טווח תצוגה
+Visible chart range	טווח התצוגה בגרף
+Candle size	גודל נר
+Indicators	אינדיקטורים
+None	ללא
+Drawing tools	כלי ציור
+Price alert	התראת מחיר
+At crosshair	בנקודת הכוונת
+Crosshair magnet	מגנט לכוונת
+On	פועל
+Volume colors	צבעי נפח
+By candle	לפי הנר
+By daily change	לפי שינוי יומי
+Own pane	חלונית נפרדת
+On price chart	על גרף המחיר
+Own pane under the chart	חלונית נפרדת מתחת לגרף
+On the price chart (candles)	על גרף המחיר (נרות)
+Magnet on: the + snaps to open / high / low / close	המגנט פועל: ה-+ נצמד לפתיחה / גבוה / נמוך / סגירה
+Magnet off: the + moves freely	המגנט כבוי: ה-+ זז בחופשיות
+Orange	כתום
+Red	אדום
+Green	ירוק
+Blue	כחול
+Purple	סגול
+White	לבן
+Grey	אפור
+Thin	דק
+Normal	רגיל
+Thick	עבה
+Extra thick	עבה מאוד
+MA 150 (daily)	ממוצע נע 150 (יומי)
+150-day MA	ממוצע 150 יום
+Bollinger Bands (20, 2)	רצועות בולינגר (20, 2)
+RSI (14) - lower pane	RSI (14), חלונית תחתונה
+MACD (12, 26, 9) - lower pane	MACD (12, 26, 9), חלונית תחתונה
+Long averages need more candles - pick a longer visible range or smaller candles	ממוצעים ארוכים צריכים יותר נרות: בחרו טווח ארוך יותר או נרות קטנים יותר
+Horizontal line (support / resistance)	קו אופקי (תמיכה / התנגדות)
+Trend line (2 points)	קו מגמה (2 נקודות)
+Fibonacci retracement (2 points)	תיקון פיבונאצ'י (2 נקודות)
+Edit / delete drawings (or tap a line on the chart)	עריכה / מחיקה של ציורים (או לחיצה על קו בגרף)
+Cancel current drawing	ביטול הציור הנוכחי
+Drag the + to the price, then tap to place the line	גררו את ה-+ אל המחיר ולחצו להנחת הקו
+Drag the + to the first point, then tap	גררו את ה-+ לנקודה הראשונה ולחצו
+Now drag the + to the second point and tap	עכשיו גררו את ה-+ לנקודה השנייה ולחצו
+Now tap the second point	עכשיו לחצו על הנקודה השנייה
+Horizontal line @ %s	קו אופקי @ %s
+Trend line %s	קו מגמה %s
+Fibonacci %s	פיבונאצ'י %s
+Thickness	עובי
+Line style	סגנון קו
+Line style (solid / dashed / dotted)	סגנון קו (רציף / מקווקו / מנוקד)
+Drawing deleted	הציור נמחק
+Drawing saved for %s	הציור נשמר עבור %s
+No drawings on this symbol yet	אין עדיין ציורים בסימול הזה
+Delete ALL drawings	מחיקת כל הציורים
+Drawings - %s	ציורים: %s
+Sign in to set price alerts	התחברו כדי להגדיר התראות מחיר
+Alert when the price rises to or above	התראה כשהמחיר עולה אל או מעל
+Alert when the price falls to or below	התראה כשהמחיר יורד אל או מתחת
+Enter a price greater than 0	הזינו מחיר גדול מ-0
+Alert set (the stock is also on your watchlist)	ההתראה הוגדרה (המניה נמצאת גם ברשימת המעקב)
+Could not save alert: %s	שמירת ההתראה נכשלה: %s
+Intraday data is limited to %s of history	נתונים תוך-יומיים מוגבלים ל-%s של היסטוריה
+Magnet: On	מגנט: פועל
+Magnet: Off	מגנט: כבוי
+Opened %s	נפתחה %s
+Opened	נפתחה
+Missed P&L: unavailable	רווח שהוחמץ: לא זמין
+Trailing Stop	סטופ נגרר
+Trailing stop	סטופ נגרר
+Manual Exit	יציאה ידנית
+Manual exit	יציאה ידנית
+%.1f days	%.1f ימים
+Sign in to import trades	התחברו כדי לייבא עסקאות
+This imports trade history only and does not change your cash balance.	הייבוא מוסיף היסטוריית עסקאות בלבד ולא משנה את יתרת המזומן.
+Continue	המשך
+CSV export failed: %s	ייצוא CSV נכשל: %s
+%d trades imported	יובאו %d עסקאות
+This trade has no screenshot record key	לעסקה הזו אין מזהה לצילומי מסך
+Add screenshot	הוספת צילום מסך
+View screenshot %s	צפייה בצילום מסך %s
+Trade screenshots	צילומי מסך של העסקה
+No app can open this screenshot	אין אפליקציה שיכולה לפתוח את צילום המסך
+✅ Trade deleted	✅ העסקה נמחקה
+Entry fees ($)	עמלות כניסה ($)
+Entry Fees ($)	עמלות כניסה ($)
+Breakout	פריצה
+Pullback	תיקון
+EMA Bounce	היפוך מ-EMA
+Earnings Play	מסחר סביב דוחות
+Journal - how did you feel in this trade?	יומן: איך הרגשתם בעסקה הזו?
+Cryptocurrency	מטבע קריפטו
+You are not signed in with an account (guest mode can't send email).	לא מחוברים לחשבון (במצב אורח אי אפשר לשלוח מייל).
+No recipient email. Set one under 'Send to'.	אין כתובת נמען. הגדירו תחת 'שליחה אל'.
+Could not build the summary: %s	הכנת הסיכום נכשלה: %s
+Weekly summary sent	הסיכום השבועי נשלח
+Daily summary sent	הסיכום היומי נשלח
+The email was sent to %s	המייל נשלח אל %s
+The email server function is not deployed yet (see functions/README.md).	פונקציית המייל עוד לא הותקנה בשרת (ראו functions/README.md).
+Server email failed: %s	שליחת המייל מהשרת נכשלה: %s
+Daily Summary	סיכום יומי
+Weekly summary failed	הסיכום השבועי נכשל
+Daily summary failed	הסיכום היומי נכשל
+Open portfolio positions	פוזיציות פתוחות בתיק
+Simulator trades	עסקאות הסימולטור
+Simulator equity history	היסטוריית ההון בסימולטור
+Export failed: %s	הייצוא נכשל: %s
+Could not load data: %s	טעינת הנתונים נכשלה: %s
+Could not open the selected file	לא ניתן לפתוח את הקובץ שנבחר
+Enter your email address	הזינו כתובת אימייל
+Enter a valid email address	הזינו כתובת אימייל תקינה
+If this email has an account, a reset link was sent. Check your inbox (and spam folder).	אם יש חשבון לאימייל הזה, נשלח קישור לאיפוס. בדקו בתיבת הדואר (וגם בספאם).
+Too many attempts. Please try again later.	יותר מדי ניסיונות. נסו שוב מאוחר יותר.
+No internet connection. Please try again.	אין חיבור לאינטרנט. נסו שוב.
+Could not send the reset email. Please try again.	שליחת מייל האיפוס נכשלה. נסו שוב.
+• %s: %.2f%% (track average %.2f%%)	• %s: %.2f%% (ממוצע המסלול %.2f%%)
+Stock portfolio: $%,.0f ≈ %s (rate %.3f)	תיק המניות: $%s ≈ %s (שער %s)
+Stock portfolio: $%,.0f (waiting for the dollar rate)	תיק המניות: $%s (ממתין לשער הדולר)
+12 months	12 חודשים
+Fund number %s was not found. Check the number.	קופה מספר %s לא נמצאה. בדקו את המספר.
+Month %s	חודש %s
+Rank in track (3 years)	דירוג במסלול (3 שנים)
+Place %s	מקום %s
+On balance (fund average)	מצבירה (ממוצע הקופה)
+On balance	מצבירה
+Type	סוג
+Fund number	מספר קופה
+Balance entered %s (%s), estimated to %s	יתרה שהוזנה %s (%s), הערכה נכון ל-%s
+Updated %s	עודכן %s
+Step 2: how much money is in it? (₪)	שלב 2: כמה כסף יש בה? (₪)
+Balance (₪)	יתרה (₪)
+Fee on balance (%)	דמי ניהול מצבירה (%)
+Fee on deposits (%)	דמי ניהול מהפקדה (%)
+Add fund	הוספת קופה
+Remove "%s" from the app?	להסיר את "%s" מהאפליקציה?
+Monthly deposit worked out from the balance change %s. You can change it under More details.	ההפקדה החודשית חושבה מהשינוי ביתרה %s. אפשר לשנות אותה תחת "פרטים נוספים".
+1. Open the "Har HaKesef" site of the Ministry of Finance and sign in.	1. פתחו את אתר "הר הכסף" של משרד האוצר והתחברו.
+3. Tap "Choose file" and select it.	3. לחצו על "בחירת קובץ" ובחרו אותו.
+The file is in the old Excel format (xls). Open it in Excel or Google Sheets, save it as xlsx or CSV and try again.	הקובץ בפורמט Excel ישן (xls). פתחו אותו ב-Excel או ב-Google Sheets, שמרו כ-xlsx או CSV ונסו שוב.
+Found %d%s	נמצאו %d%s
+Added %d, updated %d%s	נוספו %d, עודכנו %d%s
+Disciplined	ממושמע
+Revenge trade	עסקת נקמה
+Fear	פחד
+Greed	חמדנות
+Hesitated	היססתי
+Trading journal	יומן מסחר
+Close some trades first - the journal analyses your closed trades by setup, mood and exit reason.	קודם סגרו כמה עסקאות: היומן מנתח עסקאות סגורות לפי אסטרטגיה, מצב רוח וסיבת יציאה.
+By mood (tag it when editing a trade)	לפי מצב רוח (מסמנים בעריכת עסקה)
+By exit reason	לפי סיבת יציאה
+Trading journal insights	תובנות מיומן המסחר
+%d trades  ·  %.0f%% win rate  ·  %s	%d עסקאות  ·  %.0f%% הצלחה  ·  %s
+avg %+.2f	ממוצע %s
+%.0f%% win rate, %s	%.0f%% הצלחה, %s
+total %+.2f	סה"כ %s
+Pending %s order filled	פקודת %s ממתינה בוצעה
+Invalid order size or price	כמות או מחיר לא תקינים
+Order is outside the supported range	הפקודה מחוץ לטווח הנתמך
+Not enough virtual cash (need %s)	אין מספיק מזומן וירטואלי (נדרשים %s)
+You do not own enough %s to sell	אין לכם מספיק %s למכירה
+Could not create the trade record	יצירת רשומת העסקה נכשלה
+Trade could not be completed	לא ניתן להשלים את העסקה
+Order is no longer pending	הפקודה כבר לא ממתינה
+Exit level is no longer active	רמת היציאה כבר לא פעילה
+Order is no longer pending %s	הפקודה כבר לא ממתינה %s
+Order cancelled: %s	הפקודה בוטלה: %s
+%s %s order placed: %s %s @ $%,.2f	נקלטה פקודת %s %s: %s %s @ $%s
+Could not place the order	קליטת הפקודה נכשלה
+Could not save the levels	שמירת הרמות נכשלה
+Account reset	החשבון אופס
+Could not reset the account	איפוס החשבון נכשל
+Enter an entry price and a stop loss below entry	הזינו מחיר כניסה וסטופ לוס מתחת לכניסה
+Enter a risk amount or account size and risk percentage	הזינו סכום סיכון, או גודל חשבון ואחוז סיכון
+Unable to calculate a valid position size	לא ניתן לחשב גודל פוזיציה תקין
+Position size: %.6f shares (risk budget $%.2f)	גודל פוזיציה: %s מניות (תקציב סיכון $%s)
+Enter valid numbers to calculate position size	הזינו מספרים תקינים לחישוב גודל הפוזיציה
+Entry price and quantity must be > 0	מחיר הכניסה והכמות חייבים להיות גדולים מ-0
+Invalid number format	פורמט מספר לא תקין
+Screenshot selected	נבחר צילום מסך
+Strategy (optional)	אסטרטגיה (לא חובה)
+Sector (optional)	סקטור (לא חובה)
+Reading trade screenshot...	קורא את צילום המסך...
+Trade details were not recognized. You can enter them manually; the screenshot will still be attached.	פרטי העסקה לא זוהו. אפשר להזין ידנית, וצילום המסך עדיין יצורף.
+%s — %.6f shares at $%.2f (about $%,.2f invested). Add this trade to your portfolio?	%s: %s מניות במחיר $%s (השקעה של כ-$%s). להוסיף את העסקה לתיק?
+Add this trade to your portfolio?	להוסיף את העסקה לתיק?
+Could not recognize trade screenshot	זיהוי צילום המסך נכשל
+Could not read the screenshot. Enter trade details manually.	קריאת צילום המסך נכשלה. הזינו את פרטי העסקה ידנית.
+Could not open this screenshot	לא ניתן לפתוח את צילום המסך
+Enter a ticker and price	הזינו סימול ומחיר
+Invalid price	מחיר לא תקין
+Price must be greater than 0	המחיר חייב להיות גדול מ-0
+Invalid target price	מחיר יעד לא תקין
+Enter a valid target price	הזינו מחיר יעד תקין
+Target price must be above entry price	מחיר היעד חייב להיות מעל מחיר הכניסה
+Invalid stop loss price	מחיר סטופ לוס לא תקין
+Stop loss must be above 0 and below entry price	הסטופ לוס חייב להיות מעל 0 ומתחת למחיר הכניסה
+Stop loss must be below entry price	הסטופ לוס חייב להיות מתחת למחיר הכניסה
+Invalid trade amount	סכום עסקה לא תקין
+Enter a valid non-negative trade amount	הזינו סכום עסקה תקין, לא שלילי
+Invalid share quantity	כמות מניות לא תקינה
+Enter a valid non-negative share quantity	הזינו כמות מניות תקינה, לא שלילית
+Trade amount is too large	סכום העסקה גדול מדי
+Invalid entry fees	עמלות כניסה לא תקינות
+Enter valid non-negative entry fees	הזינו עמלות כניסה תקינות, לא שליליות
+Failed to check open trade: %s	בדיקת העסקה הפתוחה נכשלה: %s
+You already have an open trade in %s.\n\nIf you merge them, the average buy price will be %s and the amount invested will be %s.\n\nHow would you like to continue?	כבר יש לכם עסקה פתוחה ב-%s.\n\nאם תאחדו, מחיר הקנייה הממוצע יהיה %s והסכום המושקע %s.\n\nאיך להמשיך?
+Open trade exists	קיימת עסקה פתוחה
+Merge into existing trade	איחוד עם העסקה הקיימת
+Use only the new data	שימוש בנתונים החדשים בלבד
+Error adding: %s	שגיאה בהוספה: %s
+Could not open this trade	לא ניתן לפתוח את העסקה
+Insufficient cash. Available: $%,.2f	אין מספיק מזומן. זמין: $%s
+Added to portfolio!	נוסף לתיק!
+No price history	אין היסטוריית מחירים
+Not enough price history	אין מספיק היסטוריית מחירים
+Sign in to view your portfolio	התחברו כדי לראות את התיק
+Stocks only (including cash)	מניות בלבד (כולל מזומן)
+Stocks + long-term assets	מניות + נכסים לטווח ארוך
+Long-term assets only	נכסים לטווח ארוך בלבד
+What to show in the total above?	מה להציג בסכום למעלה?
+Total: loading assets…	סה"כ: טוען נכסים…
+Total: waiting for the USD/ILS rate	סה"כ: ממתין לשער הדולר
+12M (estimate): %s%.2f%%	12 חודשים (הערכה): %s%s%%
+Failed to load cash balance: %s	טעינת יתרת המזומן נכשלה: %s
+Custom number of days...	מספר ימים אחר...
+Enter 1 to 1825 days	הזינו בין 1 ל-1825 ימים
+Enter 1 to 730 days	הזינו בין 1 ל-730 ימים
+Calculating...	מחשב...
+Couldn't load trades	טעינת העסקאות נכשלה
+There are no trades to measure in this period.	אין עסקאות למדידה בתקופה הזו.
+%d open positions and %d trades closed in the period.	%d פוזיציות פתוחות ו-%d עסקאות שנסגרו בתקופה.
+An estimate from your trades. Cash and deposits are not included, and a trade opened before the period is counted from its entry when it closed inside it.	הערכה לפי העסקאות שלכם. מזומן והפקדות לא נכללים, ועסקה שנפתחה לפני התקופה ונסגרה בתוכה נספרת מרגע הכניסה.
+%s%.2f%%\n%s$%,.2f on $%,.2f	%s%s%%\n%s$%s על $%s
+Return, %s	תשואה, %s
+Position	פוזיציה
+%s is %.1f%% of your portfolio	%s מהווה %s%% מהתיק
+Fear & Greed (CNN): unavailable	פחד וחמדנות (CNN): לא זמין
+Portfolio beta vs. S&P 500: unavailable	בטא התיק מול S&P 500: לא זמין
+Enter a valid cash amount	הזינו סכום מזומן תקין
+Enter a valid non-negative cash amount	הזינו סכום מזומן תקין, לא שלילי
+Share one trade	שיתוף עסקה אחת
+My Mogo Market portfolio	התיק שלי ב-Mogo Market
+There are no open trades to share	אין עסקאות פתוחות לשיתוף
+Mogo Market trade: %s	עסקה מ-Mogo Market: %s
+Inside Mogo Market (updates live)	בתוך Mogo Market (מתעדכן בזמן אמת)
+Inside Mogo Market	בתוך Mogo Market
+Sign in to share inside Mogo Market	התחברו כדי לשתף בתוך Mogo Market
+Recipient's Mogo Market email	אימייל הנמען ב-Mogo Market
+Send inside Mogo Market	שליחה בתוך Mogo Market
+Enter the email address used by the recipient's Mogo Market account. They will see your portfolio and closed trades update live, until you stop sharing.	הזינו את כתובת האימייל של חשבון הנמען ב-Mogo Market. הנמען יראה את התיק והעסקאות הסגורות שלכם מתעדכנים בזמן אמת, עד שתפסיקו לשתף.
+Enter the email address used by the recipient's Mogo Market account.	הזינו את כתובת האימייל של חשבון הנמען ב-Mogo Market.
+Sending trade...	שולח עסקה...
+No Mogo Market user found with that email (they must open the updated app once)	לא נמצא משתמש Mogo Market עם האימייל הזה (צריך לפתוח פעם אחת את הגרסה המעודכנת)
+Trade shared inside Mogo Market	העסקה שותפה בתוך Mogo Market
+Sharing portfolio...	משתף את התיק...
+That's your own account	זה החשבון שלכם
+%s now sees your portfolio live	%s רואה עכשיו את התיק שלכם בזמן אמת
+Mogo Market user	משתמש Mogo Market
+Your portfolio isn't shared live with anyone.	התיק לא משותף בזמן אמת עם אף אחד.
+Stop sharing?	להפסיק לשתף?
+%s will no longer see your portfolio.	%s לא יראה יותר את התיק שלכם.
+Stop sharing	הפסקת השיתוף
+Stopped sharing with %s	השיתוף עם %s הופסק
+permission denied. The sharing rules are not published in Firebase (Realtime Database > Rules).	אין הרשאה. כללי השיתוף לא פורסמו ב-Firebase (Realtime Database > Rules).
+Couldn't share trade: %s	שיתוף העסקה נכשל: %s
+Sign in to view shared trades	התחברו כדי לראות עסקאות משותפות
+No trades have been shared with you yet.	עוד לא שיתפו אתכם בעסקאות.
+%s — full portfolio	%s: תיק מלא
+Stop following?	להפסיק לעקוב?
+You will no longer see %s	לא תראו יותר את %s
+Stop following	הפסקת מעקב
+Couldn't load shared trades: %s	טעינת העסקאות המשותפות נכשלה: %s
+No open trades.	אין עסקאות פתוחות.
+Open trade was not found	העסקה הפתוחה לא נמצאה
+Trade update failed. Check the cash balance and ticker.	עדכון העסקה נכשל. בדקו את יתרת המזומן ואת הסימול.
+Log in	התחברות
+Open MogoMarket to sign in	פתחו את MogoMarket להתחברות
+Total %s$%,.2f	סה"כ %s$%s
+Today %s%.2f%% (%s$%,.2f)	היום %s%s%% (%s$%s)
+Could not load data - tap ⟳	הטעינה נכשלה, לחצו ⟳
+Account size ($)	גודל החשבון ($)
+Risk per trade (% of account)	סיכון לעסקה (% מהחשבון)
+Entry price ($)	מחיר כניסה ($)
+Take profit ($) - optional	יעד רווח ($), לא חובה
+Fill in account size, risk, entry and stop loss.	מלאו גודל חשבון, סיכון, כניסה וסטופ לוס.
+Stop loss must be different from the entry price.	הסטופ לוס חייב להיות שונה ממחיר הכניסה.
+The account is too small for this trade.	החשבון קטן מדי לעסקה הזו.
+Buy %s shares%s	לקנות %s מניות%s
+(SHORT idea - the simulator is long only)	(רעיון שורט: הסימולטור תומך בלונג בלבד)
+Position value: $%,.2f (%.1f%% of account)	שווי הפוזיציה: $%s (%s%% מהחשבון)
+Money at risk: $%,.2f (%.2f%% of account)	כסף בסיכון: $%s (%s%% מהחשבון)
+Potential profit: $%,.2f   Reward : risk = %.2f : 1	רווח אפשרי: $%s   יחס סיכוי לסיכון = %s : 1
+Take profit is on the wrong side of the entry.	יעד הרווח בצד הלא נכון של מחיר הכניסה.
+Limited by the account size (all-in).	מוגבל בגודל החשבון (כל ההון).
+Position size - %s	גודל פוזיציה: %s
+Use in order	שימוש בפקודה
+%s fell to $%.2f (alert level $%.2f)	%s ירדה ל-$%s (רמת ההתראה $%s)
+%s reached $%.2f (target $%.2f)	%s הגיעה ל-$%s (יעד $%s)
+%s fell to $%.4f, current: $%.4f	%s ירדה ל-$%s, עכשיו: $%s
+%s reached $%.4f, current: $%.4f	%s הגיעה ל-$%s, עכשיו: $%s
+Price alert: %s	התראת מחיר: %s
+📈 Alert: %s	📈 התראה: %s
+Stock Price Alerts	התראות מחיר למניות
+Price target notifications for watchlist items	התראות יעד מחיר לרשימת המעקב
+Notifications for watchlist price alerts	התראות מחיר מרשימת המעקב
+Simulator: %s	סימולטור: %s
+Fund %s	קופה %s
+Pension fund	קרן פנסיה
+Provident fund	קופת גמל
+Study fund	קרן השתלמות
+Investment provident fund	קופת גמל להשקעה
+Savings for every child	חיסכון לכל ילד
+Executive insurance / policy	ביטוח מנהלים / פוליסה
+Price target alerts enabled	התראות יעד מחיר הופעלו
+Daily summary enabled Monday through Saturday	הסיכום היומי הופעל לימים שני עד שבת
+Allow MogoMarket to schedule exact alarms so the email can be sent at %02d:%02d.	אשרו ל-MogoMarket לתזמן התראות מדויקות כדי שהמייל יישלח בשעה %s:%s.
+Open settings	פתיחת ההגדרות
+Not now	לא עכשיו
+No valid user email found	לא נמצא אימייל תקין למשתמש
+Sending daily summary email...	שולח את הסיכום היומי...
+Include in the daily and weekly summary	מה לכלול בסיכום היומי והשבועי
+Summary content saved	תוכן הסיכום נשמר
+Send to: %s	שליחה אל: %s
+name@example.com (separate several with commas)	name@example.com (כמה כתובות מופרדות בפסיקים)
+Leave empty to use your account email.	השאירו ריק כדי להשתמש באימייל של החשבון.
+Invalid email: %s	אימייל לא תקין: %s
+Sunday	ראשון
+Monday	שני
+Tuesday	שלישי
+Wednesday	רביעי
+Thursday	חמישי
+Friday	שישי
+Saturday	שבת
+Sending a summary of the last %d days...	שולח סיכום של %d הימים האחרונים...
+Sending a summary of the last %s	שולח סיכום של התקופה האחרונה: %s
+Send the weekly summary on	באיזה יום לשלוח את הסיכום השבועי
+Weekly summary enabled: every %s	הסיכום השבועי הופעל: כל יום %s
+Sending weekly summary email...	שולח את הסיכום השבועי...
+Please log in first	קודם התחברו
+Export my data (opens in Excel)	ייצוא הנתונים שלי (נפתח ב-Excel)
+This will permanently delete your account and ALL your data (portfolio, watchlist, trades).\n\nThis cannot be undone. Are you sure?	החשבון וכל הנתונים (תיק, רשימת מעקב, עסקאות) יימחקו לצמיתות.\n\nאי אפשר לבטל את הפעולה. להמשיך?
+Deleting Account	מוחק את החשבון
+Account deleted successfully	החשבון נמחק
+Failed to delete account: %s	מחיקת החשבון נכשלה: %s
+✅ Default symbol saved: %s	✅ סימול ברירת המחדל נשמר: %s
+📌 Switched to fixed default symbol	📌 עברתם לסימול ברירת מחדל קבוע
+🔄 Switched to last viewed symbol	🔄 עברתם לסימול האחרון שנצפה
+Chart change percentage	אחוז השינוי בגרף
+📌 Fixed	📌 קבוע
+✅ Start page saved	✅ עמוד הפתיחה נשמר
+Owner	בעל התיק
+%s's portfolio	התיק של %s
+This shared portfolio could not be opened.	לא ניתן לפתוח את התיק המשותף.
+Just now	הרגע
+%s: sold %s at $%.2f (%s$%,.2f)	%s: נמכרה %s במחיר $%s (%s$%s)
+a position	פוזיציה
+● OFFLINE	● לא מחובר
+%s is no longer sharing this portfolio with you.	%s כבר לא משתף איתכם את התיק.
+Couldn't load the shared portfolio: %s	טעינת התיק המשותף נכשלה: %s
+Closed trades P&L %s$%,.2f · Win rate %d%%	רווח/הפסד מעסקאות סגורות %s$%s · הצלחה %d%%
+No open positions right now.	אין כרגע פוזיציות פתוחות.
+Challenges	אתגרים
+Please log in to use the simulator.	התחברו כדי להשתמש בסימולטור.
+Could not load the account: %s	טעינת החשבון נכשלה: %s
+Trading Simulator	סימולטור מסחר
+Practice with virtual money and live prices. Nothing here is real.	תרגול עם כסף וירטואלי ומחירים חיים. שום דבר כאן לא אמיתי.
+Cash / buying power: --	מזומן / כוח קנייה: --
+Cash / buying power: %s	מזומן / כוח קנייה: %s
+Enter a ticker to see the live price	הזינו סימול כדי לראות מחיר חי
+Stop waits for a breakout. Pending orders are checked every few seconds while this screen is open.	סטופ ממתין לפריצה. פקודות ממתינות נבדקות כל כמה שניות כשהמסך פתוח.
+...or amount in $ (used when shares is empty)	...או סכום ב-$ (כשכמות המניות ריקה)
+Optional exits (sell automatically)	יציאות (לא חובה, מכירה אוטומטית)
+Loading %s	טוען %s
+(+ $%.2f fee)	(+ עמלה $%s)
+More than your available cash	יותר מהמזומן הזמין
+Enter a ticker and wait for the price first	קודם הזינו סימול והמתינו למחיר
+You hold no %s	אין לכם %s
+Enter a valid ticker	הזינו סימול תקין
+Enter a price	הזינו מחיר
+Enter the number of shares (or an amount in $)	הזינו כמות מניות (או סכום ב-$)
+Getting the live price...	מביא מחיר חי...
+What if I had invested differently?	מה אם הייתי משקיע אחרת?
+Replays your real closed trades with an amount you choose.	מריץ מחדש את העסקאות הסגורות שלכם עם סכום לבחירתכם.
+Investment amount ($)	סכום השקעה ($)
+Investment Amount ($)	סכום השקעה ($)
+Sequential - reinvest after every trade	ברצף: השקעה מחדש אחרי כל עסקה
+Parallel - split equally between all trades	במקביל: חלוקה שווה בין כל העסקאות
+Run simulation	הרצת סימולציה
+Total: %s (%+.2f%%)	סה"כ: %s (%s%%)
+No open positions. Use the Trade tab to place your first order.	אין פוזיציות פתוחות. עברו ללשונית המסחר כדי להזין פקודה ראשונה.
+Positions value %s  ·  Unrealized %s	שווי פוזיציות %s  ·  לא ממומש %s
+%s shares  ·  avg $%,.2f  ·  last $%,.2f%s	%s מניות  ·  ממוצע $%s  ·  אחרון $%s%s
+(waiting for quote)	(ממתין לציטוט)
+Value %s  ·  %.1f%% of positions	שווי %s  ·  %s%% מהפוזיציות
+Closing %s	סוגר %s
+Nothing to sell	אין מה למכור
+Take profit price (empty = none)	מחיר יעד רווח (ריק = ללא)
+Stop loss price (empty = none)	מחיר סטופ לוס (ריק = ללא)
+%s - exits	%s: יציאות
+No pending orders. Place a Limit or Stop order from the Trade tab - it executes automatically when the price is reached (checked every few seconds while this screen is open).	אין פקודות ממתינות. הזינו פקודת לימיט או סטופ בלשונית המסחר, והיא תבוצע אוטומטית כשהמחיר יגיע (נבדק כל כמה שניות כשהמסך פתוח).
+·  now $%,.2f	·  עכשיו $%s
+Trigger $%,.2f%s	טריגר $%s%s
+Exits: TP %s  SL %s	יציאות: TP %s  SL %s
+Cancel order	ביטול פקודה
+·  fee $%.2f	·  עמלה $%s
+The curve builds up as you trade and keep the screen open	העקומה נבנית ככל שתסחרו ותשאירו את המסך פתוח
+Performance	ביצועים
+Starting capital	הון התחלתי
+Current equity	הון נוכחי
+Total return	תשואה כוללת
+Unrealized P&L	רווח/הפסד לא ממומש
+Win rate	אחוז הצלחה
+Max drawdown	ירידה מרבית
+Leaderboard unavailable: %s	טבלת המובילים לא זמינה: %s
+·   This month %s	·   החודש %s
+Progress is measured from the first time you opened the simulator in the week / month.	ההתקדמות נמדדת מהפעם הראשונה שפתחתם את הסימולטור בשבוע / בחודש.
+Challenge completed: %s	אתגר הושלם: %s
+✓ Completed	✓ הושלם
+✗ Failed	✗ נכשל
+In progress	בתהליך
+Achievements (%d)	הישגים (%d)
+Complete a challenge to earn your first badge.	השלימו אתגר כדי לקבל תג ראשון.
+Monthly leaderboard	טבלת המובילים החודשית
+Ranked by this month's simulator return. Only your nickname and return are shown - for fun, results are reported by the app itself.	מדורג לפי תשואת הסימולטור החודש. מוצגים רק הכינוי והתשואה. זה בשביל הכיף, והתוצאות מדווחות על ידי האפליקציה עצמה.
+Join the leaderboard	הצטרפות לטבלה
+Nickname: %s	כינוי: %s
+Nobody has joined this month yet - be the first.	עוד לא הצטרפו החודש. אפשר להיות ראשונים.
+Nickname (3-16 letters / digits)	כינוי (3 עד 16 אותיות / ספרות)
+Leaderboard nickname	כינוי לטבלת המובילים
+Do not use your real name or email.	אל תשתמשו בשם האמיתי או באימייל.
+Use 3-16 letters, digits, spaces, - or _	3 עד 16 אותיות, ספרות, רווחים, - או _
+Starting capital ($)	הון התחלתי ($)
+Commission per trade ($)	עמלה לעסקה ($)
+Saving a new starting capital RESETS the account: positions, orders and history are erased. The commission can be changed without a reset.	שמירת הון התחלתי חדש מאפסת את החשבון: פוזיציות, פקודות והיסטוריה נמחקות. את העמלה אפשר לשנות בלי איפוס.
+Simulator account	חשבון הסימולטור
+Reset account	איפוס החשבון
+Starting capital must be between $100 and $1,000,000,000	ההון ההתחלתי חייב להיות בין $100 ל-$1,000,000,000
+All positions, orders, history and the equity curve will be deleted. This cannot be undone.	כל הפוזיציות, הפקודות, ההיסטוריה ועקומת ההון יימחקו. אי אפשר לבטל את הפעולה.
+Save commission	שמירת העמלה
+Commission saved	העמלה נשמרה
+Enter an amount greater than 0	הזינו סכום גדול מ-0
+No closed trades with price data found.\nClose a trade to use this tool.	לא נמצאו עסקאות סגורות עם נתוני מחיר.\nסגרו עסקה כדי להשתמש בכלי.
+Close a trade to use this tool.	סגרו עסקה כדי להשתמש בכלי.
+Error loading trades: %s	שגיאה בטעינת העסקאות: %s
+%s\nMode: %s\nTrades: %d\nStarting amount: $%,.2f\nFinal amount: $%,.2f\n%s: %s\nReturn: %+.2f%%	%s\nשיטה: %s\nעסקאות: %d\nסכום התחלתי: $%s\nסכום סופי: $%s\n%s: %s\nתשואה: %s%%
+You would have profited!	הייתם מרוויחים!
+You would have lost!	הייתם מפסידים!
+Sequential	ברצף
+Parallel (equal split)	במקביל (חלוקה שווה)
+Portfolio allocation unavailable	החלוקה בתיק לא זמינה
+Portfolio allocation %.1f percent	%s אחוז מהתיק
+%s in trade. Tap to edit the open date	%s בעסקה. לחצו לעריכת תאריך הפתיחה
+Open date missing. Tap to add it and calculate days in trade	חסר תאריך פתיחה. לחצו להוספה ולחישוב ימים בעסקה
+Edit position	עריכת פוזיציה
+Close position	סגירת פוזיציה
+Manage screenshots	ניהול צילומי מסך
+Current price	מחיר נוכחי
+Daily change	שינוי יומי
+Change vs. entry	שינוי מהכניסה
+Entry price	מחיר כניסה
+Current value	שווי נוכחי
+Entry fees	עמלות כניסה
+Notes	הערות
+Screenshots	צילומי מסך
+%s%.2f%% vs Entry	%s%s%% מהכניסה
+Company Name (optional)	שם החברה (לא חובה)
+Open Date	תאריך פתיחה
+Notes / Trade Reason - optional	הערות / סיבת העסקה, לא חובה
+Ticker cannot be empty	חובה להזין סימול
+Enter valid numeric trade values	הזינו ערכים מספריים תקינים
+Enter valid non-negative trade values	הזינו ערכים תקינים, לא שליליים
+Open date cannot be in the future	תאריך הפתיחה לא יכול להיות בעתיד
+Open date: %s. Tap to change	תאריך פתיחה: %s. לחצו לשינוי
+Close Position - %s	סגירת פוזיציה: %s
+Enter a valid exit price	הזינו מחיר יציאה תקין
+Exit price must be greater than zero	מחיר היציאה חייב להיות גדול מאפס
+Enter valid fees and taxes	הזינו עמלות ומסים תקינים
+Fees and taxes cannot be negative	עמלות ומסים לא יכולים להיות שליליים
+Failed to load %s	הטעינה נכשלה: %s
+Failed to parse %s	פענוח הנתונים נכשל: %s
+Screenshots are available for portfolio trades	צילומי מסך זמינים לעסקאות בתיק
+Suggestions	הצעות
+Recently Searched	חיפושים אחרונים
+Recent	אחרונים
+Could not upload the screenshot	העלאת צילום המסך נכשלה
+Trade not found, screenshot was not saved	העסקה לא נמצאה, צילום המסך לא נשמר
+Screenshot uploaded	צילום המסך הועלה
+Could not save screenshot: %s	שמירת צילום המסך נכשלה: %s
+Up to %d%s	עד %d%s
+Do you meet your entry rules?	האם עמדתם בכללי הכניסה?
+Entry rules: %d of %d met	כללי כניסה: %d מתוך %d
+%d of %d rules are met. Add the trade anyway?	התקיימו %d מתוך %d כללים. להוסיף את העסקה בכל זאת?
+Add anyway	להוסיף בכל זאת
+No alert	ללא התראה
+You must sign in to use watchlist	צריך להתחבר כדי להשתמש ברשימת המעקב
+Close add stock	סגירת הוספת מניה
+Guest mode cannot save a watchlist. Please sign in.	במצב אורח אי אפשר לשמור רשימת מעקב. התחברו.
+Enter a symbol	הזינו סימול
+Alert me when the price rises to or above	להתריע כשהמחיר עולה אל או מעל
+Alert me when the price falls to or below	להתריע כשהמחיר יורד אל או מתחת
+Price alerts enabled for your watchlist	התראות מחיר הופעלו לרשימת המעקב
+Could not save price alert: %s	שמירת התראת המחיר נכשלה: %s
+Invalid number	מספר לא תקין
+Could not disable price alert: %s	כיבוי התראת המחיר נכשל: %s
+Close fullscreen	סגירת מסך מלא
+Exit fees ($) - optional	עמלות יציאה ($), לא חובה
+Taxes paid ($) - optional	מסים ששולמו ($), לא חובה
+%s fell to $%.2f, current: $%.2f	%s ירדה ל-$%s, עכשיו: $%s
+%s reached $%.2f, current: $%.2f	%s הגיעה ל-$%s, עכשיו: $%s
+Fund updates	עדכוני קופות
+Signal	אות

@@ -102,6 +102,7 @@ public class TimeFrameFragment extends DialogFragment {
         super.onStart();
         if (getDialog() != null && getDialog().getWindow() != null) {
             getDialog().getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+            AppLanguage.attach(getDialog().getWindow().getDecorView());
         }
     }
 

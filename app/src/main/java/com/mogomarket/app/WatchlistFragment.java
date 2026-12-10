@@ -1003,10 +1003,10 @@ public class WatchlistFragment extends Fragment {
 
         NotificationChannel channel = new NotificationChannel(
                 ALERT_CHANNEL_ID,
-                "Price Alerts",
+                AppLanguage.tr("Price Alerts"),
                 NotificationManager.IMPORTANCE_HIGH
         );
-        channel.setDescription("Notifications for watchlist price alerts");
+        channel.setDescription(AppLanguage.tr("Notifications for watchlist price alerts"));
 
         NotificationManager manager =
                 requireContext().getSystemService(NotificationManager.class);

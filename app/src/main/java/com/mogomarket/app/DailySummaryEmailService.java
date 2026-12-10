@@ -193,7 +193,7 @@ public class DailySummaryEmailService extends BroadcastReceiver {
             for (String id : DailySummaryReport.ITEM_IDS) {
                 if (isItemEnabled(prefs, id)) input.enabledItems.add(id);
             }
-            boolean hebrew = "he".equals(prefs.getString(KEY_LANGUAGE, "en"));
+            boolean hebrew = "he".equals(language(prefs));
             input.hebrew = hebrew;
             input.weekly = weekly;
             input.customPeriod = customPeriod;
@@ -495,20 +495,26 @@ public class DailySummaryEmailService extends BroadcastReceiver {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
+    /** Language of the summary: the one picked for it, or else the app language. */
+    static String language(android.content.SharedPreferences prefs) {
+        return prefs.getString(KEY_LANGUAGE, AppLanguage.isHebrew() ? "he" : "en");
+    }
+
     private static void showNotification(Context context, String title, String text) {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         if (manager == null) return;
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(new NotificationChannel(
-                    CHANNEL_ID, "Daily Summary", NotificationManager.IMPORTANCE_DEFAULT));
+                    CHANNEL_ID, AppLanguage.tr("Daily Summary"),
+                    NotificationManager.IMPORTANCE_DEFAULT));
         }
 
         NotificationCompat.Builder notification = new NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.ic_dialog_email)
-                .setContentTitle(title)
-                .setContentText(text)
-                .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
+                .setContentTitle(AppLanguage.tr(title))
+                .setContentText(AppLanguage.tr(text))
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(AppLanguage.tr(text)))
                 .setAutoCancel(true);
         try {
             manager.notify(NOTIFICATION_ID, notification.build());

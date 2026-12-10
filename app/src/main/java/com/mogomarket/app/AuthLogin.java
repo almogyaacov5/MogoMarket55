@@ -66,6 +66,7 @@ public class AuthLogin extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         EdgeToEdgeHelper.enable(this);
         setContentView(R.layout.activity_auth_login);
+        AppLanguage.applyDirection(findViewById(android.R.id.content));
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());

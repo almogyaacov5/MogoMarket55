@@ -908,7 +908,7 @@ public class WatchlistAdapter extends RecyclerView.Adapter<WatchlistAdapter.View
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             android.app.NotificationChannel ch = new android.app.NotificationChannel(
                     PriceAlertReceiver.CHANNEL_ID,
-                    "Price Alerts",
+                    AppLanguage.tr("Price Alerts"),
                     android.app.NotificationManager.IMPORTANCE_HIGH
             );
             android.app.NotificationManager nm =
@@ -920,8 +920,8 @@ public class WatchlistAdapter extends RecyclerView.Adapter<WatchlistAdapter.View
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(ctx, PriceAlertReceiver.CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
-                .setContentTitle("📈 Alert: " + displaySym)
-                .setContentText(String.format(
+                .setContentTitle(AppLanguage.tr("📈 Alert: " + displaySym))
+                .setContentText(AppLanguage.tr(String.format(
                         Locale.US,
                         isForex(symbol)
                                 ? ("BELOW".equals(direction) ? "%s fell to $%.4f, current: $%.4f"
@@ -931,7 +931,7 @@ public class WatchlistAdapter extends RecyclerView.Adapter<WatchlistAdapter.View
                         displaySym,
                         target,
                         price
-                ))
+                )))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setAutoCancel(true);
 

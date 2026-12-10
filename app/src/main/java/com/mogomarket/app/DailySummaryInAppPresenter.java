@@ -88,7 +88,7 @@ final class DailySummaryInAppPresenter {
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         Button close = new Button(activity);
-        close.setText("Close / סגירה");
+        close.setText(AppLanguage.tr("Close"));
         close.setOnClickListener(v -> dialog.dismiss());
         root.addView(close, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));

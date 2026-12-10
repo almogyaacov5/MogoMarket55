@@ -76,7 +76,7 @@ public class AssetAllocationChart extends View {
             double pct = row.getValue() / total * 100.0;
 
             textPaint.setTextAlign(Paint.Align.LEFT);
-            canvas.drawText(row.getKey(), 0, baseline, textPaint);
+            canvas.drawText(AppLanguage.tr(row.getKey()), 0, baseline, textPaint);
 
             rect.set(barLeft, mid - barHeight / 2f, barRight, mid + barHeight / 2f);
             canvas.drawRoundRect(rect, barHeight / 2f, barHeight / 2f, trackPaint);

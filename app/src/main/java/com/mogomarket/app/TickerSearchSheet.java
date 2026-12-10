@@ -159,6 +159,7 @@ public class TickerSearchSheet extends BottomSheetDialogFragment {
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        AppLanguage.attach(view);
         AutoCompleteTextView searchInput = view.findViewById(R.id.searchTickerInput);
         ImageButton btnBack = view.findViewById(R.id.btnSearchBack);
         ImageButton btnClear = view.findViewById(R.id.btnClearSearch);

@@ -75,15 +75,6 @@
                     android:background="@color/colorDivider" />
 
                 <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="&#127482;&#127480;  English"
-                    android:textColor="?attr/colorPrimary"
-                    android:textSize="13sp"
-                    android:textStyle="bold"
-                    android:layout_marginBottom="6dp" />
-
-                <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="MogoMarket is a smart stock market trading app that lets you track real-time prices, manage your portfolio, simulate trades, and analyze your performance using AI. It supports a watchlist with price alerts, closed trades history, and a built-in trading simulator."
@@ -91,25 +82,6 @@
                     android:textSize="14sp"
                     android:lineSpacingExtra="4dp"
                     android:layout_marginBottom="16dp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="&#127470;&#127473;  &#1506;&#1489;&#1512;&#1497;&#1514;"
-                    android:textColor="?attr/colorPrimary"
-                    android:textSize="13sp"
-                    android:textStyle="bold"
-                    android:layout_marginBottom="6dp" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="MogoMarket &#1492;&#1497;&#1488; &#1488;&#1508;&#1500;&#1497;&#1511;&#1510;&#1497;&#1492; &#1495;&#1499;&#1502;&#1492; &#1500;&#1502;&#1505;&#1495;&#1512; &#1489;&#1513;&#1493;&#1511; &#1492;&#1492;&#1493;&#1503; &#1492;&#1502;&#1488;&#1508;&#1513;&#1512;&#1514; &#1500;&#1499;&#1501; &#1500;&#1506;&#1511;&#1493;&#1489; &#1488;&#1495;&#1512; &#1502;&#1495;&#1497;&#1512;&#1497;&#1501; &#1489;&#1494;&#1502;&#1503; &#1488;&#1502;&#1514;, &#1500;&#1504;&#1492;&#1500; &#1488;&#1514; &#1514;&#1497;&#1511; &#1492;&#1492;&#1513;&#1511;&#1506;&#1493;&#1514; &#1513;&#1500;&#1499;&#1501;, &#1500;&#1489;&#1510;&#1506; &#1505;&#1497;&#1502;&#1493;&#1500;&#1510;&#1497;&#1493;&#1514; &#1502;&#1505;&#1495;&#1512; &#1493;&#1500;&#1504;&#1514;&#1495; &#1488;&#1514; &#1492;&#1489;&#1497;&#1510;&#1493;&#1506;&#1497;&#1501; &#1513;&#1500;&#1499;&#1501; &#1489;&#1506;&#1494;&#1512;&#1514; &#1489;&#1497;&#1504;&#1492; &#1502;&#1500;&#1488;&#1499;&#1493;&#1514;&#1497;&#1514;."
-                    android:textColor="?attr/colorOnSurface"
-                    android:textSize="14sp"
-                    android:lineSpacingExtra="4dp"
-                    android:gravity="right"
-                    android:textDirection="rtl" />
 
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
