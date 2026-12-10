@@ -52,6 +52,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
     private ValueEventListener stocksListener;
     private ValueEventListener cashListener;
     private ValueEventListener closedTradesListener;
+    private static final String PREF_RETURN_AMOUNT_BIG = "hero_return_amount_big";
     /** Profit from closed trades; the all-time percent waits until it has loaded. */
     private double realizedPnl = 0;
     private boolean realizedLoaded = false;
@@ -265,14 +266,14 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                 heroDailyPnl >= 0 ? "+" : "-", Math.abs(heroDailyPnl),
                 heroDailyPct >= 0 ? "+" : "-", Math.abs(heroDailyPct));
         int dailyColor = heroDailyPnl >= 0 ? R.color.gain : R.color.loss;
-        String profitLabel = "Total Profit";
+        String profitLabel = "Total Return";
         boolean showProfit = true;
 
         if (mode == AssetsOverview.HeroMode.TOTAL) {
             double total = assets == null ? Double.NaN
                     : AssetsOverview.totalUsd(heroStocksUsd, assets.totalIls, heroUsdIls);
             // Profit and today's change cover the stocks only, and say so.
-            profitLabel = "Stocks Profit";
+            profitLabel = "Stocks Return";
             daily = "Stocks " + daily.toLowerCase(Locale.US);
             if (Double.isNaN(total)) {
                 // Never call the stocks alone "the total".
@@ -387,13 +388,18 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
             AppLanguage.toast(getContext(), "No trades yet", Toast.LENGTH_SHORT).show();
             return;
         }
+        boolean amountBig = prefs().getBoolean(PREF_RETURN_AMOUNT_BIG, true);
         String[] labels = {"Last week", "Last 2 weeks", "Last month", "Last 3 months",
-                "Last 6 months", "Last year", "Custom number of days..."};
-        int[] days = {7, 14, 30, 90, 180, 365, 0};
+                "Last 6 months", "Last year", "Custom number of days...",
+                amountBig ? "Make the percent bigger" : "Make the amount bigger"};
+        int[] days = {7, 14, 30, 90, 180, 365, 0, -1};
         new LAlertDialogBuilder(requireContext())
                 .setTitle("Return over a period")
                 .setItems(labels, (dialog, which) -> {
-                    if (days[which] > 0) {
+                    if (days[which] < 0) {
+                        prefs().edit().putBoolean(PREF_RETURN_AMOUNT_BIG, !amountBig).apply();
+                        applyReturnEmphasis();
+                    } else if (days[which] > 0) {
                         showReturnForPeriod(days[which], labels[which].toLowerCase(Locale.US));
                     } else {
                         askReturnDays();
@@ -401,6 +407,23 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
+    }
+
+    /** The figure the user picked (amount by default) is the large one, on top. */
+    private void applyReturnEmphasis() {
+        if (tvTotalPnl == null || tvTotalPct == null) return;
+        // Without a percent yet, the amount is the only figure.
+        boolean amountBig = tvTotalPct.getVisibility() != View.VISIBLE
+                || prefs().getBoolean(PREF_RETURN_AMOUNT_BIG, true);
+        TextView big = amountBig ? tvTotalPnl : tvTotalPct;
+        TextView small = amountBig ? tvTotalPct : tvTotalPnl;
+        big.setTextSize(22);
+        small.setTextSize(13);
+        ViewGroup parent = (ViewGroup) big.getParent();
+        if (parent.indexOfChild(big) > parent.indexOfChild(small)) {
+            parent.removeView(big);
+            parent.addView(big, parent.indexOfChild(small));
+        }
     }
 
     private void askReturnDays() {
@@ -547,6 +570,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
             } else {
                 tvTotalPct.setVisibility(View.GONE);
             }
+            applyReturnEmphasis();
             setSignedAmount(tvDailyPnl, dailyPnl);
             setSignedPercent(tvDailyPct, dailyPct);
             renderHero();
