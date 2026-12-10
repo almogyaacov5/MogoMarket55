@@ -834,10 +834,9 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         OnChartGestureListener gestureListener = new OnChartGestureListener() {
             @Override public void onChartGestureStart(MotionEvent me, ChartTouchListener.ChartGesture lastPerformedGesture) {}
             @Override public void onChartGestureEnd(MotionEvent me, ChartTouchListener.ChartGesture lastPerformedGesture) {}
-            @Override public void onChartLongPressed(MotionEvent me) {
-                com.github.mikephil.charting.charts.BarLineChartBase<?> chart = visiblePriceChart();
-                if (chart != null) startCrosshair(chart, me);
-            }
+            // Not used: the library stops watching the finger once a drag starts, so its long
+            // press fires in the middle of a swipe. See trackLongPress.
+            @Override public void onChartLongPressed(MotionEvent me) {}
             @Override public void onChartDoubleTapped(MotionEvent me) {
                 if (isFullscreen) exitFullscreen(); else enterFullscreen();
             }
@@ -869,25 +868,64 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         }
     }
 
+    /** Starts the long-press timer on touch, and stops it as soon as the finger moves. */
+    private void trackLongPress(com.github.mikephil.charting.charts.BarLineChartBase<?> chart,
+                                MotionEvent event) {
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN: {
+                cancelLongPress(chart);
+                float x = event.getX(), y = event.getY();
+                // The price scale on the left has its own drag.
+                if (isCrosshairActive
+                        || x <= chart.getViewPortHandler().contentLeft() + dpToPx(24)) return;
+                longPressDownX = x;
+                longPressDownY = y;
+                pendingLongPress = () -> {
+                    pendingLongPress = null;
+                    if (isAdded()) startCrosshair(chart, x, y);
+                };
+                chart.postDelayed(pendingLongPress,
+                        android.view.ViewConfiguration.getLongPressTimeout());
+                break;
+            }
+            case MotionEvent.ACTION_MOVE:
+                if (Math.hypot(event.getX() - longPressDownX,
+                        event.getY() - longPressDownY) > dpToPx(6)) {
+                    cancelLongPress(chart);
+                }
+                break;
+            default:
+                // A second finger, or the finger lifted.
+                cancelLongPress(chart);
+                break;
+        }
+    }
+
+    private void cancelLongPress(View chart) {
+        if (pendingLongPress == null) return;
+        chart.removeCallbacks(pendingLongPress);
+        pendingLongPress = null;
+    }
+
     /** Long press: the + appears under the finger and follows it without lifting. */
     private void startCrosshair(com.github.mikephil.charting.charts.BarLineChartBase<?> chart,
-                                MotionEvent press) {
+                                float x, float y) {
         // End the chart's own gesture first, so the chart does not move under the +.
-        MotionEvent cancel = MotionEvent.obtain(press);
-        cancel.setAction(MotionEvent.ACTION_CANCEL);
+        long now = android.os.SystemClock.uptimeMillis();
+        MotionEvent cancel = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, x, y, 0);
         chart.onTouchEvent(cancel);
         cancel.recycle();
         panTracking = false;
         activeCrosshairChart = chart;
-        crosshairDragStartTouchX = press.getX();
-        crosshairDragStartTouchY = press.getY();
-        crosshairDragStartX = press.getX();
-        crosshairDragStartY = press.getY();
+        crosshairDragStartTouchX = x;
+        crosshairDragStartTouchY = y;
+        crosshairDragStartX = x;
+        crosshairDragStartY = y;
         crosshairGestureMoved = false;
         crosshairDismissGesture = false;
         chart.setDragEnabled(false);
         chart.setHighlightPerDragEnabled(false);
-        updateFreeCrosshair(chart, press.getX(), press.getY());
+        updateFreeCrosshair(chart, x, y);
         chart.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
     }
 
@@ -1009,6 +1047,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
             com.github.mikephil.charting.charts.BarLineChartBase<?> chart) {
         chart.setOnTouchListener((view, event) -> {
             int action = event.getActionMasked();
+            trackLongPress(chart, event);
             if (handlePinchStretch(chart, event)) return true;
             if (handlePriceAxisDrag(chart, event)) return true;
             if (action == MotionEvent.ACTION_DOWN) {
@@ -1073,6 +1112,8 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
     private float axisDragStartY, axisDragStartMin, axisDragStartMax;
     private boolean pinchStretching = false;
     private float pinchStartSpan;
+    private Runnable pendingLongPress;
+    private float longPressDownX, longPressDownY;
     /** First candle of the chosen range; older loaded candles are reached by swiping. */
     private int rangeStartIndex = 0;
     /** Empty candle slots kept after the latest one, so it can be pulled away from the edge. */
