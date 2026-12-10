@@ -2330,8 +2330,35 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         indicatorChart.invalidate();
     }
 
+    /**
+     * Scales the volume bars to the candles on screen. With decades loaded, one old spike would
+     * otherwise flatten every recent bar.
+     */
+    private void fitVolumeToVisible() {
+        com.github.mikephil.charting.charts.BarLineChartBase<?> chart = visiblePriceChart();
+        if (chart == null || currentVolumes.isEmpty()) return;
+        int from = Math.max(0, (int) Math.floor(chart.getLowestVisibleX()));
+        int to = Math.min(currentVolumes.size() - 1, (int) Math.ceil(chart.getHighestVisibleX()));
+        float max = 0f;
+        for (int i = from; i <= to; i++) max = Math.max(max, currentVolumes.get(i));
+        if (max <= 0f) return;
+        if (chart == candleStickChart && volumeAxisTop > 0f && volumeAxisTop != max) {
+            volumeAxisTop = max;
+            candleStickChart.getAxisRight().setAxisMaximum(max * 4.5f);
+            if (manualPriceScale) candleStickChart.notifyDataSetChanged();
+            candleStickChart.invalidate();
+        }
+        if (volumeChart != null && volumePaneShown && volumeChart.getData() != null
+                && volumeChart.getAxisLeft().getAxisMaximum() != max * 1.05f) {
+            volumeChart.getAxisLeft().setAxisMaximum(max * 1.05f);
+            volumeChart.notifyDataSetChanged();
+            volumeChart.invalidate();
+        }
+    }
+
     /** Keeps the lower pane zoomed/scrolled exactly like the price chart above it. */
     private void syncIndicatorViewport() {
+        fitVolumeToVisible();
         boolean ind = indicatorChart != null && paneShown && indicatorChart.getData() != null;
         boolean vol = volumeChart != null && volumePaneShown && volumeChart.getData() != null;
         if (!ind && !vol) return;
@@ -3140,9 +3167,9 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
             chart.zoom(Math.max(1f, total / window), 1f, 0f, 0f);
             chart.moveViewToX(count - shown - 0.5f);
             lastSyncScale = Float.NaN;
-            chart.post(this::syncIndicatorViewport);
         }
         chart.invalidate();
+        chart.post(this::syncIndicatorViewport);
     }
 
     private LineDataSet createMovingAverageDataSet() {
@@ -3165,13 +3192,12 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
     }
 
     private String[] getYahooParams() {
-        String history = ChartWindow.historyRange(visibleChartRange, candleMinutes > 0);
-        if (candleMinutes == -1) return new String[]{"1wk", history};
+        if (candleMinutes == -1) return new String[]{"1wk", ChartWindow.historyRange(0)};
         if (candleMinutes > 0) {
             int base = baseMinutes();
-            return new String[]{base == 60 ? "60m" : base + "m", effectiveRange(history)};
+            return new String[]{base == 60 ? "60m" : base + "m", ChartWindow.historyRange(base)};
         }
-        return new String[]{"1d", history};
+        return new String[]{"1d", ChartWindow.historyRange(0)};
     }
 
     private SimpleDateFormat dateFormatFor(String yahooInterval) {
@@ -3189,8 +3215,12 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         String[] p = getYahooParams();
         String encodedSymbol = URLEncoder.encode(sym, StandardCharsets.UTF_8)
                 .replace("+", "%20");
+        // With range=max Yahoo may thin daily bars out to months; explicit dates keep every bar.
+        String span = "max".equals(p[1])
+                ? "&period1=0&period2=" + (System.currentTimeMillis() / 1000L)
+                : "&range=" + p[1];
         String url = ApiConfig.YAHOO_CHART + encodedSymbol
-                + "?interval=" + p[0] + "&range=" + p[1] + "&includePrePost=false";
+                + "?interval=" + p[0] + span + "&includePrePost=false";
 
         Request req = new Request.Builder().url(url).header("User-Agent", "Mozilla/5.0").build();
         client.newCall(req).enqueue(new Callback() {
@@ -3241,6 +3271,9 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                                 ? item.getJSONObject("meta").optLong("gmtoffset", 0) : 0;
                         raw = aggregateBars(raw, candleMinutes, off);
                     }
+                    if (!"max".equals(visibleChartRange) && raw.size() > ChartWindow.MAX_CANDLES) {
+                        raw = raw.subList(raw.size() - ChartWindow.MAX_CANDLES, raw.size());
+                    }
                     for (Bar b : raw) {
                         labels.add(sdf.format(new Date(b.t)));
                         timestamps.add(b.t);
@@ -3288,11 +3321,8 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
     private void fetchCryptoData(String sym, String ignoredInterval, int requestGeneration) {
         String pair = sym.contains(":") ? sym.substring(sym.indexOf(':') + 1) : sym;
         String binanceInterval = getBinanceInterval();
-        int limit = getCryptoCandleLimit(binanceInterval,
-                ChartWindow.historyRange(visibleChartRange, candleMinutes > 0));
-        if ("1m".equals(binanceInterval) && limit > 1000) limit = 1000;
         String url = ApiConfig.BINANCE_KLINES + pair
-                + "&interval=" + binanceInterval + "&limit=" + limit;
+                + "&interval=" + binanceInterval + "&limit=1000";
 
         Request req = new Request.Builder().url(url)
                 .header("User-Agent", "Mozilla/5.0").build();
@@ -3308,6 +3338,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                 try {
                     JSONArray arr = new JSONArray(response.body().string());
                     if (arr.length() == 0) return;
+                    arr = withOlderCandles(url, arr, requestGeneration);
                     List<Float> closes = new ArrayList<>();
                     List<String> labels = new ArrayList<>();
                     List<Long> timestamps = new ArrayList<>();
@@ -3352,36 +3383,29 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         });
     }
 
-    private int getCryptoCandleLimit(String binanceInterval, String range) {
-        long rangeSeconds;
-        switch (range) {
-            case "1d": rangeSeconds = 24L * 60 * 60; break;
-            case "5d": rangeSeconds = 7L * 24 * 60 * 60; break;
-            case "1mo": rangeSeconds = 30L * 24 * 60 * 60; break;
-            case "3mo": rangeSeconds = 90L * 24 * 60 * 60; break;
-            case "6mo": rangeSeconds = 180L * 24 * 60 * 60; break;
-            case "2y": rangeSeconds = 730L * 24 * 60 * 60; break;
-            case "5y": rangeSeconds = 1825L * 24 * 60 * 60; break;
-            case "10y": rangeSeconds = 3650L * 24 * 60 * 60; break;
-            case "max": return 1000;
-            case "1y":
-            default: rangeSeconds = 365L * 24 * 60 * 60; break;
+    /** Binance sends 1000 candles at a time: asks for older pages until there are 5000. */
+    private JSONArray withOlderCandles(String url, JSONArray newest, int requestGeneration) {
+        JSONArray all = newest;
+        try {
+            JSONArray page = newest;
+            while (page.length() == 1000 && all.length() < 5000
+                    && requestGeneration == chartRequestGeneration) {
+                long before = page.getJSONArray(0).getLong(0) - 1;
+                Request req = new Request.Builder().url(url + "&endTime=" + before)
+                        .header("User-Agent", "Mozilla/5.0").build();
+                try (Response response = client.newCall(req).execute()) {
+                    if (!response.isSuccessful() || response.body() == null) break;
+                    page = new JSONArray(response.body().string());
+                }
+                JSONArray joined = new JSONArray();
+                for (int i = 0; i < page.length(); i++) joined.put(page.get(i));
+                for (int i = 0; i < all.length(); i++) joined.put(all.get(i));
+                all = joined;
+            }
+        } catch (Exception e) {
+            Log.w("ChartFragment", "Could not load older crypto candles", e);
         }
-
-        long candleSeconds;
-        switch (binanceInterval) {
-            case "1m": candleSeconds = 60; break;
-            case "5m": candleSeconds = 5L * 60; break;
-            case "15m": candleSeconds = 15L * 60; break;
-            case "30m": candleSeconds = 30L * 60; break;
-            case "1h": candleSeconds = 60L * 60; break;
-            case "4h": candleSeconds = 4L * 60 * 60; break;
-            case "1w": candleSeconds = 7L * 24 * 60 * 60; break;
-            case "1M": candleSeconds = 30L * 24 * 60 * 60; break;
-            case "1d":
-            default: candleSeconds = 24L * 60 * 60; break;
-        }
-        return (int) Math.max(1, Math.min(1000, (rangeSeconds + candleSeconds - 1) / candleSeconds));
+        return all;
     }
 
     private void postChartUpdate(String sym, List<CandleEntry> entries, List<String> labels,
@@ -3488,7 +3512,8 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         String encoded = URLEncoder.encode(sym, StandardCharsets.UTF_8)
                 .replace("+", "%20");
         String url = ApiConfig.YAHOO_CHART + encoded
-                + "?interval=1d&range=5y&includePrePost=false";
+                + "?interval=1d&period1=0&period2=" + (System.currentTimeMillis() / 1000L)
+                + "&includePrePost=false";
         Request request = new Request.Builder().url(url)
                 .header("User-Agent", "Mozilla/5.0").build();
         client.newCall(request).enqueue(new Callback() {

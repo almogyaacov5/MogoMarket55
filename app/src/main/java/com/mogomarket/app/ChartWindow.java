@@ -13,19 +13,19 @@ final class ChartWindow {
 
     private ChartWindow() {}
 
-    /** The range to download for a chosen visible range. */
-    static String historyRange(String range, boolean intraday) {
-        switch (range) {
-            case "1d": return intraday ? "5d" : "1mo";
-            case "5d": return intraday ? "1mo" : "3mo";
-            case "1mo": return intraday ? "3mo" : "1y";
-            case "3mo": return intraday ? "max" : "1y";
-            case "6mo": return intraday ? "max" : "2y";
-            case "1y":
-            case "2y": return intraday ? "max" : "5y";
-            case "5y": return intraday ? "max" : "10y";
-            default: return range;
-        }
+    /** Most candles kept on screen data for any range other than MAX. */
+    static final int MAX_CANDLES = 6000;
+
+    /**
+     * The Yahoo range to download, whatever range is shown: all of daily and weekly history, and
+     * for intraday candles the longest history Yahoo keeps.
+     *
+     * @param baseMinutes size of the downloaded intraday bar, or 0 for daily and weekly bars
+     */
+    static String historyRange(int baseMinutes) {
+        if (baseMinutes <= 0) return "max";
+        if (baseMinutes == 1) return "7d";
+        return baseMinutes >= 60 ? "730d" : "60d";
     }
 
     /**

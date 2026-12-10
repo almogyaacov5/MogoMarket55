@@ -27,8 +27,9 @@ public class ChartWindowTest {
 
     @Test
     public void downloadsMoreThanIsShown() {
-        assertEquals("5y", ChartWindow.historyRange("1y", false));
-        assertEquals("5d", ChartWindow.historyRange("1d", true));
-        assertEquals("max", ChartWindow.historyRange("max", false));
+        assertEquals("max", ChartWindow.historyRange(0));
+        assertEquals("7d", ChartWindow.historyRange(1));
+        assertEquals("60d", ChartWindow.historyRange(15));
+        assertEquals("730d", ChartWindow.historyRange(60));
     }
 }
