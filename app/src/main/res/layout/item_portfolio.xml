@@ -32,8 +32,8 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:paddingHorizontal="12dp"
-            android:paddingTop="13dp"
-            android:paddingBottom="12dp">
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -67,7 +67,7 @@
             <com.mogomarket.app.PortfolioTrendView
                 android:id="@+id/stockTrend"
                 android:layout_width="match_parent"
-                android:layout_height="78dp"
+                android:layout_height="62dp"
                 android:layout_marginTop="2dp" />
 
             <LinearLayout
@@ -141,13 +141,6 @@
                     android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginTop="10dp"
-                android:layout_marginBottom="9dp"
-                android:background="@color/pf_1fffffff" />
 
             <LinearLayout
                 android:id="@+id/layoutInvested"
