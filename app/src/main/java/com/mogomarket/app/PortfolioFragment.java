@@ -130,7 +130,6 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         heroUsdIls = prefs().getFloat(FundsFragment.PREF_USD_ILS, 0f);
         loadUsdIls();
 
-        view.findViewById(R.id.btnReturnPeriod).setOnClickListener(v -> chooseReturnPeriod());
         view.findViewById(R.id.btnAddStockToPortfolio).setOnClickListener(
                 v -> Navigation.findNavController(v).navigate(R.id.portfolioAddStockFragment));
         PullRefreshLayout pullRefresh = view.findViewById(R.id.pullRefresh);

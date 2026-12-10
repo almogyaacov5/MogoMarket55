@@ -3,10 +3,10 @@
     android:color="#33FFB84D">
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="@color/hero_return_bg" />
+            <solid android:color="#22FFD64A" />
             <stroke
                 android:width="1dp"
-                android:color="#55FFB84D" />
+                android:color="#FFD64A" />
             <corners android:radius="16dp" />
         </shape>
     </item>
