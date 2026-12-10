@@ -124,6 +124,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         tvHeroTitle = view.findViewById(R.id.tvHeroTitle);
         tvHeroProfitLabel = view.findViewById(R.id.tvHeroProfitLabel);
         heroProfitPill = view.findViewById(R.id.heroProfitPill);
+        heroProfitPill.setOnClickListener(v -> chooseReturnPeriod());
         tvHeroTitle.setOnClickListener(v -> showHeroChooser());
         heroUsdIls = prefs().getFloat(FundsFragment.PREF_USD_ILS, 0f);
         loadUsdIls();
@@ -540,7 +541,6 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                 concentrationRiskCard.setVisibility(View.GONE);
             }
             setSignedAmount(tvTotalPnl, realizedLoaded ? allTimePnl : totalPnl);
-            tvTotalPnl.setTextColor(0xFFFFB84D);
             if (showAllTimePct) {
                 setSignedPercent(tvTotalPct, totalPct);
                 tvTotalPct.setVisibility(View.VISIBLE);

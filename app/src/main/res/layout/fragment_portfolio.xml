@@ -95,38 +95,64 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="bottom|end"
-                    android:layout_margin="18dp"
-                    android:background="@drawable/bg_pill_glow_gold"
-                    android:gravity="center"
+                    android:layout_margin="14dp"
+                    android:background="@drawable/bg_hero_return"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="end"
+                    android:minWidth="108dp"
                     android:orientation="vertical"
                     android:paddingHorizontal="14dp"
-                    android:paddingVertical="5dp">
+                    android:paddingVertical="8dp">
 
-                    <TextView
-                        android:id="@+id/tvTotalPnl"
+                    <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="$0.00"
-                        android:textColor="@color/pf_ffb84d"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/tvHeroProfitLabel"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:includeFontPadding="false"
+                            android:text="Total Profit"
+                            android:textColor="@color/pf_8d9aae"
+                            android:textSize="11sp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:includeFontPadding="false"
+                            android:layout_marginStart="5dp"
+                            android:importantForAccessibility="no"
+                            android:text="›"
+                            android:textColor="@color/pf_ffb84d"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
 
                     <TextView
                         android:id="@+id/tvTotalPct"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:includeFontPadding="false"
+                        android:layout_marginTop="3dp"
                         android:text="+0.00%"
-                        android:textColor="@color/pf_ffd996"
-                        android:textSize="10sp"
+                        android:textColor="@color/gain"
+                        android:textSize="22sp"
+                        android:textStyle="bold"
                         android:visibility="gone" />
 
                     <TextView
-                        android:id="@+id/tvHeroProfitLabel"
+                        android:id="@+id/tvTotalPnl"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Total Profit"
-                        android:textColor="@color/pf_ffd996"
-                        android:textSize="10sp" />
+                        android:includeFontPadding="false"
+                        android:layout_marginTop="2dp"
+                        android:text="$0.00"
+                        android:textColor="@color/gain"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
                 </LinearLayout>
             </FrameLayout>
         </com.google.android.material.card.MaterialCardView>
