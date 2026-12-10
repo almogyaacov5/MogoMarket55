@@ -1444,7 +1444,8 @@ public class SimulatorFragment extends Fragment {
             equityChart.invalidate();
         } else {
             equityChart.clear();
-            equityChart.setNoDataText("The curve builds up as you trade and keep the screen open");
+            equityChart.setNoDataText(AppLanguage.tr(
+                    "The curve builds up as you trade and keep the screen open"));
             equityChart.setNoDataTextColor(cSub);
             equityChart.invalidate();
         }

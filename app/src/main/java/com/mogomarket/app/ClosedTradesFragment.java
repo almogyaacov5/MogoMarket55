@@ -561,7 +561,7 @@ public class ClosedTradesFragment extends Fragment {
 
         final Spinner exitReason = new Spinner(getContext());
         String[] exitReasons = {"Manual Exit", "Hit TP", "Hit SL", "Trailing Stop"};
-        ArrayAdapter<String> reasonAdapter = new ArrayAdapter<>(
+        ArrayAdapter<String> reasonAdapter = new LArrayAdapter<>(
                 requireContext(), android.R.layout.simple_spinner_item, exitReasons);
         reasonAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         exitReason.setAdapter(reasonAdapter);
@@ -573,7 +573,7 @@ public class ClosedTradesFragment extends Fragment {
         final Spinner strategy = new Spinner(getContext());
         String[] strategies = {"None", "Breakout", "Pullback", "EMA Bounce",
                 "Earnings Play", "Other"};
-        ArrayAdapter<String> strategyAdapter = new ArrayAdapter<>(
+        ArrayAdapter<String> strategyAdapter = new LArrayAdapter<>(
                 requireContext(), android.R.layout.simple_spinner_item, strategies);
         strategyAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         strategy.setAdapter(strategyAdapter);
@@ -583,7 +583,7 @@ public class ClosedTradesFragment extends Fragment {
         layout.addView(strategy);
 
         final Spinner mood = new Spinner(getContext());
-        ArrayAdapter<String> moodAdapter = new ArrayAdapter<>(requireContext(),
+        ArrayAdapter<String> moodAdapter = new LArrayAdapter<>(requireContext(),
                 android.R.layout.simple_spinner_item, JournalInsightsDialog.MOODS);
         moodAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         mood.setAdapter(moodAdapter);
@@ -600,7 +600,7 @@ public class ClosedTradesFragment extends Fragment {
                 "Consumer Discretionary", "Consumer Staples", "Industrials", "Energy",
                 "Materials", "Utilities", "Real Estate", "Communication Services",
                 "Cryptocurrency"};
-        ArrayAdapter<String> sectorAdapter = new ArrayAdapter<>(requireContext(),
+        ArrayAdapter<String> sectorAdapter = new LArrayAdapter<>(requireContext(),
                 android.R.layout.simple_spinner_item, sectors);
         sectorAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         sector.setAdapter(sectorAdapter);

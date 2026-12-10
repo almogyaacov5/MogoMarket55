@@ -190,9 +190,9 @@ public class PaperBackgroundWorker extends Worker {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         NotificationCompat.Builder b = new NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
-                .setContentTitle("Simulator: " + title)
-                .setContentText(text)
-                .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
+                .setContentTitle(AppLanguage.tr("Simulator: " + title))
+                .setContentText(AppLanguage.tr(text))
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(AppLanguage.tr(text)))
                 .setContentIntent(pi)
                 .setAutoCancel(true);
         try {

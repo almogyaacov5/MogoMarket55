@@ -400,16 +400,16 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
         }
         holder.itemView.setOnLongClickListener(view -> {
             PopupMenu popupMenu = new PopupMenu(ctx, view);
-            whiteIcon(ctx, popupMenu.getMenu().add("Edit position"), R.drawable.baseline_edit_24).setOnMenuItemClickListener(item -> {
+            whiteIcon(ctx, popupMenu.getMenu().add(AppLanguage.tr("Edit position")), R.drawable.baseline_edit_24).setOnMenuItemClickListener(item -> {
                 showEditDialog(ctx, stock);
                 return true;
             });
-            whiteIcon(ctx, popupMenu.getMenu().add("Close position"), R.drawable.baseline_close_24).setOnMenuItemClickListener(item -> {
+            whiteIcon(ctx, popupMenu.getMenu().add(AppLanguage.tr("Close position")), R.drawable.baseline_close_24).setOnMenuItemClickListener(item -> {
                 showSellPriceDialog(ctx, stock);
                 return true;
             });
             if (listener.supportsTradeDetails()) {
-                whiteIcon(ctx, popupMenu.getMenu().add("Manage screenshots"), R.drawable.ic_image_24).setOnMenuItemClickListener(item -> {
+                whiteIcon(ctx, popupMenu.getMenu().add(AppLanguage.tr("Manage screenshots")), R.drawable.ic_image_24).setOnMenuItemClickListener(item -> {
                     listener.onManageScreenshots(stock);
                     return true;
                 });
@@ -1011,7 +1011,7 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
         Spinner strategySpinner = new Spinner(context);
         String[] strategies = {"None", "Breakout", "Pullback", "EMA Bounce",
                 "Earnings Play", "Other"};
-        ArrayAdapter<String> strategyAdapter = new ArrayAdapter<>(
+        ArrayAdapter<String> strategyAdapter = new LArrayAdapter<>(
                 context, android.R.layout.simple_spinner_item, strategies);
         strategyAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         strategySpinner.setAdapter(strategyAdapter);
@@ -1032,7 +1032,7 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
         String[] sectors = {"Other", "Technology", "Healthcare", "Financials",
                 "Consumer Discretionary", "Consumer Staples", "Industrials", "Energy",
                 "Materials", "Utilities", "Real Estate", "Communication Services"};
-        ArrayAdapter<String> sectorAdapter = new ArrayAdapter<>(context,
+        ArrayAdapter<String> sectorAdapter = new LArrayAdapter<>(context,
                 android.R.layout.simple_spinner_item, sectors);
         sectorAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         sectorSpinner.setAdapter(sectorAdapter);
@@ -1243,7 +1243,7 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
         content.addView(taxesInput);
         Spinner exitReasonSpinner = new Spinner(context);
         String[] exitReasons = {"Manual Exit", "Hit TP", "Hit SL", "Trailing Stop"};
-        ArrayAdapter<String> reasonAdapter = new ArrayAdapter<>(
+        ArrayAdapter<String> reasonAdapter = new LArrayAdapter<>(
                 context, android.R.layout.simple_spinner_item, exitReasons);
         reasonAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         exitReasonSpinner.setAdapter(reasonAdapter);

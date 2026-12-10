@@ -81,8 +81,8 @@ public class PortfolioWidgetProvider extends AppWidgetProvider {
 
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         if (user == null) {
-            v.setTextViewText(R.id.widgetValue, "Log in");
-            v.setTextViewText(R.id.widgetDay, "Open MogoMarket to sign in");
+            setText(v, R.id.widgetValue, "Log in");
+            setText(v, R.id.widgetDay, "Open MogoMarket to sign in");
             v.setTextColor(R.id.widgetDay, GREY);
             return v;
         }
@@ -99,13 +99,13 @@ public class PortfolioWidgetProvider extends AppWidgetProvider {
             }
             PortfolioDailyPerformance.Result r = PortfolioDailyPerformance.calculate(
                     open2, new ArrayList<>(), 0L, 0L);
-            v.setTextViewText(R.id.widgetValue, String.format(Locale.US, "$%,.2f",
+            setText(v, R.id.widgetValue, String.format(Locale.US, "$%,.2f",
                     r.marketValue));
-            v.setTextViewText(R.id.widgetDay, String.format(Locale.US, "Today %s%.2f%% (%s$%,.2f)",
+            setText(v, R.id.widgetDay, String.format(Locale.US, "Today %s%.2f%% (%s$%,.2f)",
                     r.dailyPnl >= 0 ? "+" : "-", Math.abs(r.dailyReturnPercent),
                     r.dailyPnl >= 0 ? "+" : "-", Math.abs(r.dailyPnl)));
             v.setTextColor(R.id.widgetDay, r.dailyPnl >= 0 ? GREEN : RED);
-            v.setTextViewText(R.id.widgetTotal, String.format(Locale.US,
+            setText(v, R.id.widgetTotal, String.format(Locale.US,
                     "Total %s$%,.2f", r.totalPnl >= 0 ? "+" : "-", Math.abs(r.totalPnl)));
             v.setTextColor(R.id.widgetTotal, r.totalPnl >= 0 ? GREEN : RED);
 
@@ -125,22 +125,26 @@ public class PortfolioWidgetProvider extends AppWidgetProvider {
                 }
                 try {
                     PaperEngine.Quote q = PaperEngine.fetchBlocking(quoteSymbol);
-                    v.setTextViewText(rows[n], String.format(Locale.US, "%s  $%,.2f  %+.2f%%",
+                    setText(v, rows[n], String.format(Locale.US, "%s  $%,.2f  %+.2f%%",
                             shown, q.price, q.changePct()));
                     v.setTextColor(rows[n], q.changePct() >= 0 ? GREEN : RED);
                 } catch (Exception e) {
-                    v.setTextViewText(rows[n], shown + "  --");
+                    setText(v, rows[n], shown + "  --");
                     v.setTextColor(rows[n], GREY);
                 }
                 n++;
             }
-            v.setTextViewText(R.id.widgetUpdated, "Updated "
+            setText(v, R.id.widgetUpdated, "Updated "
                     + new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date()));
         } catch (Exception e) {
             Log.e(TAG, "Widget data failed", e);
-            v.setTextViewText(R.id.widgetDay, "Could not load data - tap ⟳");
+            setText(v, R.id.widgetDay, "Could not load data - tap ⟳");
             v.setTextColor(R.id.widgetDay, GREY);
         }
         return v;
+    }
+
+    private static void setText(RemoteViews views, int id, String text) {
+        views.setTextViewText(id, AppLanguage.tr(text));
     }
 }

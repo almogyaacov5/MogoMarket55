@@ -156,7 +156,7 @@ public class PortfolioAddStockFragment extends Fragment {
         stocksRef = userRef.child("portfolio-stocks");
 
         setupAutoComplete();
-        ArrayAdapter<String> strategyAdapter = new ArrayAdapter<>(requireContext(),
+        ArrayAdapter<String> strategyAdapter = new LArrayAdapter<>(requireContext(),
                 android.R.layout.simple_spinner_item,
                 new String[]{"Strategy (optional)", "Breakout", "Pullback", "EMA Bounce",
                         "Earnings Play", "Other"});
@@ -165,7 +165,7 @@ public class PortfolioAddStockFragment extends Fragment {
         String[] sectors = {"Sector (optional)", "Technology", "Healthcare", "Financials",
                 "Consumer Discretionary", "Consumer Staples", "Industrials", "Energy",
                 "Materials", "Utilities", "Real Estate", "Communication Services", "Other"};
-        ArrayAdapter<String> sectorAdapter = new ArrayAdapter<>(requireContext(),
+        ArrayAdapter<String> sectorAdapter = new LArrayAdapter<>(requireContext(),
                 android.R.layout.simple_spinner_item, sectors);
         sectorAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spinnerSector.setAdapter(sectorAdapter);

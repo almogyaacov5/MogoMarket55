@@ -95,7 +95,9 @@ public class FundsFragment extends Fragment {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
-        return inflater.inflate(R.layout.fragment_funds, container, false);
+        View view = inflater.inflate(R.layout.fragment_funds, container, false);
+        AppLanguage.applyDirection(view);
+        return view;
     }
 
     @Override
@@ -447,6 +449,7 @@ public class FundsFragment extends Fragment {
         scroll.addView(page);
         dialog.setContentView(scroll);
         dialog.show();
+        if (dialog.getWindow() != null) AppLanguage.attach(dialog.getWindow().getDecorView());
     }
 
     private MaterialCardView card(int strokeColor) {
@@ -660,7 +663,7 @@ public class FundsFragment extends Fragment {
             kindLabels[i] = SavingsFund.kindLabel(SavingsFund.KINDS[i]);
             if (SavingsFund.KINDS[i].equals(f.kind)) kindIndex = i;
         }
-        kind.setAdapter(new ArrayAdapter<>(ctx, android.R.layout.simple_spinner_dropdown_item, kindLabels));
+        kind.setAdapter(new LArrayAdapter<>(ctx, android.R.layout.simple_spinner_dropdown_item, kindLabels));
         kind.setSelection(kindIndex);
         details.addView(kind);
 
@@ -1026,10 +1029,16 @@ public class FundsFragment extends Fragment {
         e.setInputType(inputType);
         e.setText(value);
         e.setSingleLine(true);
-        e.setTextDirection(View.TEXT_DIRECTION_RTL);
-        e.setGravity(Gravity.RIGHT);
+        applyTextSide(e);
         parent.addView(e);
         return e;
+    }
+
+    /** Right to left in Hebrew, left to right in English. */
+    private static void applyTextSide(TextView view) {
+        boolean hebrew = AppLanguage.isHebrew();
+        view.setTextDirection(hebrew ? View.TEXT_DIRECTION_RTL : View.TEXT_DIRECTION_LTR);
+        view.setGravity(hebrew ? Gravity.RIGHT : Gravity.LEFT);
     }
 
     private TextView text(String s, float sp, int colorRes, boolean bold) {
@@ -1037,8 +1046,7 @@ public class FundsFragment extends Fragment {
         t.setText(s);
         t.setTextSize(sp);
         t.setTextColor(color(colorRes));
-        t.setGravity(Gravity.RIGHT);
-        t.setTextDirection(View.TEXT_DIRECTION_RTL);
+        applyTextSide(t);
         t.setPadding(0, dp(2), 0, 0);
         if (bold) t.setTypeface(null, Typeface.BOLD);
         return t;

@@ -36,6 +36,7 @@ public class MainActivity extends AppCompatActivity {
     public static final String KEY_DEFAULT_SYMBOL = "default_chart_symbol";
     public static final String KEY_START_PAGE     = "start_page_nav_id";
     private static final String KEY_FIRST_RUN_GUIDE_SHOWN = "first_run_guide_shown";
+    private static final String KEY_GUIDE_PENDING = "first_run_guide_pending";
 
     private static final int RC_NOTIF = 1002;
 
@@ -96,7 +97,10 @@ public class MainActivity extends AppCompatActivity {
         graph.setStartDestination(startPageId);
         navController.setGraph(graph, null);
 
-        if (savedInstanceState == null) {
+        if (prefs.getBoolean(KEY_GUIDE_PENDING, false)) {
+            prefs.edit().remove(KEY_GUIDE_PENDING).apply();
+            getWindow().getDecorView().post(() -> startGuide(prefs, AppLanguage.isHebrew()));
+        } else if (savedInstanceState == null) {
             if (!prefs.getBoolean(KEY_FIRST_RUN_GUIDE_SHOWN, false)) {
                 showFirstRunGuide(prefs);
             }
@@ -298,12 +302,23 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    /** Switches the app to the chosen language, then starts the tour in it. */
+    private void chooseFirstLanguage(SharedPreferences preferences, boolean hebrew) {
+        if (hebrew == AppLanguage.isHebrew()) {
+            startGuide(preferences, hebrew);
+            return;
+        }
+        AppLanguage.set(getApplicationContext(), hebrew);
+        preferences.edit().putBoolean(KEY_GUIDE_PENDING, true).apply();
+        recreate();
+    }
+
     private void showFirstRunGuide(SharedPreferences preferences) {
         new LCompatDialogBuilder(this)
                 .setTitle("Language / שפה")
-                .setMessage("In which language should the tour be? / באיזו שפה להציג את ההסבר?")
-                .setPositiveButton("English", (d, w) -> startGuide(preferences, false))
-                .setNegativeButton("עברית", (d, w) -> startGuide(preferences, true))
+                .setMessage("Choose the app language / בחרו את שפת האפליקציה")
+                .setPositiveButton("English", (d, w) -> chooseFirstLanguage(preferences, false))
+                .setNegativeButton("עברית", (d, w) -> chooseFirstLanguage(preferences, true))
                 .setCancelable(false)
                 .show();
     }

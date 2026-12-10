@@ -320,11 +320,11 @@ public class PriceAlertReceiver extends BroadcastReceiver {
                 : symbol;
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
-                .setContentTitle("Price alert: " + displaySymbol)
-                .setContentText(String.format(Locale.US,
+                .setContentTitle(AppLanguage.tr("Price alert: " + displaySymbol))
+                .setContentText(AppLanguage.tr(String.format(Locale.US,
                         "BELOW".equals(direction) ? "%s fell to $%.2f (alert level $%.2f)"
                                 : "%s reached $%.2f (target $%.2f)",
-                        displaySymbol, current, target))
+                        displaySymbol, current, target)))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setContentIntent(pendingIntent)
                 .setAutoCancel(true);
@@ -339,8 +339,9 @@ public class PriceAlertReceiver extends BroadcastReceiver {
     private void createNotificationChannel(Context context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel channel = new NotificationChannel(
-                    CHANNEL_ID, "Stock Price Alerts", NotificationManager.IMPORTANCE_HIGH);
-            channel.setDescription("Price target notifications for watchlist items");
+                    CHANNEL_ID, AppLanguage.tr("Stock Price Alerts"),
+                    NotificationManager.IMPORTANCE_HIGH);
+            channel.setDescription(AppLanguage.tr("Price target notifications for watchlist items"));
             NotificationManager manager = context.getSystemService(NotificationManager.class);
             if (manager != null) manager.createNotificationChannel(channel);
         }
