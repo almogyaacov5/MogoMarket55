@@ -44,7 +44,10 @@
                 <TextView
                     android:id="@+id/stockSymbol"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="52dp"
+                    android:autoSizeTextType="uniform"
+                    android:autoSizeMinTextSize="18sp"
+                    android:autoSizeMaxTextSize="36sp"
                     android:layout_weight="1"
                     android:ellipsize="end"
                     android:gravity="center_vertical"

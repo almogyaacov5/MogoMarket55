@@ -115,7 +115,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:includeFontPadding="false"
-                            android:text="Total Profit"
+                            android:text="Total Return"
                             android:textColor="@color/pf_8d9aae"
                             android:textSize="11sp" />
 
@@ -132,27 +132,27 @@
                     </LinearLayout>
 
                     <TextView
-                        android:id="@+id/tvTotalPct"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:includeFontPadding="false"
-                        android:layout_marginTop="3dp"
-                        android:text="+0.00%"
-                        android:textColor="@color/gain"
-                        android:textSize="22sp"
-                        android:textStyle="bold"
-                        android:visibility="gone" />
-
-                    <TextView
                         android:id="@+id/tvTotalPnl"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:includeFontPadding="false"
-                        android:layout_marginTop="2dp"
+                        android:layout_marginTop="3dp"
                         android:text="$0.00"
                         android:textColor="@color/gain"
-                        android:textSize="13sp"
+                        android:textSize="22sp"
                         android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvTotalPct"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:includeFontPadding="false"
+                        android:layout_marginTop="2dp"
+                        android:text="+0.00%"
+                        android:textColor="@color/gain"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
                 </LinearLayout>
             </FrameLayout>
         </com.google.android.material.card.MaterialCardView>
