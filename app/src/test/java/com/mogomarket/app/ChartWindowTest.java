@@ -1,0 +1,34 @@
+package com.mogomarket.app;
+
+import static org.junit.Assert.assertEquals;
+
+import org.junit.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class ChartWindowTest {
+    private static final long DAY = 24L * 60 * 60 * 1000;
+
+    private static List<Long> daily(int count) {
+        List<Long> out = new ArrayList<>();
+        for (int i = 0; i < count; i++) out.add(20_000L * DAY + i * DAY);
+        return out;
+    }
+
+    @Test
+    public void opensOnTheChosenRangeAndKeepsOlderHistory() {
+        assertEquals(400 - 365, ChartWindow.startIndex(daily(400), "1y", false), 1);
+        assertEquals(399, ChartWindow.startIndex(daily(400), "1d", false));
+        assertEquals(395, ChartWindow.startIndex(daily(400), "5d", false));
+        assertEquals(0, ChartWindow.startIndex(daily(400), "max", false));
+        assertEquals(0, ChartWindow.startIndex(daily(10), "1y", false));
+    }
+
+    @Test
+    public void downloadsMoreThanIsShown() {
+        assertEquals("5y", ChartWindow.historyRange("1y", false));
+        assertEquals("5d", ChartWindow.historyRange("1d", true));
+        assertEquals("max", ChartWindow.historyRange("max", false));
+    }
+}

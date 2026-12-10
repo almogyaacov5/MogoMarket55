@@ -452,6 +452,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         btnExpandChart     = v.findViewById(R.id.btnExpandChart);
         btnExitFullscreen  = v.findViewById(R.id.btnExitFullscreen);
         btnAutoScaleView   = v.findViewById(R.id.btnAutoScale);
+        btnCrosshair       = v.findViewById(R.id.btnCrosshair);
         priceText          = v.findViewById(R.id.priceText);
         changeText         = v.findViewById(R.id.changeText);
         timeFrameText      = v.findViewById(R.id.timeFrameText);
@@ -821,6 +822,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
     private void hideCrosshairInfo() {
         if (crosshairInfoBar == null) return;
         isCrosshairActive = false;
+        updateCrosshairButton();
         crosshairInfoBar.setVisibility(View.GONE);
         if (crosshairDetails != null) crosshairDetails.setVisibility(View.GONE);
         if (freeCrosshairOverlay != null) freeCrosshairOverlay.hide();
@@ -832,13 +834,9 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         OnChartGestureListener gestureListener = new OnChartGestureListener() {
             @Override public void onChartGestureStart(MotionEvent me, ChartTouchListener.ChartGesture lastPerformedGesture) {}
             @Override public void onChartGestureEnd(MotionEvent me, ChartTouchListener.ChartGesture lastPerformedGesture) {}
-            @Override public void onChartLongPressed(MotionEvent me) {
-                if (candleStickChart != null && candleStickChart.getVisibility() == View.VISIBLE) {
-                    startCrosshair(candleStickChart, me.getX(), me.getY());
-                } else if (lineChart != null && lineChart.getVisibility() == View.VISIBLE) {
-                    startCrosshair(lineChart, me.getX(), me.getY());
-                }
-            }
+            // No crosshair on long press: resting a finger before a swipe opened it by mistake.
+            // It is opened only with the crosshair button.
+            @Override public void onChartLongPressed(MotionEvent me) {}
             @Override public void onChartDoubleTapped(MotionEvent me) {
                 if (isFullscreen) exitFullscreen(); else enterFullscreen();
             }
@@ -870,24 +868,75 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         }
     }
 
-    private void startCrosshair(com.github.mikephil.charting.charts.BarLineChartBase<?> chart,
-                                float touchX, float touchY) {
-        activeCrosshairChart = chart;
-        crosshairDragStartTouchX = touchX;
-        crosshairDragStartTouchY = touchY;
-        crosshairDragStartX = touchX;
-        crosshairDragStartY = touchY;
-        crosshairGestureMoved = false;
-        crosshairDismissGesture = false;
-        chart.setDragEnabled(false);
-        chart.setHighlightPerDragEnabled(false);
-        updateFreeCrosshair(chart, touchX, touchY);
+    /** The crosshair button: shows the + in the middle of the chart, or hides it. */
+    private void toggleCrosshair() {
+        if (isCrosshairActive) {
+            hideCrosshairInfo();
+            return;
+        }
+        com.github.mikephil.charting.charts.BarLineChartBase<?> chart = visiblePriceChart();
+        if (chart != null) {
+            android.graphics.RectF c = chart.getViewPortHandler().getContentRect();
+            updateFreeCrosshair(chart, c.centerX(), c.centerY());
+        }
+    }
+
+    private void updateCrosshairButton() {
+        if (btnCrosshair == null) return;
+        Context context = btnCrosshair.getContext();
+        btnCrosshair.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                isCrosshairActive ? context.getColor(R.color.chart_gold)
+                        : android.graphics.Color.TRANSPARENT));
+        btnCrosshair.setTextColor(context.getColor(
+                isCrosshairActive ? R.color.chart_ticker_text : R.color.chart_text));
+    }
+
+    /**
+     * Dragging the price scale on the left up or down stretches or squeezes the candles.
+     * Returns true when the gesture belongs to the price scale, so the chart does not pan.
+     */
+    private boolean handlePriceAxisDrag(com.github.mikephil.charting.charts.BarLineChartBase<?> chart,
+                                        MotionEvent event) {
+        int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            android.graphics.RectF content = chart.getViewPortHandler().getContentRect();
+            axisDragging = !isCrosshairActive && event.getX() <= content.left + dpToPx(10);
+            axisDragMoved = false;
+            axisDragStartY = event.getY();
+            return axisDragging;
+        }
+        if (!axisDragging) return false;
+        if (action == MotionEvent.ACTION_MOVE) {
+            YAxis left = chart.getAxisLeft();
+            if (!axisDragMoved) {
+                if (Math.abs(event.getY() - axisDragStartY) < dpToPx(6)) return true;
+                axisDragMoved = true;
+                enterManualPriceScale(chart);
+                axisDragStartY = event.getY();
+                axisDragStartMin = left.getAxisMinimum();
+                axisDragStartMax = left.getAxisMaximum();
+            }
+            float h = chart.getViewPortHandler().contentHeight();
+            if (h <= 0f) return true;
+            // Down squeezes the candles, up stretches them.
+            float factor = (float) Math.exp((event.getY() - axisDragStartY) / h * 2.2f);
+            float middle = (axisDragStartMin + axisDragStartMax) / 2f;
+            float half = (axisDragStartMax - axisDragStartMin) / 2f * factor;
+            left.setAxisMinimum(middle - half);
+            left.setAxisMaximum(middle + half);
+            chart.notifyDataSetChanged();
+            chart.invalidate();
+        } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            axisDragging = false;
+        }
+        return true;
     }
 
     private void attachCrosshairTouchListener(
             com.github.mikephil.charting.charts.BarLineChartBase<?> chart) {
         chart.setOnTouchListener((view, event) -> {
             int action = event.getActionMasked();
+            if (handlePriceAxisDrag(chart, event)) return true;
             if (action == MotionEvent.ACTION_DOWN) {
                 crosshairDismissGesture = isCrosshairActive;
             }
@@ -916,7 +965,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                         chart,
                         crosshairDragStartX + dx,
                         crosshairDragStartY + dy);
-                updateEdgeScroll(chart);
+                if (crosshairGestureMoved) updateEdgeScroll(chart);
             } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
                 edgeScrollDir = 0;
                 boolean tapped = crosshairDismissGesture
@@ -944,6 +993,14 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
     private boolean panTracking = false, panVertical = false;
     private boolean manualPriceScale = false;
     private View btnAutoScaleView;
+    private com.google.android.material.button.MaterialButton btnCrosshair;
+    private boolean panDecided = false;
+    private boolean axisDragging = false, axisDragMoved = false;
+    private float axisDragStartY, axisDragStartMin, axisDragStartMax;
+    /** First candle of the chosen range; older loaded candles are reached by swiping. */
+    private int rangeStartIndex = 0;
+    /** Empty candle slots kept after the latest one, so it can be pulled away from the edge. */
+    private int rightPadBars = 3;
 
     private final Runnable edgeScrollRunnable = new Runnable() {
         @Override public void run() {
@@ -960,7 +1017,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
     /** Dragging the + into the left or right edge scrolls the chart under it. */
     private void updateEdgeScroll(com.github.mikephil.charting.charts.BarLineChartBase<?> chart) {
         android.graphics.RectF content = chart.getViewPortHandler().getContentRect();
-        float zone = dpToPx(40);
+        float zone = dpToPx(20);
         int dir = freeCrosshairX < content.left + zone ? -1
                 : (freeCrosshairX > content.right - zone ? 1 : 0);
         edgeScrollDir = dir;
@@ -980,6 +1037,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
             case MotionEvent.ACTION_DOWN:
                 panTracking = true;
                 panVertical = false;
+                panDecided = false;
                 panDownX = event.getX();
                 panDownY = event.getY();
                 panLastY = event.getY();
@@ -991,14 +1049,20 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                 if (!panTracking || event.getPointerCount() != 1) break;
                 float totalDx = event.getX() - panDownX;
                 float totalDy = event.getY() - panDownY;
-                if (!panVertical) {
-                    if (Math.abs(totalDy) > dpToPx(18) && Math.abs(totalDy) > Math.abs(totalDx) * 0.6f) {
-                        panVertical = true;
+                if (!panDecided) {
+                    // The direction is chosen once per swipe, so a sideways swipe that drifts
+                    // up or down never takes the price scale off automatic.
+                    if (Math.hypot(totalDx, totalDy) < dpToPx(10)) break;
+                    panDecided = true;
+                    panVertical = manualPriceScale
+                            || Math.abs(totalDy) > Math.abs(totalDx) * 1.7f;
+                    if (panVertical) {
                         enterManualPriceScale(chart);
                         panLastY = event.getY();
                     }
                     break;
                 }
+                if (!panVertical) break;
                 float dy = event.getY() - panLastY;
                 panLastY = event.getY();
                 YAxis left = chart.getAxisLeft();
@@ -1104,7 +1168,10 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
             }
             freeCrosshairOverlay.showAt(x + dx, y + dy, shifted, lineBottom);
         }
-        isCrosshairActive = true;
+        if (!isCrosshairActive) {
+            isCrosshairActive = true;
+            updateCrosshairButton();
+        }
         int dateIndex = Math.max(0, Math.min(Math.round(dataX), dateLabels.size() - 1));
         showCrosshairInfo(price, dateIndex);
     }
@@ -1394,6 +1461,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
 
         if (btnExitFullscreen != null) btnExitFullscreen.setOnClickListener(v -> exitFullscreen());
         if (btnAutoScaleView != null) btnAutoScaleView.setOnClickListener(v -> resetPriceScale());
+        if (btnCrosshair != null) btnCrosshair.setOnClickListener(v -> toggleCrosshair());
     }
 
     private void showChartMenu(View anchor) {
@@ -1660,10 +1728,12 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                 .append("\nChart range: ").append(visibleChartRange)
                 .append("\nLast price: ").append(lastPrice);
         if (fullCloses.size() >= 2) {
-            float first = fullCloses.get(0);
+            List<Float> inRange = fullCloses.subList(
+                    Math.min(rangeStartIndex, fullCloses.size() - 1), fullCloses.size());
+            float first = inRange.get(0);
             float high = first;
             float low = first;
-            for (float c : fullCloses) {
+            for (float c : inRange) {
                 if (c > high) high = c;
                 if (c < low) low = c;
             }
@@ -2052,7 +2122,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         volumeChart.getAxisLeft().setTextColor(isChartDark ? DARK_TEXT_SEC : LIGHT_TEXT_SEC);
         volumeChart.getAxisLeft().setAxisMaximum(maxVolume * 1.05f);
         volumeChart.getXAxis().setAxisMinimum(-0.5f);
-        volumeChart.getXAxis().setAxisMaximum(entries.size() - 0.5f);
+        volumeChart.getXAxis().setAxisMaximum(entries.size() - 1 + rightPadBars);
         volumeChart.setData(data);
         lastSyncScale = Float.NaN;
         volumeChart.invalidate();
@@ -2133,7 +2203,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         }
         setIndicatorPaneVisible(true);
         indicatorChart.getXAxis().setAxisMinimum(-0.5f);
-        indicatorChart.getXAxis().setAxisMaximum(n - 0.5f);
+        indicatorChart.getXAxis().setAxisMaximum(n - 1 + rightPadBars);
         indicatorChart.setData(data);
         com.github.mikephil.charting.components.Legend lg = indicatorChart.getLegend();
         lg.setEnabled(true);
@@ -2935,15 +3005,25 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
     private void finishChartUpdate(com.github.mikephil.charting.charts.BarLineChartBase<?> chart,
                                    List<CandleEntry> entries) {
         layoutPanes();
-        chart.setVisibleXRangeMinimum(Math.min(10f, Math.max(1f, entries.size())));
+        int count = entries.size();
+        int shown = Math.max(count - rangeStartIndex, Math.min(10, count));
+        chart.getXAxis().setSpaceMax(rightPadBars);
+        chart.notifyDataSetChanged();
+        chart.setVisibleXRangeMinimum(Math.min(10f, Math.max(1f, count)));
         String key = symbol + "|" + isCandleStick + "|" + entries.size() + "|"
                 + (currentTimestamps.isEmpty() ? 0 : currentTimestamps.get(0)) + "|"
                 + (currentTimestamps.isEmpty() ? 0 : currentTimestamps.get(currentTimestamps.size() - 1));
         if (!key.equals(lastAnimatedKey)) {
             lastAnimatedKey = key;
             if (manualPriceScale) resetPriceScale();
+            // Open on the chosen range, ending at the latest candle.
             chart.fitScreen();
-            chart.animateX(400);
+            float total = count - 0.5f + rightPadBars;
+            float window = shown + Math.min(rightPadBars, 3);
+            chart.zoom(Math.max(1f, total / window), 1f, 0f, 0f);
+            chart.moveViewToX(count - shown - 0.5f);
+            lastSyncScale = Float.NaN;
+            chart.post(this::syncIndicatorViewport);
         }
         chart.invalidate();
     }
@@ -2968,12 +3048,13 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
     }
 
     private String[] getYahooParams() {
-        if (candleMinutes == -1) return new String[]{"1wk", visibleChartRange};
+        String history = ChartWindow.historyRange(visibleChartRange, candleMinutes > 0);
+        if (candleMinutes == -1) return new String[]{"1wk", history};
         if (candleMinutes > 0) {
             int base = baseMinutes();
-            return new String[]{base == 60 ? "60m" : base + "m", effectiveRange(visibleChartRange)};
+            return new String[]{base == 60 ? "60m" : base + "m", effectiveRange(history)};
         }
-        return new String[]{"1d", visibleChartRange};
+        return new String[]{"1d", history};
     }
 
     private SimpleDateFormat dateFormatFor(String yahooInterval) {
@@ -3055,8 +3136,19 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                     YahooQuoteMath.Quote marketQuote = YahooQuoteMath.fromChartItem(item);
                     float quotePrice = (float) marketQuote.currentPrice;
                     if (!Float.isFinite(quotePrice) || quotePrice <= 0f) quotePrice = lc;
-                    float periodStartPrice = entries.get(0).getOpen();
+                    float periodStartPrice = entries.get(ChartWindow.startIndex(
+                            timestamps, effectiveRange(visibleChartRange), false)).getOpen();
                     float dailyPreviousClose = (float) marketQuote.previousClose;
+                    if (candleMinutes > 0) {
+                        // Several days are loaded: yesterday's close is the last candle before today.
+                        long lastDay = timestamps.get(timestamps.size() - 1) / 86_400_000L;
+                        for (int i = timestamps.size() - 2; i >= 0; i--) {
+                            if (timestamps.get(i) / 86_400_000L != lastDay) {
+                                dailyPreviousClose = closes.get(i);
+                                break;
+                            }
+                        }
+                    }
                     if (!Float.isFinite(dailyPreviousClose) || dailyPreviousClose <= 0f) {
                         dailyPreviousClose = closes.size() > 1
                                 ? closes.get(closes.size() - 2) : periodStartPrice;
@@ -3079,7 +3171,8 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
     private void fetchCryptoData(String sym, String ignoredInterval, int requestGeneration) {
         String pair = sym.contains(":") ? sym.substring(sym.indexOf(':') + 1) : sym;
         String binanceInterval = getBinanceInterval();
-        int limit = getCryptoCandleLimit(binanceInterval, visibleChartRange);
+        int limit = getCryptoCandleLimit(binanceInterval,
+                ChartWindow.historyRange(visibleChartRange, candleMinutes > 0));
         if ("1m".equals(binanceInterval) && limit > 1000) limit = 1000;
         String url = ApiConfig.BINANCE_KLINES + pair
                 + "&interval=" + binanceInterval + "&limit=" + limit;
@@ -3131,7 +3224,8 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                     }
                     if (vc == 0) return;
                     pendingVolumes = volumes;
-                    float periodStartPrice = entries.get(0).getOpen();
+                    float periodStartPrice = entries.get(ChartWindow.startIndex(
+                            timestamps, visibleChartRange, true)).getOpen();
                     float dailyPreviousClose = entries.size() > 1
                             ? entries.get(entries.size() - 2).getClose() : periodStartPrice;
                     postChartUpdate(sym, entries, labels, timestamps, closes, lc, periodStartPrice,
@@ -3151,6 +3245,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
             case "6mo": rangeSeconds = 180L * 24 * 60 * 60; break;
             case "2y": rangeSeconds = 730L * 24 * 60 * 60; break;
             case "5y": rangeSeconds = 1825L * 24 * 60 * 60; break;
+            case "10y": rangeSeconds = 3650L * 24 * 60 * 60; break;
             case "max": return 1000;
             case "1y":
             default: rangeSeconds = 365L * 24 * 60 * 60; break;
@@ -3210,6 +3305,10 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                 currentVolumes.clear();
                 currentVolumes.addAll(pendingVolumes);
                 lastPrice = lastClose;
+                boolean crypto = sym.contains(":");
+                rangeStartIndex = ChartWindow.startIndex(timestamps,
+                        crypto ? visibleChartRange : effectiveRange(visibleChartRange), crypto);
+                rightPadBars = Math.max(3, Math.min(15, (timestamps.size() - rangeStartIndex) / 6));
                 lastDisplayedDailyChange = showDailyChange;
                 hasDisplayedChangeMode = true;
                 if (showMa150) movingAverageEntries.clear();

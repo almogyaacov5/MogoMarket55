@@ -399,25 +399,26 @@ public class WatchlistFragment extends Fragment {
                 tvPct.setMinWidth((int) (70 * dp));
                 row.addView(tvPct);
 
-                android.widget.TextView tvExt = new android.widget.TextView(requireContext());
-                if (extLabels[idx] != null) {
-                    tvExt.setText(String.format(Locale.US, "%s %+.2f%%", extLabels[idx], extChanges[idx]));
-                    tvExt.setTextColor(extChanges[idx] >= 0 ? 0xFF34D399 : 0xFFEF4444);
-                } else {
-                    tvExt.setText("");
-                }
-                tvExt.setTextSize(12f);
-                tvExt.setMinWidth((int) (92 * dp));
-                row.addView(tvExt);
-
                 android.widget.TextView tvName = new android.widget.TextView(requireContext());
                 tvName.setText(SECTOR_ETFS[idx][1]);
                 tvName.setTextSize(12f);
                 tvName.setAlpha(0.7f);
-                tvName.setSingleLine(true);
+                tvName.setMaxLines(2);
                 tvName.setEllipsize(android.text.TextUtils.TruncateAt.END);
                 row.addView(tvName, new android.widget.LinearLayout.LayoutParams(
                         0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+                // Pre-market / after-hours sits to the right of the sector name.
+                android.widget.TextView tvExt = new android.widget.TextView(requireContext());
+                if (extLabels[idx] != null) {
+                    tvExt.setText(String.format(Locale.US, "%s %+.2f%%", extLabels[idx], extChanges[idx]));
+                    tvExt.setTextColor(extChanges[idx] >= 0 ? 0xFF34D399 : 0xFFEF4444);
+                }
+                tvExt.setTextSize(12f);
+                tvExt.setGravity(android.view.Gravity.RIGHT);
+                tvExt.setMinWidth((int) (84 * dp));
+                tvExt.setPadding((int) (6 * dp), 0, 0, 0);
+                row.addView(tvExt);
                 list.addView(row);
 
                 View divider = new View(requireContext());
