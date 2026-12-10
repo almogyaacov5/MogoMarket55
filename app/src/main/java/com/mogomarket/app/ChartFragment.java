@@ -834,9 +834,10 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         OnChartGestureListener gestureListener = new OnChartGestureListener() {
             @Override public void onChartGestureStart(MotionEvent me, ChartTouchListener.ChartGesture lastPerformedGesture) {}
             @Override public void onChartGestureEnd(MotionEvent me, ChartTouchListener.ChartGesture lastPerformedGesture) {}
-            // No crosshair on long press: resting a finger before a swipe opened it by mistake.
-            // It is opened only with the crosshair button.
-            @Override public void onChartLongPressed(MotionEvent me) {}
+            @Override public void onChartLongPressed(MotionEvent me) {
+                com.github.mikephil.charting.charts.BarLineChartBase<?> chart = visiblePriceChart();
+                if (chart != null) startCrosshair(chart, me);
+            }
             @Override public void onChartDoubleTapped(MotionEvent me) {
                 if (isFullscreen) exitFullscreen(); else enterFullscreen();
             }
@@ -866,6 +867,28 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
             lineChart.setOnChartGestureListener(gestureListener);
             attachCrosshairTouchListener(lineChart);
         }
+    }
+
+    /** Long press: the + appears under the finger and follows it without lifting. */
+    private void startCrosshair(com.github.mikephil.charting.charts.BarLineChartBase<?> chart,
+                                MotionEvent press) {
+        // End the chart's own gesture first, so the chart does not move under the +.
+        MotionEvent cancel = MotionEvent.obtain(press);
+        cancel.setAction(MotionEvent.ACTION_CANCEL);
+        chart.onTouchEvent(cancel);
+        cancel.recycle();
+        panTracking = false;
+        activeCrosshairChart = chart;
+        crosshairDragStartTouchX = press.getX();
+        crosshairDragStartTouchY = press.getY();
+        crosshairDragStartX = press.getX();
+        crosshairDragStartY = press.getY();
+        crosshairGestureMoved = false;
+        crosshairDismissGesture = false;
+        chart.setDragEnabled(false);
+        chart.setHighlightPerDragEnabled(false);
+        updateFreeCrosshair(chart, press.getX(), press.getY());
+        chart.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
     }
 
     /** The crosshair button: shows the + in the middle of the chart, or hides it. */
