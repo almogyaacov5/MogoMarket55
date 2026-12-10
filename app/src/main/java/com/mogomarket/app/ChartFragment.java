@@ -892,6 +892,62 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
     }
 
     /**
+     * Two fingers placed one above the other: moving them apart stretches the candles, together
+     * squeezes them. Fingers side by side are left to the chart's sideways zoom.
+     */
+    private boolean handlePinchStretch(com.github.mikephil.charting.charts.BarLineChartBase<?> chart,
+                                       MotionEvent event) {
+        int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            pinchStretching = false;
+            return false;
+        }
+        if (action == MotionEvent.ACTION_POINTER_DOWN && event.getPointerCount() == 2
+                && !pinchStretching && !isCrosshairActive) {
+            float spanX = Math.abs(event.getX(0) - event.getX(1));
+            float spanY = Math.abs(event.getY(0) - event.getY(1));
+            if (spanY <= spanX) return false;
+            // The chart already saw the first finger: end its gesture so it does not pan too.
+            MotionEvent cancel = MotionEvent.obtain(event);
+            cancel.setAction(MotionEvent.ACTION_CANCEL);
+            chart.onTouchEvent(cancel);
+            cancel.recycle();
+            panTracking = false;
+            axisDragging = false;
+            enterManualPriceScale(chart);
+            YAxis left = chart.getAxisLeft();
+            axisDragStartMin = left.getAxisMinimum();
+            axisDragStartMax = left.getAxisMaximum();
+            pinchStartSpan = Math.max(dpToPx(24), spanY);
+            pinchStretching = true;
+            return true;
+        }
+        if (!pinchStretching) return false;
+        if (action == MotionEvent.ACTION_MOVE && event.getPointerCount() >= 2) {
+            float span = Math.max(dpToPx(24), Math.abs(event.getY(0) - event.getY(1)));
+            scalePriceRange(chart, pinchStartSpan / span);
+        } else if (action == MotionEvent.ACTION_POINTER_UP) {
+            // The finger that stays down does nothing until it is lifted.
+            pinchStartSpan = 0f;
+        } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            pinchStretching = false;
+        }
+        return true;
+    }
+
+    /** Sets the price range to the one at the start of the gesture, times {@code factor}. */
+    private void scalePriceRange(com.github.mikephil.charting.charts.BarLineChartBase<?> chart,
+                                 float factor) {
+        if (factor <= 0f) return;
+        float middle = (axisDragStartMin + axisDragStartMax) / 2f;
+        float half = (axisDragStartMax - axisDragStartMin) / 2f * factor;
+        chart.getAxisLeft().setAxisMinimum(middle - half);
+        chart.getAxisLeft().setAxisMaximum(middle + half);
+        chart.notifyDataSetChanged();
+        chart.invalidate();
+    }
+
+    /**
      * Dragging the price scale on the left up or down stretches or squeezes the candles.
      * Returns true when the gesture belongs to the price scale, so the chart does not pan.
      */
@@ -900,7 +956,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
             android.graphics.RectF content = chart.getViewPortHandler().getContentRect();
-            axisDragging = !isCrosshairActive && event.getX() <= content.left + dpToPx(10);
+            axisDragging = !isCrosshairActive && event.getX() <= content.left + dpToPx(24);
             axisDragMoved = false;
             axisDragStartY = event.getY();
             return axisDragging;
@@ -919,13 +975,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
             float h = chart.getViewPortHandler().contentHeight();
             if (h <= 0f) return true;
             // Down squeezes the candles, up stretches them.
-            float factor = (float) Math.exp((event.getY() - axisDragStartY) / h * 2.2f);
-            float middle = (axisDragStartMin + axisDragStartMax) / 2f;
-            float half = (axisDragStartMax - axisDragStartMin) / 2f * factor;
-            left.setAxisMinimum(middle - half);
-            left.setAxisMaximum(middle + half);
-            chart.notifyDataSetChanged();
-            chart.invalidate();
+            scalePriceRange(chart, (float) Math.exp((event.getY() - axisDragStartY) / h * 2.2f));
         } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
             axisDragging = false;
         }
@@ -936,6 +986,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
             com.github.mikephil.charting.charts.BarLineChartBase<?> chart) {
         chart.setOnTouchListener((view, event) -> {
             int action = event.getActionMasked();
+            if (handlePinchStretch(chart, event)) return true;
             if (handlePriceAxisDrag(chart, event)) return true;
             if (action == MotionEvent.ACTION_DOWN) {
                 crosshairDismissGesture = isCrosshairActive;
@@ -997,6 +1048,8 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
     private boolean panDecided = false;
     private boolean axisDragging = false, axisDragMoved = false;
     private float axisDragStartY, axisDragStartMin, axisDragStartMax;
+    private boolean pinchStretching = false;
+    private float pinchStartSpan;
     /** First candle of the chosen range; older loaded candles are reached by swiping. */
     private int rangeStartIndex = 0;
     /** Empty candle slots kept after the latest one, so it can be pulled away from the edge. */
