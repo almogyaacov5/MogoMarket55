@@ -817,6 +817,7 @@ public class SettingsFragment extends Fragment {
                                 prefs.edit()
                                         .putString(ChartFragment.KEY_DEFAULT_TIMEFRAME, timeframe)
                                         .apply();
+                                ChartFragment.forgetPickedRange();
                                 button.setText(timeframe);
                                 dialog.dismiss();
                                 AppLanguage.toast(requireContext(),
