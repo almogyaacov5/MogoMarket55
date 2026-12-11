@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Folders the app may open in another app (the image viewer). -->
+<paths>
+    <files-path name="trade_screenshots" path="trade-screenshots/" />
+</paths>
