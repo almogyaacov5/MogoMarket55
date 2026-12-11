@@ -7,8 +7,6 @@ import androidx.annotation.Nullable;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
@@ -62,7 +60,7 @@ final class YahooQuoteFallback {
         String yahooSymbol = toYahooSymbol(finnhubSymbol);
         if (yahooSymbol == null) return null;
         String url = ApiConfig.YAHOO_CHART
-                + URLEncoder.encode(yahooSymbol, StandardCharsets.UTF_8)
+                + ApiConfig.encode(yahooSymbol)
                 + "?range=5d&interval=1d&includePrePost=false";
         Request request = new Request.Builder().url(url).header("User-Agent", "Mozilla/5.0").build();
         try (Response response = YAHOO.newCall(request).execute()) {

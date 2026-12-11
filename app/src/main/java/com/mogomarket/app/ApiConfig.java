@@ -11,6 +11,15 @@ package com.mogomarket.app;
 public final class ApiConfig {
     private ApiConfig() {}
 
+    /** URL-encodes a symbol or search text. The Charset form of URLEncoder needs Android 13. */
+    public static String encode(String value) {
+        try {
+            return java.net.URLEncoder.encode(value, "UTF-8");
+        } catch (java.io.UnsupportedEncodingException impossible) {
+            throw new IllegalStateException(impossible);
+        }
+    }
+
     // ---- Yahoo Finance (free, no key): charts, quotes, pre/post market, symbol search ----
     public static final String YAHOO_CHART = "https://query1.finance.yahoo.com/v8/finance/chart/";
     public static final String YAHOO_SEARCH = "https://query1.finance.yahoo.com/v1/finance/search?q=";

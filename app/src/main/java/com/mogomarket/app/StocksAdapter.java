@@ -33,7 +33,6 @@ import com.google.android.material.card.MaterialCardView;
 import org.json.JSONObject;
 
 import java.io.IOException;
-import java.net.URLEncoder;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -43,7 +42,6 @@ import java.util.concurrent.Executors;
 import java.util.List;
 import java.util.Map;
 import java.util.Locale;
-import java.nio.charset.StandardCharsets;
 import java.util.Calendar;
 import java.util.Date;
 
@@ -642,7 +640,7 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
                     textPrimary, textSecondary, colorNeutral);
             return;
         }
-        String encodedSymbol = URLEncoder.encode(symbol, StandardCharsets.UTF_8);
+        String encodedSymbol = ApiConfig.encode(symbol);
         String url = ApiConfig.FINNHUB_QUOTE + encodedSymbol;
         client.newCall(new Request.Builder().url(url).build()).enqueue(new Callback() {
             @Override public void onFailure(@NonNull Call call, @NonNull IOException e) {
@@ -685,7 +683,7 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
     private void fetchYahooQuote(String yahooSymbol, StockData stock, StockViewHolder holder,
                                  int colorGain, int colorLoss, int textPrimary,
                                  int textSecondary, int colorNeutral) {
-        String encodedSymbol = URLEncoder.encode(yahooSymbol, StandardCharsets.UTF_8);
+        String encodedSymbol = ApiConfig.encode(yahooSymbol);
         String url = ApiConfig.YAHOO_CHART + encodedSymbol
                 + "?range=5d&interval=1d&includePrePost=false";
         client.newCall(new Request.Builder().url(url).header("User-Agent", "Mozilla/5.0").build())
@@ -817,7 +815,7 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
                 return json == null ? null : finnhubQuote(new JSONObject(json));
             }
             String url = crypto ? ApiConfig.BINANCE_24H + CryptoHelper.getPair(symbol)
-                    : ApiConfig.FINNHUB_QUOTE + URLEncoder.encode(symbol, StandardCharsets.UTF_8);
+                    : ApiConfig.FINNHUB_QUOTE + ApiConfig.encode(symbol);
             try (Response response = client.newCall(new Request.Builder().url(url).build()).execute()) {
                 if (!response.isSuccessful() || response.body() == null) return null;
                 JSONObject body = new JSONObject(response.body().string());

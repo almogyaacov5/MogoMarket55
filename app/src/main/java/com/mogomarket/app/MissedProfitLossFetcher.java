@@ -6,8 +6,6 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.IOException;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 
 import okhttp3.Call;
 import okhttp3.OkHttpClient;
@@ -56,7 +54,7 @@ public class MissedProfitLossFetcher {
             return;
         }
         String url = ApiConfig.YAHOO_CHART
-                + URLEncoder.encode(symbol, StandardCharsets.UTF_8).replace("+", "%20")
+                + ApiConfig.encode(symbol).replace("+", "%20")
                 + "?interval=1d&range=1y&includePrePost=false";
         CLIENT.newCall(new Request.Builder().url(url).header("User-Agent", "Mozilla/5.0").build())
                 .enqueue(new okhttp3.Callback() {

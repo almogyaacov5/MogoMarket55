@@ -26,8 +26,6 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.IOException;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -440,7 +438,7 @@ public class WatchlistAdapter extends RecyclerView.Adapter<WatchlistAdapter.View
         if (extendedLoading.contains(stock.symbol)) return;
         extendedLoading.add(stock.symbol);
         final String symbol = stock.symbol;
-        String encoded = URLEncoder.encode(mapSymbolForQuote(symbol).trim(), StandardCharsets.UTF_8)
+        String encoded = ApiConfig.encode(mapSymbolForQuote(symbol).trim())
                 .replace("+", "%20");
         final boolean crypto = isCrypto(symbol);
         String url = crypto
@@ -638,7 +636,7 @@ public class WatchlistAdapter extends RecyclerView.Adapter<WatchlistAdapter.View
             return;
         }
 
-        String encodedSymbol = URLEncoder.encode(requestSymbol, StandardCharsets.UTF_8)
+        String encodedSymbol = ApiConfig.encode(requestSymbol)
                 .replace("+", "%20");
         String url = ApiConfig.YAHOO_CHART + encodedSymbol
                 + "?interval=1d&range=5d&includePrePost=false";
@@ -767,7 +765,7 @@ public class WatchlistAdapter extends RecyclerView.Adapter<WatchlistAdapter.View
                                    String targetSymbol, String symbol, int colorPrimary,
                                    int textSecondary, int colorGain, int colorLoss,
                                    Context context) {
-        String encodedSymbol = URLEncoder.encode(symbol, StandardCharsets.UTF_8);
+        String encodedSymbol = ApiConfig.encode(symbol);
         String url = ApiConfig.FINNHUB_QUOTE + encodedSymbol;
         client.newCall(new Request.Builder().url(url).build()).enqueue(new Callback() {
             @Override
