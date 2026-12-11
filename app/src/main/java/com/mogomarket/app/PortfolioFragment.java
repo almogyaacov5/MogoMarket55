@@ -1225,6 +1225,8 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
             @NonNull
             @Override
             public Transaction.Result doTransaction(@NonNull MutableData currentData) {
+                // First run can see an empty local cache; succeed so Firebase retries with server data.
+                if (currentData.getValue() == null) return Transaction.success(currentData);
                 MutableData openTradeData = currentData.child("portfolio-stocks").child(key);
                 StockData openTrade = openTradeData.getValue(StockData.class);
                 if (openTrade == null || openTrade.buyPrice <= 0 || sellPrice <= 0
