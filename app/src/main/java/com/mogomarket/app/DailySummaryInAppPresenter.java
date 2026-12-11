@@ -72,18 +72,43 @@ final class DailySummaryInAppPresenter {
         }, "daily-summary-in-app").start();
     }
 
+    /**
+     * The summary is written in the e-mail's light colors; in the app's dark mode swap them for
+     * the dark palette. The e-mail itself stays light.
+     */
+    static String themedHtml(String html, boolean dark) {
+        if (!dark) return html;
+        return html
+                // Tables take their text color from the body, so set it there too.
+                .replace("background:#f3f4f6;", "background:#07090D;color:#F5F7FA;")
+                .replace("color:#111827", "color:#F5F7FA")
+                .replace("background:#ffffff", "background:#121720")
+                .replace("background:#e5e7eb", "background:#27303B")
+                .replace("solid #e5e7eb", "solid #27303B")
+                .replace("#6b7280", "#96A3B5")
+                .replace("#0891b2", "#22D3EE")
+                .replace("#16a34a", "#10B981")
+                .replace("#dc2626", "#FB5A75");
+    }
+
     private static void show(Activity activity, DailySummaryEmailService.Built built) {
-        Dialog dialog = new Dialog(activity, android.R.style.Theme_DeviceDefault_Light_NoActionBar);
+        boolean dark = activity.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
+                .getBoolean(MainActivity.KEY_THEME, true);
+        int background = dark ? Color.parseColor("#07090D") : Color.WHITE;
+        Dialog dialog = new Dialog(activity, dark
+                ? android.R.style.Theme_DeviceDefault_NoActionBar
+                : android.R.style.Theme_DeviceDefault_Light_NoActionBar);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
 
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.WHITE);
+        root.setBackgroundColor(background);
 
         WebView web = new WebView(activity);
-        web.setBackgroundColor(Color.WHITE);
+        web.setBackgroundColor(background);
         web.getSettings().setJavaScriptEnabled(false);
-        web.loadDataWithBaseURL(null, built.rendered.html, "text/html", "UTF-8", null);
+        web.loadDataWithBaseURL(null, themedHtml(built.rendered.html, dark),
+                "text/html", "UTF-8", null);
         root.addView(web, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
