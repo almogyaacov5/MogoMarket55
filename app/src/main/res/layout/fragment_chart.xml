@@ -134,6 +134,13 @@
                         android:textStyle="bold" />
                 </LinearLayout>
 
+                <com.mogomarket.app.MeasureOverlay
+                    android:id="@+id/measureOverlay"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:importantForAccessibility="no"
+                    android:visibility="gone" />
+
                 <com.mogomarket.app.FreeCrosshairOverlay
                     android:id="@+id/freeCrosshairOverlay"
                     android:layout_width="match_parent"

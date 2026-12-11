@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Folders the app may open in another app (the image viewer). -->
+<!-- Folders the app may open in another app (the image viewer, the share sheet). -->
 <paths>
     <files-path name="trade_screenshots" path="trade-screenshots/" />
+    <cache-path name="shared_cards" path="shared/" />
 </paths>
