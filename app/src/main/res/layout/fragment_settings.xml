@@ -801,7 +801,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="DEFAULT TIMEFRAME"
+                            android:text="DEFAULT VISIBLE RANGE"
                             android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="11sp"
                             android:textStyle="bold" />

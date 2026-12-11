@@ -1202,3 +1202,11 @@ Taxes paid ($) - optional	מסים ששולמו ($), לא חובה
 %s reached $%.2f, current: $%.2f	%s הגיעה ל-$%s, עכשיו: $%s
 Fund updates	עדכוני קופות
 Signal	אות
+Over the visible range	לאורך הטווח המוצג
+From yesterday's close	מסגירת אתמול
+From today's open	מפתיחת היום
+TIMEFRAME (EACH CANDLE)	טיים פריים (כל נר)
+VISIBLE RANGE (ON SCREEN)	טווח תצוגה (מה שרואים)
+DEFAULT VISIBLE RANGE	טווח תצוגה ברירת מחדל
+Default visible range	טווח תצוגה ברירת מחדל לגרף
+Default visible range saved	טווח התצוגה ברירת המחדל נשמר
