@@ -265,7 +265,7 @@ public class ExampleUnitTest {
         assertEquals("SPY", trade.symbol);
         assertEquals(7.7155, trade.shares, 0.00001);
         assertEquals(739.33, trade.buyPrice, 0.01);
-        assertEquals(5704.27, trade.tradeAmount, 0.02);
+        assertEquals(5704.30, trade.tradeAmount, 0.001);
     }
 
     private StockData closedTrade(float buyPrice, float sellPrice, long openedDaysBeforeClose,

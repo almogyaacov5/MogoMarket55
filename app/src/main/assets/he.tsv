@@ -872,6 +872,7 @@ Strategy (optional)	אסטרטגיה (לא חובה)
 Sector (optional)	סקטור (לא חובה)
 Reading trade screenshot...	קורא את צילום המסך...
 Trade details were not recognized. You can enter them manually; the screenshot will still be attached.	פרטי העסקה לא זוהו. אפשר להזין ידנית, וצילום המסך עדיין יצורף.
+Some trade details were not recognized. Fill in what is missing.	חלק מפרטי העסקה לא זוהו. צריך להשלים את מה שחסר.
 %s — %.6f shares at $%.2f (about $%,.2f invested). Add this trade to your portfolio?	%s: %s מניות במחיר $%s (השקעה של כ-$%s). להוסיף את העסקה לתיק?
 Add this trade to your portfolio?	להוסיף את העסקה לתיק?
 Could not recognize trade screenshot	זיהוי צילום המסך נכשל

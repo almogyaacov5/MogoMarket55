@@ -456,13 +456,19 @@ public class PortfolioAddStockFragment extends Fragment {
                             return;
                         }
                         editTicker.setText(trade.symbol);
-                        editBuyPrice.setText(String.format(Locale.US, "%.4f", trade.buyPrice));
-                        editShares.setText(formatShares(trade.shares));
-                        editTradeAmount.setText(String.format(Locale.US, "%.2f",
-                                trade.tradeAmount));
+                        // Price first, then shares: the form works out the amount from them.
+                        editBuyPrice.setText(trade.buyPrice > 0
+                                ? String.format(Locale.US, "%.4f", trade.buyPrice) : "");
+                        editShares.setText(trade.shares > 0 ? formatShares(trade.shares) : "");
                         editTicker.dismissDropDown();
                         selectedCompanyName = isSpxTicker(trade.symbol)
                                 ? "S&P 500 Index" : "";
+                        if (trade.buyPrice <= 0) {
+                            AppLanguage.toast(getContext(),
+                                    "Some trade details were not recognized. Fill in what is missing.",
+                                    Toast.LENGTH_LONG).show();
+                            return;
+                        }
                         new LAlertDialogBuilder(requireContext())
                                 .setTitle("Trade detected")
                                 .setMessage(String.format(Locale.US,
