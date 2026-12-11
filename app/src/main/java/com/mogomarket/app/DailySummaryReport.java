@@ -632,8 +632,16 @@ final class DailySummaryReport {
         return v == null || v.trim().isEmpty() ? "N/A" : v;
     }
 
+    /**
+     * Inside Hebrew text the sign jumps to the other side of a number ("$120.00+"). Invisible
+     * left-to-right marks around the value keep it in place.
+     */
+    private static String ltr(String value) {
+        return he ? "‎" + value + "‎" : value;
+    }
+
     private static String fmtPrice(double v) {
-        return String.format(Locale.US, "%,.2f", v);
+        return ltr(String.format(Locale.US, "%,.2f", v));
     }
 
     private static String fmtInt(double v) {
@@ -641,14 +649,14 @@ final class DailySummaryReport {
     }
 
     private static String fmtPct(double v) {
-        return Double.isNaN(v) ? "-" : String.format(Locale.US, "%+.2f%%", v);
+        return Double.isNaN(v) ? "-" : ltr(String.format(Locale.US, "%+.2f%%", v));
     }
 
     private static String fmtMoney(double v) {
-        return String.format(Locale.US, "$%,.2f", v);
+        return ltr(String.format(Locale.US, "$%,.2f", v));
     }
 
     private static String fmtSignedMoney(double v) {
-        return String.format(Locale.US, "%s$%,.2f", v >= 0 ? "+" : "-", Math.abs(v));
+        return ltr(String.format(Locale.US, "%s$%,.2f", v >= 0 ? "+" : "-", Math.abs(v)));
     }
 }
