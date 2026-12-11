@@ -212,4 +212,16 @@ public class StockData {
         }
         return combined;
     }
+
+    /**
+     * Where the stop loss sits against the entry price, in percent (-5 = 5% below it).
+     * NaN when either price is missing.
+     */
+    static double stopLossPercent(double buyPrice, double stopLossPrice) {
+        if (!(buyPrice > 0) || !(stopLossPrice > 0)
+                || Double.isInfinite(buyPrice) || Double.isInfinite(stopLossPrice)) {
+            return Double.NaN;
+        }
+        return (stopLossPrice - buyPrice) / buyPrice * 100.0;
+    }
 }

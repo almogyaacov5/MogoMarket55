@@ -119,6 +119,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onStart() {
         super.onStart();
         DailySummaryInAppPresenter.showIfDue(this);
+        AppUpdateNotice.check(this);
     }
 
     private void setupNavigationDock() {
