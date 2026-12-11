@@ -947,6 +947,11 @@ public class PortfolioAddStockFragment extends Fragment {
             @NonNull
             @Override
             public Transaction.Result doTransaction(@NonNull MutableData currentData) {
+                // First run can see an empty local cache; succeed so Firebase retries with server
+                // data. A trade that needs no cash can be written straight away.
+                if (currentData.getValue() == null && data.tradeAmount + data.entryFees > 0) {
+                    return Transaction.success(currentData);
+                }
                 MutableData portfolioData = currentData.child("portfolio-stocks");
                 MutableData stockData = portfolioData.child(key);
                 StockData existing = stockData.getValue(StockData.class);
@@ -984,7 +989,9 @@ public class PortfolioAddStockFragment extends Fragment {
                             Toast.LENGTH_LONG).show();
                     return;
                 }
-                if (!committed) {
+                // An account with no data at all "commits" without saving anything.
+                if (!committed || currentData == null
+                        || !currentData.child("portfolio-stocks").child(key).exists()) {
                     if (currentData == null) {
                         AppLanguage.toast(getContext(), "Could not open this trade",
                                 Toast.LENGTH_LONG).show();

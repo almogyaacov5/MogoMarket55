@@ -671,6 +671,8 @@ public class ClosedTradesFragment extends Fragment {
             @NonNull
             @Override
             public Transaction.Result doTransaction(@NonNull MutableData currentData) {
+                // First run can see an empty local cache; succeed so Firebase retries with server data.
+                if (currentData.getValue() == null) return Transaction.success(currentData);
                 MutableData tradeData = currentData.child("closed-trades").child(key);
                 StockData previous = tradeData.getValue(StockData.class);
                 if (previous == null || buyPrice <= 0 || sellPrice <= 0 || tradeAmount < 0
