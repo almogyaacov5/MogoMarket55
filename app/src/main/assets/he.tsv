@@ -1174,9 +1174,10 @@ Screenshots are available for portfolio trades	צילומי מסך זמינים 
 Suggestions	הצעות
 Recently Searched	חיפושים אחרונים
 Recent	אחרונים
-Could not upload the screenshot	העלאת צילום המסך נכשלה
+Could not save the screenshot	שמירת צילום המסך נכשלה
 Trade not found, screenshot was not saved	העסקה לא נמצאה, צילום המסך לא נשמר
-Screenshot uploaded	צילום המסך הועלה
+Screenshot saved	צילום המסך נשמר
+This screenshot is saved on another phone	צילום המסך הזה שמור בטלפון אחר
 Could not save screenshot: %s	שמירת צילום המסך נכשלה: %s
 Up to %d%s	עד %d%s
 Do you meet your entry rules?	האם עמדתם בכללי הכניסה?

@@ -451,7 +451,7 @@ public class ClosedTradesFragment extends Fragment {
         pendingScreenshotPath = null;
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         if (user == null) return;
-        TradeScreenshotStorage.uploadAndAttach(requireContext(), uri, user.getUid(),
+        TradeScreenshotStorage.saveAndAttach(requireContext(), uri,
                 userRef, tradePath, (success, message) -> {
                     if (!isAdded() || getContext() == null) return;
                     requireActivity().runOnUiThread(() -> AppLanguage.toast(getContext(), message,
@@ -460,12 +460,7 @@ public class ClosedTradesFragment extends Fragment {
     }
 
     private void openScreenshot(String url) {
-        try {
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
-        } catch (android.content.ActivityNotFoundException e) {
-            AppLanguage.toast(getContext(), "No app can open this screenshot",
-                    Toast.LENGTH_SHORT).show();
-        }
+        TradeScreenshotStorage.open(getContext(), url);
     }
 
     // ==================== סכום כולל עסקאות סגורות ====================
@@ -509,7 +504,7 @@ public class ClosedTradesFragment extends Fragment {
                 ? trade.closedTradeId : trade.symbol.replace(":", "_");
         closedTradesRef.child(key).removeValue()
                 .addOnSuccessListener(a -> {
-                    TradeScreenshotStorage.deleteAll(trade.screenshotPaths);
+                    TradeScreenshotStorage.deleteAll(getContext(), trade.screenshotPaths);
                     if (getContext() != null) {
                         AppLanguage.toast(getContext(), "\u2705 Trade deleted",
                                 Toast.LENGTH_SHORT).show();

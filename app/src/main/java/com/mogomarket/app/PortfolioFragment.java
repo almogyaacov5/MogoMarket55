@@ -1395,7 +1395,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         if (user == null) return;
         Context appContext = context.getApplicationContext();
-        TradeScreenshotStorage.uploadAndAttach(appContext, uri, user.getUid(),
+        TradeScreenshotStorage.saveAndAttach(appContext, uri,
                 userRef, tradePath, (success, message) -> {
                     AppLanguage.toast(appContext, message,
                             success ? Toast.LENGTH_SHORT : Toast.LENGTH_LONG).show();
@@ -1403,12 +1403,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
     }
 
     private void openScreenshot(String url) {
-        try {
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
-        } catch (android.content.ActivityNotFoundException e) {
-            AppLanguage.toast(getContext(), "No app can open this screenshot",
-                    Toast.LENGTH_SHORT).show();
-        }
+        TradeScreenshotStorage.open(getContext(), url);
     }
 
     @Override

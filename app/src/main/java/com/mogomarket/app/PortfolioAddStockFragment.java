@@ -1047,9 +1047,8 @@ public class PortfolioAddStockFragment extends Fragment {
                     entryScreenshotUri = null;
                     FirebaseAuth currentAuth = FirebaseAuth.getInstance();
                     if (currentAuth.getCurrentUser() != null) {
-                        String uid = currentAuth.getCurrentUser().getUid();
                         Context appContext = requireContext().getApplicationContext();
-                        TradeScreenshotStorage.uploadAndAttach(appContext, imageUri, uid,
+                        TradeScreenshotStorage.saveAndAttach(appContext, imageUri,
                                 userRef, "portfolio-stocks/" + key,
                                 (success, message) -> AppLanguage.toast(appContext,
                                         message, success ? Toast.LENGTH_SHORT : Toast.LENGTH_LONG)
