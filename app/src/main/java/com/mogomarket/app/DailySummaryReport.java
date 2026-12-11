@@ -5,8 +5,6 @@ import androidx.annotation.Nullable;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -141,7 +139,7 @@ final class DailySummaryReport {
     static void loadQuote(Quote q) {
         try {
             String url = ApiConfig.YAHOO_CHART
-                    + URLEncoder.encode(q.symbol, StandardCharsets.UTF_8).replace("+", "%20")
+                    + ApiConfig.encode(q.symbol).replace("+", "%20")
                     + (q.changeSince > 0 ? "?range=" + rangeFor(q.changeSince) + "&interval=1d"
                     : "?range=5d&interval=1d");
             Request req = new Request.Builder().url(url)

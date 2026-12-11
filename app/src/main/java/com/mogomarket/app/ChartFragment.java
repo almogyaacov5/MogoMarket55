@@ -53,8 +53,6 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.IOException;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 
 import java.text.DecimalFormat;
 import java.text.SimpleDateFormat;
@@ -3213,7 +3211,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
 
     private void fetchYahooData(String sym, String ignoredInterval, int requestGeneration) {
         String[] p = getYahooParams();
-        String encodedSymbol = URLEncoder.encode(sym, StandardCharsets.UTF_8)
+        String encodedSymbol = ApiConfig.encode(sym)
                 .replace("+", "%20");
         // With range=max Yahoo may thin daily bars out to months; explicit dates keep every bar.
         String span = "max".equals(p[1])
@@ -3509,7 +3507,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
             else updateLineChart(chartEntries);
             return;
         }
-        String encoded = URLEncoder.encode(sym, StandardCharsets.UTF_8)
+        String encoded = ApiConfig.encode(sym)
                 .replace("+", "%20");
         String url = ApiConfig.YAHOO_CHART + encoded
                 + "?interval=1d&period1=0&period2=" + (System.currentTimeMillis() / 1000L)

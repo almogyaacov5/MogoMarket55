@@ -9,8 +9,6 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.IOException;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -177,7 +175,7 @@ public class PortfolioBetaFetcher {
         Map<Long, Double> closes = new HashMap<>();
         try {
             String url = ApiConfig.YAHOO_CHART
-                    + URLEncoder.encode(symbol, StandardCharsets.UTF_8)
+                    + ApiConfig.encode(symbol)
                     + "?range=1y&interval=1d&includePrePost=false";
             Request request = new Request.Builder().url(url)
                     .header("User-Agent", "Mozilla/5.0").build();
