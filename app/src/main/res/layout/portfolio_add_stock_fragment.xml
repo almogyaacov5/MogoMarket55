@@ -92,6 +92,18 @@
                 android:textColor="#1E293B"
                 android:textSize="20sp" />
 
+            <TextView
+                android:id="@+id/stopLossHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="-8dp"
+                android:layout_marginBottom="14dp"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:textColor="#64748B"
+                android:textSize="15sp"
+                android:visibility="gone" />
+
             <EditText
                 android:id="@+id/editTradeAmount"
                 android:layout_width="match_parent"

@@ -127,6 +127,7 @@ public class PortfolioAddStockFragment extends Fragment {
         editBuyPrice    = v.findViewById(R.id.editBuyPrice);
         editTargetPrice = v.findViewById(R.id.editTargetPrice);
         editStopLoss    = v.findViewById(R.id.editStopLoss);
+        StopLossHint.attach(editBuyPrice, editStopLoss, v.findViewById(R.id.stopLossHint));
         editTradeAmount = v.findViewById(R.id.editTradeAmount);
         editShares      = v.findViewById(R.id.editShares);
         editEntryFees = v.findViewById(R.id.editEntryFees);

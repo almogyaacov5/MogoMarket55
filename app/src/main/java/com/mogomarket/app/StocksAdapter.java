@@ -487,17 +487,19 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
 
         addTradeDetailRow(context, details, "Current price",
                 String.format(Locale.US, "$%.2f", currentPrice));
-        addTradeDetailRow(context, details, "Daily change",
-                String.format(Locale.US, "%+.2f%%", stock.dailyProfitLossPercent));
+        addDailyChangeRow(context, details, stock, currentValue);
         addTradeDetailRow(context, details, "Change vs. entry",
                 String.format(Locale.US, "%+.2f%%", changePercent));
         addTradeDetailRow(context, details, "Entry price",
                 String.format(Locale.US, "$%.2f", stock.buyPrice));
         addTradeDetailRow(context, details, "Target price",
                 stock.targetPrice > 0 ? String.format(Locale.US, "$%.2f", stock.targetPrice) : "—");
+        double stopPercent = StockData.stopLossPercent(stock.buyPrice, stock.stopLossPrice);
         addTradeDetailRow(context, details, "Stop loss",
-                stock.stopLossPrice > 0
-                        ? String.format(Locale.US, "$%.2f", stock.stopLossPrice) : "—");
+                stock.stopLossPrice <= 0 ? "—"
+                        : String.format(Locale.US, "$%.2f", stock.stopLossPrice)
+                        + (Double.isNaN(stopPercent) ? ""
+                        : String.format(Locale.US, " (%+.2f%%)", stopPercent)));
         addTradeDetailRow(context, details, "Shares",
                 shareCount > 0 ? String.format(Locale.US, "%.4f", shareCount) : "—");
         addTradeDetailRow(context, details, "Invested",
@@ -553,6 +555,24 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
                 .show();
     }
 
+    /** Today's move, coloured and with the position's dollar change, as on the trade card. */
+    private void addDailyChangeRow(Context context, LinearLayout parent,
+                                   StockData stock, double currentValue) {
+        if (stock.currentPrice <= 0) { // no quote yet
+            addTradeDetailRow(context, parent, "Daily change", "—");
+            return;
+        }
+        double percent = stock.dailyProfitLossPercent;
+        String text = String.format(Locale.US, "%+.2f%%", percent);
+        if (currentValue > 0) {
+            double dollars = DailyQuoteMath.dailyChange(currentValue, percent);
+            text += String.format(Locale.US, " (%s$%,.2f)",
+                    dollars >= 0 ? "+" : "-", Math.abs(dollars));
+        }
+        addTradeDetailRow(context, parent, "Daily change", text,
+                context.getColor(percent >= 0 ? R.color.gain : R.color.loss));
+    }
+
     private void addTradeDetailRow(Context context, LinearLayout parent,
                                    String label, String value) {
         addTradeDetailRow(context, parent, label, value,
@@ -577,7 +597,7 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
         valueView.setTextColor(valueColor);
         valueView.setTextSize(13);
         valueView.setTypeface(null, android.graphics.Typeface.BOLD);
-        valueView.setGravity(android.view.Gravity.END);
+        valueView.setGravity(android.view.Gravity.RIGHT); // a Hebrew value would otherwise sit at the left of its cell
         row.addView(valueView, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1));
 
@@ -971,6 +991,10 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
         EditText etStopLoss = makeEditText(context, InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         etStopLoss.setText(stock.stopLossPrice > 0 ? String.format(Locale.US, "%.2f", stock.stopLossPrice) : "");
         layout.addView(etStopLoss);
+        TextView stopLossHint = new TextView(context);
+        stopLossHint.setTextColor(context.getColor(R.color.text_secondary));
+        layout.addView(stopLossHint);
+        StopLossHint.attach(etBuyPrice, etStopLoss, stopLossHint);
 
         layout.addView(makeLabel(context, "Entry Fees ($)"));
         EditText etEntryFees = makeEditText(context,
