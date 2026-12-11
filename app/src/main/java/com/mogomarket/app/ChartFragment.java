@@ -275,6 +275,9 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
     private TextView crosshairDetails;
     /** Identifies the data last animated in, so redraws of the same data don't replay the intro. */
     private String lastAnimatedKey = "";
+    /** The range and candle size of the loaded data; the choices may already be newer. */
+    private String loadedRange = "";
+    private int loadedCandleMinutes;
     private List<Float> pendingVolumes = new ArrayList<>();
     private float lastPrice = 0f;
     private boolean isManualSelection = false;
@@ -613,6 +616,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         currentTFIndex = timeframeIndex;
         interval = TIMEFRAMES[timeframeIndex][1];
         visibleChartRange = TIMEFRAMES[timeframeIndex][3];
+        lastAnimatedKey = ""; // picking a range zooms to it, even the same one again
         updateTimeframePickerLabel();
         hideCrosshairInfo();
         fetchStockData(symbol, interval);
@@ -2777,6 +2781,8 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
             if (vto.isAlive()) vto.removeOnDrawListener(syncListener);
         }
         syncListener = null;
+        // The next view starts zoomed all the way out, so it has to zoom to the range again.
+        lastAnimatedKey = "";
         super.onDestroyView();
     }
 
@@ -2889,6 +2895,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                 .setTitle("Visible chart range")
                 .setSingleChoiceItems(ranges, selected, (dialog, which) -> {
                     visibleChartRange = rangeValues[which];
+                    lastAnimatedKey = "";
                     hideCrosshairInfo();
                     dialog.dismiss();
                     fetchStockData(symbol, interval);
@@ -3152,9 +3159,8 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         chart.getXAxis().setSpaceMax(rightPadBars);
         chart.notifyDataSetChanged();
         chart.setVisibleXRangeMinimum(Math.min(10f, Math.max(1f, count)));
-        String key = symbol + "|" + isCandleStick + "|" + entries.size() + "|"
-                + (currentTimestamps.isEmpty() ? 0 : currentTimestamps.get(0)) + "|"
-                + (currentTimestamps.isEmpty() ? 0 : currentTimestamps.get(currentTimestamps.size() - 1));
+        String key = ChartWindow.viewKey(symbol, isCandleStick, loadedRange, loadedCandleMinutes,
+                currentTimestamps);
         if (!key.equals(lastAnimatedKey)) {
             lastAnimatedKey = key;
             if (manualPriceScale) resetPriceScale();
@@ -3448,6 +3454,8 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                 rangeStartIndex = ChartWindow.startIndex(timestamps,
                         crypto ? visibleChartRange : effectiveRange(visibleChartRange), crypto);
                 rightPadBars = Math.max(3, Math.min(15, (timestamps.size() - rangeStartIndex) / 6));
+                loadedRange = visibleChartRange;
+                loadedCandleMinutes = candleMinutes;
                 lastDisplayedDailyChange = showDailyChange;
                 hasDisplayedChangeMode = true;
                 if (showMa150) movingAverageEntries.clear();

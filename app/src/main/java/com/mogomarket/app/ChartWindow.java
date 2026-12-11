@@ -17,6 +17,17 @@ final class ChartWindow {
     static final int MAX_CANDLES = 6000;
 
     /**
+     * Identifies what the chart is showing: when it changes, the chart zooms to the chosen range
+     * again. The range has to be part of it, since every range downloads the same candles.
+     */
+    static String viewKey(String symbol, boolean candles, String range, int candleMinutes,
+                          List<Long> timestamps) {
+        int n = timestamps.size();
+        return symbol + "|" + candles + "|" + range + "|" + candleMinutes + "|" + n + "|"
+                + (n == 0 ? 0 : timestamps.get(0)) + "|" + (n == 0 ? 0 : timestamps.get(n - 1));
+    }
+
+    /**
      * The Yahoo range to download, whatever range is shown: all of daily and weekly history, and
      * for intraday candles the longest history Yahoo keeps.
      *
