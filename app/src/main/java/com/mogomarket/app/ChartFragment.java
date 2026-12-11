@@ -265,7 +265,14 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
     private final List<Entry> movingAverageEntries = new ArrayList<>();
     private boolean showMa150;
     private boolean indMa20, indMa50, indMa200, indBoll;
-    private int indPane; // 0 none, 1 RSI, 2 MACD
+    private int indPane; // 0 none, 1 RSI, 2 MACD, 3 ATR
+    private static final String[] LINE_COLOR_NAMES = {"Default", "Yellow", "Orange", "Red",
+            "Green", "Blue", "Purple", "White", "Grey"};
+    private static final float[] LINE_WIDTHS = {1f, 2.5f, 4f, 6f};
+    /** 0 = the app's own colour. */
+    private int lineChartColor;
+    private float lineChartWidth = 2.5f;
+    private MeasureOverlay measureOverlay;
     private CombinedChart indicatorChart;
     private boolean paneShown;
     private float lastSyncScale = Float.NaN, lastSyncTrans = Float.NaN;
@@ -418,6 +425,9 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         indMa200 = prefs.getBoolean("chart_ind_ma200", false);
         indBoll = prefs.getBoolean("chart_ind_boll", false);
         indPane = prefs.getInt("chart_ind_pane", 0);
+        lineChartColor = prefs.getInt("chart_line_color", 0);
+        lineChartWidth = prefs.getFloat("chart_line_width", 2.5f);
+        measureOverlay = v.findViewById(R.id.measureOverlay);
 
         String mode = prefs.getString(KEY_SYMBOL_MODE, "last");
         if ("fixed".equals(mode)) {
@@ -1063,6 +1073,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
 
     /** The crosshair button: shows the + in the middle of the chart, or hides it. */
     private void toggleCrosshair() {
+        stopMeasure();
         if (isCrosshairActive) {
             hideCrosshairInfo();
             return;
@@ -1672,6 +1683,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
             pullRefresh.addBlockedView(lineChart);
             pullRefresh.addBlockedView(volumeChart);
             pullRefresh.addBlockedView(indicatorChart);
+            pullRefresh.addBlockedView(measureOverlay);
             pullRefresh.setRefreshAction(() -> fetchStockData(symbol, interval));
         }
 
@@ -1728,7 +1740,6 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         background.setColor(surface);
         background.setCornerRadius(dpToPx(20));
         background.setStroke(dpToPx(1), context.getColor(R.color.colorBorder));
-        content.setBackground(background);
 
         TextView title = new TextView(context);
         title.setText("Chart options");
@@ -1775,6 +1786,15 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                 isCandleStick ? "Line chart" : "Candlesticks",
                 isCandleStick ? "Switch to line" : "Switch to candles", false,
                 (Runnable) () -> toggleChartType()});
+        if (!isCandleStick) {
+            tiles.add(new Object[]{"\u2571", "Line style",
+                    LINE_COLOR_NAMES[lineColorIndex()], false,
+                    (Runnable) this::showLineStyleDialog});
+        }
+        tiles.add(new Object[]{"\u2195", "Measure", "Change between two points", false,
+                (Runnable) this::startMeasure});
+        tiles.add(new Object[]{"\uD83D\uDCF7", "Save image", "To the gallery", false,
+                (Runnable) this::saveChartImage});
         tiles.add(new Object[]{"\u2248", "Indicators", indicatorSummary(),
                 !"None".equals(indicatorSummary()), (Runnable) this::showIndicatorsDialog});
         tiles.add(new Object[]{"\u270E", "Drawing tools", drawingsSummary(), drawMode != 0,
@@ -1817,13 +1837,13 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                 .setView(scroll)
                 .setNegativeButton("Close", null)
                 .create();
-        dialogHolder[0].setOnShowListener(ignored -> {
-            if (dialogHolder[0].getWindow() != null) {
-                dialogHolder[0].getWindow().setBackgroundDrawable(
-                        new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
-            }
-        });
+        // Not an OnShowListener: that would replace the one that translates the dialog.
         dialogHolder[0].show();
+        if (dialogHolder[0].getWindow() != null) {
+            // The card is the window's background, so the Close button sits inside it.
+            dialogHolder[0].getWindow().setBackgroundDrawable(
+                    new android.graphics.drawable.InsetDrawable(background, dpToPx(10)));
+        }
     }
 
     private void toggleVolumeColorMode() {
@@ -2336,7 +2356,23 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         List<com.github.mikephil.charting.components.LegendEntry> legend = new ArrayList<>();
         com.github.mikephil.charting.components.Legend.LegendForm line =
                 com.github.mikephil.charting.components.Legend.LegendForm.LINE;
-        if (indPane == 1) {
+        if (indPane == 3) {
+            float[] high = new float[n];
+            float[] low = new float[n];
+            for (int i = 0; i < n; i++) {
+                high[i] = entries.get(i).getHigh();
+                low[i] = entries.get(i).getLow();
+            }
+            LineDataSet ds = lineSet(Indicators.atr(high, low, c, 14), "ATR 14", 0xFF26A69A);
+            if (ds == null) { setIndicatorPaneVisible(false); return; }
+            ds.setLineWidth(1.6f);
+            data.setData(new LineData(ds));
+            left.resetAxisMinimum();
+            left.resetAxisMaximum();
+            left.setLabelCount(3, false);
+            legend.add(new com.github.mikephil.charting.components.LegendEntry("ATR 14", line,
+                    10f, 2f, null, 0xFF26A69A));
+        } else if (indPane == 1) {
             LineDataSet ds = lineSet(Indicators.rsi(c, 14), "RSI 14", 0xFFAB47BC);
             if (ds == null) { setIndicatorPaneVisible(false); return; }
             ds.setLineWidth(1.6f);
@@ -2469,17 +2505,21 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
 
     private void showIndicatorsDialog() {
         String[] items = {"MA 20", "MA 50", "MA 200", "MA 150 (daily)", "Bollinger Bands (20, 2)",
-                "RSI (14) - lower pane", "MACD (12, 26, 9) - lower pane"};
+                "RSI (14) - lower pane", "MACD (12, 26, 9) - lower pane",
+                "ATR (14) - lower pane"};
         boolean[] checked = {indMa20, indMa50, indMa200, showMa150, indBoll,
-                indPane == 1, indPane == 2};
+                indPane == 1, indPane == 2, indPane == 3};
         new LAlertDialogBuilder(requireContext())
                 .setTitle("Indicators")
                 .setMultiChoiceItems(items, checked, (dlg, which, isChecked) -> {
                     checked[which] = isChecked;
-                    if (isChecked && (which == 5 || which == 6)) {
-                        int other = which == 5 ? 6 : 5;
-                        checked[other] = false;
-                        ((AlertDialog) dlg).getListView().setItemChecked(other, false);
+                    // There is one lower pane: ticking one of its indicators unticks the rest.
+                    if (isChecked && which >= 5) {
+                        for (int other = 5; other < checked.length; other++) {
+                            if (other == which) continue;
+                            checked[other] = false;
+                            ((AlertDialog) dlg).getListView().setItemChecked(other, false);
+                        }
                     }
                 })
                 .setPositiveButton("Apply", (dlg, w) -> {
@@ -2488,7 +2528,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                     indMa200 = checked[2];
                     boolean wantMa150 = checked[3];
                     indBoll = checked[4];
-                    indPane = checked[5] ? 1 : (checked[6] ? 2 : 0);
+                    indPane = checked[5] ? 1 : checked[6] ? 2 : checked[7] ? 3 : 0;
                     requireActivity().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
                             .putBoolean("chart_ind_ma20", indMa20)
                             .putBoolean("chart_ind_ma50", indMa50)
@@ -2505,6 +2545,173 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
+    }
+
+    // ---- line look, ruler and saving the picture ----
+
+    private int lineColorIndex() {
+        int index = indexOfColor(lineChartColor);
+        return index < 0 ? 0 : index + 1;
+    }
+
+    private void showLineStyleDialog() {
+        CharSequence[] colors = new CharSequence[LINE_COLOR_NAMES.length];
+        for (int i = 0; i < colors.length; i++) {
+            android.text.SpannableString item = new android.text.SpannableString(
+                    "\u25CF  " + AppLanguage.tr(LINE_COLOR_NAMES[i]));
+            int color = i == 0 ? COLOR_PRIMARY : DRAWING_COLORS[i - 1];
+            item.setSpan(new android.text.style.ForegroundColorSpan(color), 0, 1,
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            colors[i] = item;
+        }
+        new LAlertDialogBuilder(requireContext())
+                .setTitle("Line color")
+                .setSingleChoiceItems(colors, lineColorIndex(), (dialog, which) -> {
+                    lineChartColor = which == 0 ? 0 : DRAWING_COLORS[which - 1];
+                    saveLineStyle();
+                    dialog.dismiss();
+                })
+                .setNeutralButton("Thickness", (dialog, which) -> showLineWidthDialog())
+                .setNegativeButton("Close", null)
+                .show();
+    }
+
+    private void showLineWidthDialog() {
+        int selected = 1;
+        for (int i = 0; i < LINE_WIDTHS.length; i++) {
+            if (LINE_WIDTHS[i] == lineChartWidth) selected = i;
+        }
+        new LAlertDialogBuilder(requireContext())
+                .setTitle("Thickness")
+                .setSingleChoiceItems(DRAWING_WIDTH_NAMES, selected, (dialog, which) -> {
+                    lineChartWidth = LINE_WIDTHS[which];
+                    saveLineStyle();
+                    dialog.dismiss();
+                })
+                .setNegativeButton("Close", null)
+                .show();
+    }
+
+    private void saveLineStyle() {
+        requireContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+                .putInt("chart_line_color", lineChartColor)
+                .putFloat("chart_line_width", lineChartWidth)
+                .apply();
+        refreshCurrentChart();
+    }
+
+    private void startMeasure() {
+        if (measureOverlay == null || currentEntries.isEmpty()) return;
+        hideCrosshairInfo();
+        drawMode = 0;
+        hasPendingPoint = false;
+        measureOverlay.start(this::measureBetween, this::stopMeasure);
+        AppLanguage.toast(requireContext(),
+                "Drag from one point to another. Tap again to close",
+                Toast.LENGTH_LONG).show();
+    }
+
+    private void stopMeasure() {
+        if (measureOverlay != null) measureOverlay.stop();
+    }
+
+    @Nullable
+    private MeasureOverlay.Measurement measureBetween(float x1, float y1, float x2, float y2) {
+        com.github.mikephil.charting.charts.BarLineChartBase<?> chart = visiblePriceChart();
+        int n = Math.min(currentEntries.size(), currentTimestamps.size());
+        if (chart == null || n == 0) return null;
+        com.github.mikephil.charting.utils.Transformer transformer =
+                chart.getTransformer(YAxis.AxisDependency.LEFT);
+        android.graphics.RectF content = chart.getViewPortHandler().getContentRect();
+        float[] xs = {x1, x2};
+        float[] ys = {y1, y2};
+        int[] index = new int[2];
+        float[] price = new float[2];
+        MeasureOverlay.Measurement m = new MeasureOverlay.Measurement();
+        for (int i = 0; i < 2; i++) {
+            // The ruler covers the whole card; the chart starts below the price header.
+            float y = Math.max(content.top, Math.min(content.bottom, ys[i] - chart.getTop()));
+            com.github.mikephil.charting.utils.MPPointD value =
+                    transformer.getValuesByTouchPoint(xs[i] - chart.getLeft(), y);
+            index[i] = Math.max(0, Math.min(n - 1, (int) Math.round(value.x)));
+            price[i] = (float) value.y;
+            com.github.mikephil.charting.utils.MPPointD.recycleInstance(value);
+            if (magnetMode) price[i] = nearestCandlePrice(currentEntries.get(index[i]), price[i]);
+            com.github.mikephil.charting.utils.MPPointD pixel =
+                    transformer.getPixelForValues(index[i], price[i]);
+            float px = (float) pixel.x + chart.getLeft();
+            float py = (float) pixel.y + chart.getTop();
+            com.github.mikephil.charting.utils.MPPointD.recycleInstance(pixel);
+            if (i == 0) { m.x1 = px; m.y1 = py; } else { m.x2 = px; m.y2 = py; }
+        }
+        float change = price[1] - price[0];
+        float percent = price[0] != 0f ? change / price[0] * 100f : 0f;
+        m.up = change >= 0;
+        m.change = String.format(Locale.US, "\u200E%s%s (%+.2f%%)\u200E", change >= 0 ? "+" : "-",
+                formatPrice(Math.abs(change), symbol), percent);
+        long millis = Math.abs(currentTimestamps.get(index[1]) - currentTimestamps.get(index[0]));
+        String time = millis < 2 * 86_400_000L && loadedCandleMinutes > 0
+                ? AppLanguage.tr(String.format(Locale.US, "%d hours %d minutes",
+                        millis / 3_600_000L, millis / 60_000L % 60))
+                : AppLanguage.tr(String.format(Locale.US, "%d days", millis / 86_400_000L));
+        m.span = AppLanguage.tr(String.format(Locale.US, "%d candles",
+                index[1] - index[0])) + " \u00B7 " + time;
+        return m;
+    }
+
+    private static float nearestCandlePrice(CandleEntry candle, float price) {
+        float best = candle.getClose();
+        for (float p : new float[]{candle.getOpen(), candle.getHigh(), candle.getLow()}) {
+            if (Math.abs(p - price) < Math.abs(best - price)) best = p;
+        }
+        return best;
+    }
+
+    /** Saves the chart card as it looks now: price header, candles, volume and indicators. */
+    private void saveChartImage() {
+        if (chartContainer == null || chartContainer.getWidth() == 0 || currentEntries.isEmpty()) {
+            return;
+        }
+        View[] hidden = {btnAutoScaleView, btnExitFullscreen};
+        int[] visibility = new int[hidden.length];
+        for (int i = 0; i < hidden.length; i++) {
+            if (hidden[i] == null) continue;
+            visibility[i] = hidden[i].getVisibility();
+            hidden[i].setVisibility(View.INVISIBLE);
+        }
+        int footer = dpToPx(28);
+        android.graphics.Bitmap image = android.graphics.Bitmap.createBitmap(chartContainer.getWidth(),
+                chartContainer.getHeight() + footer, android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas canvas = new android.graphics.Canvas(image);
+        canvas.drawColor(chartContainer instanceof com.google.android.material.card.MaterialCardView
+                ? ((com.google.android.material.card.MaterialCardView) chartContainer)
+                        .getCardBackgroundColor().getDefaultColor()
+                : isChartDark ? DARK_BG : LIGHT_BG);
+        chartContainer.draw(canvas);
+        for (int i = 0; i < hidden.length; i++) {
+            if (hidden[i] != null) hidden[i].setVisibility(visibility[i]);
+        }
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(isChartDark ? DARK_TEXT_SEC : LIGHT_TEXT_SEC);
+        paint.setTextSize(dpToPx(11));
+        paint.setTextAlign(Paint.Align.CENTER);
+        String candle = "1D";
+        for (int i = 0; i < CANDLE_VALUES.length; i++) {
+            if (CANDLE_VALUES[i] == loadedCandleMinutes) candle = CANDLE_LABELS[i];
+        }
+        Date now = new Date();
+        canvas.drawText("Mogo Market \u00B7 " + cleanDisplaySymbol(symbol) + " \u00B7 " + candle
+                        + " \u00B7 " + new SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.US).format(now),
+                image.getWidth() / 2f, image.getHeight() - dpToPx(10), paint);
+        String name = "mogo_" + cleanDisplaySymbol(symbol).replaceAll("[^A-Za-z0-9]", "") + "_"
+                + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(now) + ".png";
+        Context app = requireContext().getApplicationContext();
+        new Thread(() -> {
+            boolean saved = ChartImageSaver.save(app, image, name);
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() ->
+                    AppLanguage.toast(app, saved ? "Chart saved to the gallery"
+                            : "Could not save the chart", Toast.LENGTH_SHORT).show());
+        }).start();
     }
 
     // ---- drawing tools ----
@@ -2538,6 +2745,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
 
     private void startDraw(int mode) {
         if (currentEntries.isEmpty()) return;
+        stopMeasure();
         drawMode = mode;
         hasPendingPoint = false;
         hideCrosshairInfo();
@@ -3131,8 +3339,9 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         List<Entry> lineEntries = new ArrayList<>();
         for (CandleEntry c : candleEntries) lineEntries.add(new Entry(c.getX(), c.getClose()));
         LineDataSet ds = new LineDataSet(lineEntries, showMa150 ? "Price" : "");
-        ds.setColor(COLOR_PRIMARY);
-        ds.setLineWidth(2.5f);
+        int lineColor = lineChartColor == 0 ? COLOR_PRIMARY : lineChartColor;
+        ds.setColor(lineColor);
+        ds.setLineWidth(lineChartWidth);
         ds.setDrawCircles(false);
         ds.setDrawValues(false);
         ds.setMode(LineDataSet.Mode.LINEAR); // cubic curves are slow to redraw while panning
@@ -3140,7 +3349,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         ds.setHighlightEnabled(true);
         ds.enableDashedHighlightLine(10f, 5f, 0f);
         ds.setDrawFilled(true);
-        ds.setFillColor(COLOR_FILL);
+        ds.setFillColor(lineChartColor == 0 ? COLOR_FILL : lineColor);
         ds.setFillAlpha(isChartDark ? 90 : 50);
         lineChart.highlightValues(null);
         LineData lineData = new LineData(ds);
@@ -3161,6 +3370,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
      */
     private void finishChartUpdate(com.github.mikephil.charting.charts.BarLineChartBase<?> chart,
                                    List<CandleEntry> entries) {
+        stopMeasure(); // a redraw moves the candles from under the ruler
         layoutPanes();
         int count = entries.size();
         int shown = Math.max(count - rangeStartIndex, Math.min(5, count));

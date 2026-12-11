@@ -88,6 +88,24 @@ final class Indicators {
         return (float) (100.0 - 100.0 / (1.0 + gain / loss));
     }
 
+    /** Wilder's average true range: how far a candle usually travels, gaps included. */
+    static float[] atr(float[] high, float[] low, float[] close, int n) {
+        float[] out = nanArray(close.length);
+        if (n <= 0 || close.length < n) return out;
+        double average = 0;
+        for (int i = 0; i < close.length; i++) {
+            double range = high[i] - low[i];
+            if (i > 0) {
+                range = Math.max(range, Math.max(Math.abs(high[i] - close[i - 1]),
+                        Math.abs(low[i] - close[i - 1])));
+            }
+            if (i < n) average += range / n;
+            else average = (average * (n - 1) + range) / n;
+            if (i >= n - 1) out[i] = (float) average;
+        }
+        return out;
+    }
+
     /** Returns {macd, signal, histogram}. */
     static float[][] macd(float[] c, int fast, int slow, int signal) {
         float[] f = ema(c, fast);

@@ -720,7 +720,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                         "Who sees my portfolio"}, (dialog, which) -> {
                     if (which == 0) {
                         chooseShareDestination("My Mogo Market portfolio",
-                                buildPortfolioShareText(), new ArrayList<>(stocks), true);
+                                new ArrayList<>(stocks), true);
                     } else if (which == 2) {
                         showLiveViewers();
                     } else if (stocks.isEmpty()) {
@@ -739,7 +739,6 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                                 .setItems(tradeNames, (chooseDialog, index) ->
                                         chooseShareDestination(
                                                 "Mogo Market trade: " + stocks.get(index).symbol,
-                                                buildTradeShareText(stocks.get(index)),
                                                 java.util.Collections.singletonList(stocks.get(index)),
                                                 false))
                                 .setNegativeButton("Cancel", null)
@@ -750,8 +749,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                 .show();
     }
 
-    private void chooseShareDestination(String title, String text, List<StockData> trades,
-                                        boolean live) {
+    private void chooseShareDestination(String title, List<StockData> trades, boolean live) {
         String inside = live ? "Inside Mogo Market (updates live)" : "Inside Mogo Market";
         new LAlertDialogBuilder(requireContext())
                 .setTitle("Share")
@@ -759,9 +757,10 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                     if (choice == 0) {
                         promptRecipientEmail(title, trades, live, null);
                     } else if (choice == 1) {
-                        shareText(text);
+                        shareAsPicture(title, trades, live);
                     } else if (choice == 2) {
-                        promptRecipientEmail(title, trades, live, () -> shareText(text));
+                        promptRecipientEmail(title, trades, live,
+                                () -> shareAsPicture(title, trades, live));
                     }
                 })
                 .setNegativeButton("Cancel", null)
@@ -1116,32 +1115,31 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
     private void showIncomingTradeDetails(Map<?, ?> share) {
         String sender = valueAsString(share.get("senderEmail"));
         String title = valueAsString(share.get("title"));
-        StringBuilder details = new StringBuilder("From ")
-                .append(sender.isEmpty() ? "Mogo Market user" : sender)
-                .append("\n\n");
-        if (!title.isEmpty()) details.append(title).append('\n');
+        List<TradeShareCard.Row> rows = new ArrayList<>();
         Object rawTrades = share.get("trades");
         if (rawTrades instanceof List) {
             for (Object item : (List<?>) rawTrades) {
                 if (!(item instanceof Map)) continue;
                 Map<?, ?> trade = (Map<?, ?>) item;
-                String symbol = valueAsString(trade.get("symbol"));
-                String name = valueAsString(trade.get("name"));
-                double shares = valueAsDouble(trade.get("shares"));
-                double entry = valueAsDouble(trade.get("entryPrice"));
-                double current = valueAsDouble(trade.get("currentPrice"));
-                double pnl = valueAsDouble(trade.get("pnlAmount"));
-                double pnlPercent = valueAsDouble(trade.get("pnlPercent"));
-                details.append('\n').append(name.isEmpty()
-                                ? (symbol.isEmpty() ? "Trade" : symbol) : name + " (" + symbol + ")")
-                        .append(String.format(Locale.US,
-                                "\nShares: %.6f | Entry: $%.2f | Last: $%.2f\nP/L: %s$%.2f (%.2f%%)\n",
-                                shares, entry, current, pnl >= 0 ? "+" : "-", Math.abs(pnl), pnlPercent));
+                TradeShareCard.Row row = new TradeShareCard.Row();
+                row.symbol = valueAsString(trade.get("symbol"));
+                row.name = valueAsString(trade.get("name"));
+                row.shares = valueAsDouble(trade.get("shares"));
+                row.entry = valueAsDouble(trade.get("entryPrice"));
+                row.current = valueAsDouble(trade.get("currentPrice"));
+                row.pnlAmount = valueAsDouble(trade.get("pnlAmount"));
+                row.pnlPercent = valueAsDouble(trade.get("pnlPercent"));
+                rows.add(row);
             }
         }
+        android.widget.ImageView picture = new android.widget.ImageView(requireContext());
+        picture.setImageBitmap(TradeShareCard.draw(title.isEmpty() ? "Shared trade" : title,
+                sender.isEmpty() ? "Mogo Market user" : sender, rows, null, false));
+        picture.setAdjustViewBounds(true);
+        android.widget.ScrollView scroll = new android.widget.ScrollView(requireContext());
+        scroll.addView(picture);
         new LAlertDialogBuilder(requireContext())
-                .setTitle("Shared trade")
-                .setMessage(details.toString())
+                .setView(scroll)
                 .setPositiveButton("OK", null)
                 .show();
     }
@@ -1154,39 +1152,16 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         return value instanceof Number ? ((Number) value).doubleValue() : 0.0;
     }
 
-    private String buildPortfolioShareText() {
-        StringBuilder text = new StringBuilder("My Mogo Market portfolio\n");
-        text.append(String.format(Locale.US, "Cash: $%,.2f\n", cashBalance));
-        if (stocks.isEmpty()) {
-            text.append("No open trades.");
-            return text.toString();
+    private void shareAsPicture(String title, List<StockData> trades, boolean portfolio) {
+        if (!isAdded() || getContext() == null) return;
+        List<TradeShareCard.Row> rows = new ArrayList<>();
+        for (StockData stock : trades) {
+            if (stock != null) rows.add(TradeShareCard.row(stock));
         }
-        for (StockData stock : stocks) {
-            text.append("\n").append(buildTradeShareText(stock));
-        }
-        return text.toString();
-    }
-
-    private String buildTradeShareText(StockData stock) {
-        double shares = stock.shares > 0 ? stock.shares
-                : stock.buyPrice > 0 ? stock.tradeAmount / stock.buyPrice : 0;
-        double current = stock.currentPrice > 0 ? stock.currentPrice : stock.buyPrice;
-        double changePercent = stock.buyPrice > 0
-                ? (current - stock.buyPrice) / stock.buyPrice * 100.0 : 0;
-        return String.format(Locale.US,
-                "%s%s\nShares: %.6f | Entry: $%.2f | Last: $%.2f | P/L: %+.2f%%",
-                stock.name == null || stock.name.trim().isEmpty()
-                        ? stock.symbol : stock.name.trim() + " (" + stock.symbol + ")",
-                "", shares, stock.buyPrice, current, changePercent);
-    }
-
-    private void shareText(String text) {
-        Intent shareIntent = new Intent(Intent.ACTION_SEND);
-        shareIntent.setType("text/plain");
-        shareIntent.putExtra(Intent.EXTRA_TEXT, text);
         try {
-            startActivity(Intent.createChooser(shareIntent, "Share trades"));
-        } catch (android.content.ActivityNotFoundException error) {
+            TradeShareCard.share(requireContext(), TradeShareCard.draw(title, null, rows,
+                    portfolio ? (double) cashBalance : null, portfolio), title);
+        } catch (java.io.IOException | RuntimeException error) {
             AppLanguage.toast(getContext(), "No app is available to share this trade",
                     Toast.LENGTH_LONG).show();
         }
