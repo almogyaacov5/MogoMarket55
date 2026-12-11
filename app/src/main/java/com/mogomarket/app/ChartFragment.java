@@ -233,6 +233,8 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
     private String symbol = "SPY";
     private String interval = "1day";
     private String visibleChartRange = "1d";
+    /** The range picked since the app was opened, kept while moving between screens. */
+    private static String pickedRange;
     /** Candle size in minutes: 0 = daily (default), -1 = weekly, otherwise intraday minutes. */
     private int candleMinutes = 0;
     private static final int[] CANDLE_VALUES = {0, 1, 5, 15, 30, 60, 65, 90, 120, 240, -1};
@@ -396,6 +398,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         currentTFIndex = getTimeframeIndex(
                 prefs.getString(KEY_DEFAULT_TIMEFRAME, "1Y"));
         visibleChartRange = TIMEFRAMES[currentTFIndex][3];
+        if (pickedRange != null) showAsPickedRange(pickedRange);
         candleMinutes = prefs.getInt("chart_candle_minutes", 0);
         indMa20 = prefs.getBoolean("chart_ind_ma20", false);
         indMa50 = prefs.getBoolean("chart_ind_ma50", false);
@@ -593,6 +596,18 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         if (chartTickerTitle != null) chartTickerTitle.setText(displaySymbol);
     }
 
+    private void showAsPickedRange(String range) {
+        visibleChartRange = range;
+        for (int i = 0; i < TIMEFRAMES.length; i++) {
+            if (TIMEFRAMES[i][3].equals(range)) currentTFIndex = i;
+        }
+    }
+
+    /** A new default in the settings replaces the range picked earlier. */
+    static void forgetPickedRange() {
+        pickedRange = null;
+    }
+
     private void updateTimeframePickerLabel() {
         if (btnTimeframePicker == null) return;
         btnTimeframePicker.setText(TIMEFRAMES[currentTFIndex][0]);
@@ -616,6 +631,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         currentTFIndex = timeframeIndex;
         interval = TIMEFRAMES[timeframeIndex][1];
         visibleChartRange = TIMEFRAMES[timeframeIndex][3];
+        pickedRange = visibleChartRange;
         lastAnimatedKey = ""; // picking a range zooms to it, even the same one again
         updateTimeframePickerLabel();
         hideCrosshairInfo();
@@ -2894,7 +2910,9 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         new LAlertDialogBuilder(requireContext())
                 .setTitle("Visible chart range")
                 .setSingleChoiceItems(ranges, selected, (dialog, which) -> {
-                    visibleChartRange = rangeValues[which];
+                    pickedRange = rangeValues[which];
+                    showAsPickedRange(pickedRange);
+                    updateTimeframePickerLabel();
                     lastAnimatedKey = "";
                     hideCrosshairInfo();
                     dialog.dismiss();
