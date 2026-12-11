@@ -140,6 +140,8 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
             adapter.refreshPrices();
             loadHiddenQuotes();
         });
+        view.findViewById(R.id.btnPortfolioRules).setOnClickListener(
+                v -> TradingRules.showManager(requireContext()));
         view.findViewById(R.id.btnSharePortfolio).setOnClickListener(
                 v -> showPortfolioShareOptions());
         view.findViewById(R.id.btnIncomingShares).setOnClickListener(

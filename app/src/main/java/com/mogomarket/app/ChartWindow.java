@@ -50,6 +50,10 @@ final class ChartWindow {
         if (n == 0) return 0;
         long last = timestamps.get(n - 1);
         if ("1d".equals(range) || "5d".equals(range)) {
+            // Weekly candles: counting days would take five weeks for "5d".
+            if (n >= 3 && timestamps.get(n - 2) - timestamps.get(n - 3) >= 6 * DAY_MS) {
+                return firstAfter(timestamps, last - 7 * DAY_MS);
+            }
             int days = "1d".equals(range) ? 1 : 5;
             if (roundTheClock) {
                 return firstAfter(timestamps, last - ("1d".equals(range) ? 1 : 7) * DAY_MS);
@@ -78,6 +82,28 @@ final class ChartWindow {
             default: return 0;
         }
         return firstAfter(timestamps, cutoff.getTimeInMillis());
+    }
+
+    /** Index of the first candle of the last day that has candles. */
+    static int lastDayStart(List<Long> timestamps) {
+        int i = timestamps.size() - 1;
+        if (i < 0) return 0;
+        long day = timestamps.get(i) / DAY_MS;
+        while (i > 0 && timestamps.get(i - 1) / DAY_MS == day) i--;
+        return i;
+    }
+
+    /**
+     * The price the change over the visible range is measured from: the close just before the
+     * range, or the first open when the range reaches back to the first candle.
+     *
+     * @param previousClose yesterday's close, which is what a one day range starts from
+     */
+    static float rangeBase(List<Long> timestamps, List<Float> closes, float firstOpen,
+                           String range, boolean roundTheClock, float previousClose) {
+        if ("1d".equals(range) && !roundTheClock && previousClose > 0) return previousClose;
+        int start = startIndex(timestamps, range, roundTheClock);
+        return start > 0 ? closes.get(start - 1) : firstOpen;
     }
 
     private static int firstAfter(List<Long> timestamps, long cutoff) {

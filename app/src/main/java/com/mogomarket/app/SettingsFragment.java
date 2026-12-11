@@ -810,7 +810,7 @@ public class SettingsFragment extends Fragment {
             String current = prefs.getString(ChartFragment.KEY_DEFAULT_TIMEFRAME, "1Y");
             int selected = java.util.Arrays.asList(timeframes).indexOf(current);
             new LAlertDialogBuilder(requireContext())
-                    .setTitle("Default chart timeframe")
+                    .setTitle("Default visible range")
                     .setSingleChoiceItems(timeframes, Math.max(0, selected),
                             (dialog, which) -> {
                                 String timeframe = timeframes[which];
@@ -821,7 +821,7 @@ public class SettingsFragment extends Fragment {
                                 button.setText(timeframe);
                                 dialog.dismiss();
                                 AppLanguage.toast(requireContext(),
-                                        "Default chart timeframe saved",
+                                        "Default visible range saved",
                                         Toast.LENGTH_SHORT).show();
                             })
                     .setNegativeButton("Cancel", null)
@@ -832,25 +832,18 @@ public class SettingsFragment extends Fragment {
     private void setupChartChangePercentage(View v) {
         MaterialButton button = v.findViewById(R.id.btnChartChangePercentage);
         if (button == null) return;
-        String[] options = {"Selected timeframe", "Today"};
-        boolean showDaily = prefs.getBoolean(ChartFragment.KEY_CHANGE_PERCENT_DAILY, false);
-        button.setText(options[showDaily ? 1 : 0]);
-        button.setOnClickListener(view -> {
-            boolean currentlyDaily = prefs.getBoolean(
-                    ChartFragment.KEY_CHANGE_PERCENT_DAILY, false);
-            new LAlertDialogBuilder(requireContext())
-                    .setTitle("Chart change percentage")
-                    .setSingleChoiceItems(options, currentlyDaily ? 1 : 0, (dialog, which) -> {
-                        boolean daily = which == 1;
-                        prefs.edit()
-                                .putBoolean(ChartFragment.KEY_CHANGE_PERCENT_DAILY, daily)
-                                .apply();
-                        button.setText(options[which]);
-                        dialog.dismiss();
-                    })
-                    .setNegativeButton("Cancel", null)
-                    .show();
-        });
+        String[] options = ChartFragment.CHANGE_BASIS_LABELS;
+        button.setText(options[ChartFragment.changeBasis(prefs)]);
+        button.setOnClickListener(view -> new LAlertDialogBuilder(requireContext())
+                .setTitle("Chart change percentage")
+                .setSingleChoiceItems(options, ChartFragment.changeBasis(prefs),
+                        (dialog, which) -> {
+                            prefs.edit().putInt(ChartFragment.KEY_CHANGE_BASIS, which).apply();
+                            button.setText(options[which]);
+                            dialog.dismiss();
+                        })
+                .setNegativeButton("Cancel", null)
+                .show());
     }
 
     private void updateSymbolModeButton(MaterialButton btn) {

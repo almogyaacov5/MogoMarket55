@@ -9,6 +9,25 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class ChartWindowTest {
+    @Test
+    public void theChangeIsMeasuredFromTheCloseBeforeTheRange() {
+        java.util.List<Long> days = daily(10);
+        java.util.List<Float> closes = new java.util.ArrayList<>();
+        for (int i = 0; i < 10; i++) closes.add(100f + i);
+        // One day: yesterday's close. Five days: the close before them. All: the first open.
+        assertEquals(108f, ChartWindow.rangeBase(days, closes, 99f, "1d", false, 108f), 0f);
+        assertEquals(104f, ChartWindow.rangeBase(days, closes, 99f, "5d", false, 108f), 0f);
+        assertEquals(99f, ChartWindow.rangeBase(days, closes, 99f, "max", false, 108f), 0f);
+    }
+
+    @Test
+    public void weeklyCandlesDoNotTurnFiveDaysIntoFiveWeeks() {
+        java.util.List<Long> weeks = new java.util.ArrayList<>();
+        for (int i = 0; i < 10; i++) weeks.add(i * 7L * 86_400_000L);
+        assertEquals(9, ChartWindow.startIndex(weeks, "5d", false));
+        assertEquals(9, ChartWindow.lastDayStart(weeks));
+    }
+
     private static final long DAY = 24L * 60 * 60 * 1000;
 
     private static List<Long> daily(int count) {
