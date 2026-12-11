@@ -1,6 +1,7 @@
 package com.mogomarket.app;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
 
 import org.junit.Test;
 
@@ -31,5 +32,15 @@ public class ChartWindowTest {
         assertEquals("7d", ChartWindow.historyRange(1));
         assertEquals("60d", ChartWindow.historyRange(15));
         assertEquals("730d", ChartWindow.historyRange(60));
+    }
+
+    @Test
+    public void aNewRangeOverTheSameCandlesIsANewView() {
+        List<Long> candles = daily(400);
+        String year = ChartWindow.viewKey("SPY", true, "1y", 0, candles);
+
+        assertEquals(year, ChartWindow.viewKey("SPY", true, "1y", 0, candles));
+        assertNotEquals(year, ChartWindow.viewKey("SPY", true, "1mo", 0, candles));
+        assertNotEquals(year, ChartWindow.viewKey("SPY", true, "1y", -1, candles));
     }
 }
