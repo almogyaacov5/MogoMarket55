@@ -995,6 +995,11 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
             // press fires in the middle of a swipe. See trackLongPress.
             @Override public void onChartLongPressed(MotionEvent me) {}
             @Override public void onChartDoubleTapped(MotionEvent me) {
+                // A double tap on the volume, an average or the line edits it; elsewhere it
+                // switches full screen.
+                com.github.mikephil.charting.charts.BarLineChartBase<?> chart = visiblePriceChart();
+                Runnable edit = chart == null ? null : editableAt(chart, me.getX(), me.getY());
+                if (edit != null) { edit.run(); return; }
                 if (isFullscreen) exitFullscreen(); else enterFullscreen();
             }
             @Override public void onChartSingleTapped(MotionEvent me) {
@@ -1034,22 +1039,88 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
      */
     private void forwardPaneTouchesToCrosshair(CombinedChart pane) {
         if (pane == null) return;
+        // A double tap on a lower pane edits it: the volume bars or the indicator.
+        android.view.GestureDetector doubleTap = new android.view.GestureDetector(
+                requireContext(), new android.view.GestureDetector.SimpleOnGestureListener() {
+            @Override public boolean onDoubleTap(MotionEvent e) {
+                if (isCrosshairActive) return false;
+                if (pane == volumeChart) showVolumeDialog(); else showIndicatorsDialog();
+                return true;
+            }
+        });
         pane.setOnTouchListener((view, event) -> {
             com.github.mikephil.charting.charts.BarLineChartBase<?> chart = visiblePriceChart();
             if (chart == null) return false;
+            if (!isCrosshairActive) doubleTap.onTouchEvent(event);
             boolean forwarding = activeCrosshairChart == chart;
             if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
-                if (!isCrosshairActive) return false;
+                if (!isCrosshairActive) return true;
                 if (view.getParent() != null) view.getParent().requestDisallowInterceptTouchEvent(true);
                 forwarding = true;
             }
-            if (!forwarding) return false;
+            if (!forwarding) return true;
             MotionEvent copy = MotionEvent.obtain(event);
             copy.offsetLocation(view.getLeft() - chart.getLeft(), view.getTop() - chart.getTop());
             chart.dispatchTouchEvent(copy);
             copy.recycle();
             return true;
         });
+    }
+
+    /**
+     * What a double tap at this point of the price chart edits: the volume bars drawn on the chart,
+     * a moving average or the Bollinger bands, or the price line. Null when there is nothing there.
+     */
+    @Nullable
+    private Runnable editableAt(com.github.mikephil.charting.charts.BarLineChartBase<?> chart,
+                                float x, float y) {
+        if (chart.getData() == null) return null;
+        android.graphics.RectF content = chart.getViewPortHandler().getContentRect();
+        if (!content.contains(x, y)) return null;
+        float reach = dpToPx(22);
+        com.github.mikephil.charting.utils.MPPointD at = chart.getTransformer(
+                YAxis.AxisDependency.LEFT).getValuesByTouchPoint(x, y);
+        float dataX = (float) at.x;
+        com.github.mikephil.charting.utils.MPPointD.recycleInstance(at);
+        Object firstSet = chart.getData().getDataSetCount() > 0
+                ? chart.getData().getDataSetByIndex(0) : null;
+        boolean volumeHit = false;
+        for (Object o : chart.getData().getDataSets()) {
+            if (o instanceof LineDataSet) {
+                LineDataSet ds = (LineDataSet) o;
+                if (!ds.isVisible()) continue;
+                String label = ds.getLabel() == null ? "" : ds.getLabel();
+                boolean average = label.startsWith("MA ") || label.startsWith("Bollinger")
+                        || label.equals("150-day MA")
+                        || (label.isEmpty() && (ds.getColor() & 0xFFFFFF) == 0x90A4AE);
+                boolean priceLine = !isCandleStick && o == firstSet;
+                if (!average && !priceLine) continue;
+                Entry e = ds.getEntryForXValue(dataX, Float.NaN,
+                        com.github.mikephil.charting.data.DataSet.Rounding.CLOSEST);
+                if (e == null) continue;
+                com.github.mikephil.charting.utils.MPPointD p = chart.getTransformer(
+                        ds.getAxisDependency()).getPixelForValues(e.getX(), e.getY());
+                float py = (float) p.y;
+                float px = (float) p.x;
+                com.github.mikephil.charting.utils.MPPointD.recycleInstance(p);
+                if (Math.abs(py - y) <= reach && Math.abs(px - x) <= reach * 2) {
+                    return priceLine ? (Runnable) this::showLineStyleDialog
+                            : (Runnable) this::showIndicatorsDialog;
+                }
+            } else if (o instanceof BarDataSet && ((BarDataSet) o).isVisible()
+                    && "Volume".equals(((BarDataSet) o).getLabel())) {
+                BarDataSet ds = (BarDataSet) o;
+                BarEntry e = ds.getEntryForXValue(dataX, Float.NaN,
+                        com.github.mikephil.charting.data.DataSet.Rounding.CLOSEST);
+                if (e == null) continue;
+                com.github.mikephil.charting.utils.MPPointD p = chart.getTransformer(
+                        ds.getAxisDependency()).getPixelForValues(e.getX(), e.getY());
+                float top = (float) p.y;
+                com.github.mikephil.charting.utils.MPPointD.recycleInstance(p);
+                if (y >= top - dpToPx(6) && Math.abs(e.getX() - dataX) <= 0.6f) volumeHit = true;
+            }
+        }
+        return volumeHit ? (Runnable) this::showVolumeDialog : null;
     }
 
     /** Starts the long-press timer on touch, and stops it as soon as the finger moves. */
@@ -1917,6 +1988,14 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                                     .edit()
                                     .putBoolean("chart_show_volume", showVolume)
                                     .putBoolean("chart_volume_separate", volumeSeparate).apply();
+                            refreshCandlesSafely();
+                        })
+                .chips("BAR COLORS", new String[]{"By candle", "By daily change"},
+                        volumeColorByOpen ? 0 : 1, which -> {
+                            volumeColorByOpen = which == 0;
+                            requireActivity().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                                    .edit().putBoolean("chart_volume_color_open", volumeColorByOpen)
+                                    .apply();
                             refreshCandlesSafely();
                         })
                 .show("Close", null);
