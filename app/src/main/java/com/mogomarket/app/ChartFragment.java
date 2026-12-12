@@ -490,7 +490,6 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         btnExpandChart     = v.findViewById(R.id.btnExpandChart);
         btnExitFullscreen  = v.findViewById(R.id.btnExitFullscreen);
         btnAutoScaleView   = v.findViewById(R.id.btnAutoScale);
-        btnCrosshair       = v.findViewById(R.id.btnCrosshair);
         btnDrawTools       = v.findViewById(R.id.btnDrawTools);
         chartCardInfo      = v.findViewById(R.id.chartCardInfo);
         priceText          = v.findViewById(R.id.priceText);
@@ -1130,13 +1129,6 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
 
     private void updateCrosshairButton() {
         updateDrawToolsButton();
-        if (btnCrosshair == null) return;
-        Context context = btnCrosshair.getContext();
-        btnCrosshair.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
-                isCrosshairActive ? context.getColor(R.color.chart_gold)
-                        : android.graphics.Color.TRANSPARENT));
-        btnCrosshair.setTextColor(context.getColor(
-                isCrosshairActive ? R.color.chart_ticker_text : R.color.chart_text));
     }
 
     /**
@@ -1294,7 +1286,6 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
     private boolean panTracking = false, panVertical = false;
     private boolean manualPriceScale = false;
     private View btnAutoScaleView;
-    private com.google.android.material.button.MaterialButton btnCrosshair;
     private boolean panDecided = false;
     private boolean axisDragging = false, axisDragMoved = false;
     private float axisDragStartY, axisDragStartMin, axisDragStartMax;
@@ -1434,7 +1425,9 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         float price = (float) values.y;
         com.github.mikephil.charting.utils.MPPointD.recycleInstance(values);
         int snapIndex = Math.max(0, Math.min(Math.round(dataX), dateLabels.size() - 1));
-        if (magnetLevel > 0 && snapIndex < currentEntries.size()) {
+        // The magnet only helps when a line or the measure arrow is being placed; a plain + moves freely.
+        boolean placing = drawMode != 0 || measureStage == 1 || measureStage == 2;
+        if (magnetLevel > 0 && placing && snapIndex < currentEntries.size()) {
             // Magnet: the candle's centre and its nearest open/high/low/close. A strong magnet
             // always jumps there; a weak one only when the + is already close to it.
             CandleEntry c = currentEntries.get(snapIndex);
@@ -1773,7 +1766,6 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
 
         if (btnExitFullscreen != null) btnExitFullscreen.setOnClickListener(v -> exitFullscreen());
         if (btnAutoScaleView != null) btnAutoScaleView.setOnClickListener(v -> resetPriceScale());
-        if (btnCrosshair != null) btnCrosshair.setOnClickListener(v -> toggleCrosshair());
         if (btnDrawTools != null) btnDrawTools.setOnClickListener(v -> showDrawingDialog());
     }
 
@@ -2003,7 +1995,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         if (getContext() == null) return;
         int picked = magnetLevel == 2 ? 0 : magnetLevel == 1 ? 1 : 2;
         ChoiceSheet.create(requireContext(), isChartDark, "Crosshair magnet",
-                "How strongly the + snaps to a candle's open, high, low and close")
+                "For lines and the measure arrow: how strongly the + snaps to a candle's open, high, low and close")
                 .options(null,
                         new String[]{"Strong magnet", "Weak magnet", "No magnet"},
                         new String[]{"Always jumps to the nearest candle level",
