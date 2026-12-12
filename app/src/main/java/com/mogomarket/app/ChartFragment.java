@@ -1022,6 +1022,33 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
             lineChart.setOnChartGestureListener(gestureListener);
             attachCrosshairTouchListener(lineChart);
         }
+        forwardPaneTouchesToCrosshair(volumeChart);
+        forwardPaneTouchesToCrosshair(indicatorChart);
+    }
+
+    /**
+     * The + line runs down through the volume and indicator panes. While the + is up, a finger on
+     * one of those panes drags it just like a finger on the price chart (and a tap there acts like
+     * a tap on the chart), so the + can be moved from anywhere under it.
+     */
+    private void forwardPaneTouchesToCrosshair(CombinedChart pane) {
+        if (pane == null) return;
+        pane.setOnTouchListener((view, event) -> {
+            com.github.mikephil.charting.charts.BarLineChartBase<?> chart = visiblePriceChart();
+            if (chart == null) return false;
+            boolean forwarding = activeCrosshairChart == chart;
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                if (!isCrosshairActive) return false;
+                if (view.getParent() != null) view.getParent().requestDisallowInterceptTouchEvent(true);
+                forwarding = true;
+            }
+            if (!forwarding) return false;
+            MotionEvent copy = MotionEvent.obtain(event);
+            copy.offsetLocation(view.getLeft() - chart.getLeft(), view.getTop() - chart.getTop());
+            chart.dispatchTouchEvent(copy);
+            copy.recycle();
+            return true;
+        });
     }
 
     /** Starts the long-press timer on touch, and stops it as soon as the finger moves. */
