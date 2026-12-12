@@ -36,9 +36,9 @@ public class SplashActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdgeHelper.enable(this);
+        // Edge to edge: the system bars are transparent and the black gradient shows behind them
+        // (setStatusBarColor/setNavigationBarColor are deprecated from Android 15).
         Window window = getWindow();
-        window.setStatusBarColor(android.graphics.Color.BLACK);
-        window.setNavigationBarColor(android.graphics.Color.BLACK);
         WindowInsetsControllerCompat bars =
                 new WindowInsetsControllerCompat(window, window.getDecorView());
         bars.setAppearanceLightStatusBars(false);

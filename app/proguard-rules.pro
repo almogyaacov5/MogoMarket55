@@ -29,7 +29,9 @@
 }
 
 # Navigation XML resolves fragment classes by name and instantiates them reflectively.
--keep,allowoptimization class * extends androidx.fragment.app.Fragment {
+# Only our own fragments: a rule for every Fragment kept unused library dialogs (such as the
+# Material date picker, which calls deprecated bar color APIs) and hurt R8 optimization.
+-keep,allowoptimization class com.mogomarket.app.** extends androidx.fragment.app.Fragment {
     public <init>();
 }
 -keep,allowoptimization class androidx.navigation.fragment.NavHostFragment {
