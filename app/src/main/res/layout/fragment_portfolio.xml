@@ -530,23 +530,6 @@
                 android:gravity="end">
 
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnPortfolioCardInfo"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="36dp"
-                    android:layout_marginEnd="2dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:minWidth="0dp"
-                    android:minHeight="0dp"
-                    android:paddingHorizontal="8dp"
-                    android:paddingVertical="0dp"
-                    android:text="Card info"
-                    android:textAllCaps="false"
-                    android:textColor="@color/pf_4da3ff"
-                    android:textSize="11sp" />
-
-                <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnPortfolioRules"
                     style="@style/Widget.Material3.Button.TextButton"
                     android:layout_width="wrap_content"

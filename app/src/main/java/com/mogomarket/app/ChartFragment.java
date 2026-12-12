@@ -312,6 +312,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
     /** ATR in the lower pane: 0 dollars, 1 percent of the price. */
     private int atrUnit;
     private com.google.android.material.button.MaterialButton btnDrawTools;
+    private TextView chartCardInfo;
     private int chartRequestGeneration;
     private com.github.mikephil.charting.charts.BarLineChartBase<?> activeCrosshairChart;
     // מונע טעינה כפולה — onCreateView לא יטען, onViewCreated יטען
@@ -491,6 +492,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         btnAutoScaleView   = v.findViewById(R.id.btnAutoScale);
         btnCrosshair       = v.findViewById(R.id.btnCrosshair);
         btnDrawTools       = v.findViewById(R.id.btnDrawTools);
+        chartCardInfo      = v.findViewById(R.id.chartCardInfo);
         priceText          = v.findViewById(R.id.priceText);
         changeText         = v.findViewById(R.id.changeText);
         if (changeText != null) changeText.setOnClickListener(x -> showChangeBasisDialog());
@@ -1843,6 +1845,8 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         }
         tiles.add(new Object[]{"\uD83D\uDCF7", "Save image", "To the gallery", false,
                 (Runnable) this::saveChartImage});
+        tiles.add(new Object[]{"\u2139", "Card info", cardInfoSummary(),
+                StockMetrics.anyShown(context), (Runnable) this::showCardInfoSheet});
         tiles.add(new Object[]{"\u2248", "Indicators", indicatorSummary(),
                 !"None".equals(indicatorSummary()), (Runnable) this::showIndicatorsDialog});
         tiles.add(new Object[]{"\uD83D\uDD14", "Price alert",
@@ -1922,6 +1926,70 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                                     .putBoolean("chart_show_volume", showVolume)
                                     .putBoolean("chart_volume_separate", volumeSeparate).apply();
                             refreshCandlesSafely();
+                        })
+                .show("Close", null);
+    }
+
+    private String cardInfoSummary() {
+        Context context = requireContext();
+        int atr = StockMetrics.atrMode(context);
+        boolean cap = StockMetrics.capMode(context) != 0;
+        if (atr == StockMetrics.ATR_OFF && !cap) return "Off";
+        String atrText = atr == StockMetrics.ATR_DOLLARS ? "ATR dollars"
+                : atr == StockMetrics.ATR_PERCENT ? "ATR percent"
+                : atr == StockMetrics.ATR_BOTH ? "ATR both" : "";
+        return cap ? (atrText.isEmpty() ? "Market cap" : atrText + " + cap") : atrText;
+    }
+
+    /** The ATR and the market cap at the top right of the chart, as the user chose. */
+    private void updateChartCardInfo() {
+        if (chartCardInfo == null || getContext() == null) return;
+        Context context = requireContext();
+        if (!StockMetrics.anyShown(context) || symbol == null) {
+            chartCardInfo.setVisibility(View.GONE);
+            return;
+        }
+        String sym = symbol;
+        StockMetrics.Info info = StockMetrics.cached(context, sym);
+        showChartCardInfo(info);
+        if (!StockMetrics.isFresh(info)) {
+            StockMetrics.load(context, sym, fresh -> {
+                if (isAdded() && sym.equals(symbol)) showChartCardInfo(fresh);
+            });
+        }
+    }
+
+    private void showChartCardInfo(StockMetrics.Info info) {
+        if (chartCardInfo == null || getContext() == null) return;
+        String text = StockMetrics.cardText(requireContext(), info, lastPrice);
+        chartCardInfo.setText(text);
+        chartCardInfo.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
+        // Full screen has the exit button in this corner.
+        ViewGroup.MarginLayoutParams p = (ViewGroup.MarginLayoutParams) chartCardInfo.getLayoutParams();
+        p.setMarginEnd(dpToPx(isFullscreen ? 64 : 10));
+        chartCardInfo.setLayoutParams(p);
+    }
+
+    /** What the ATR and the market cap look like at the top right of the chart. */
+    private void showCardInfoSheet() {
+        Context context = requireContext();
+        android.content.SharedPreferences prefs = context.getSharedPreferences(
+                StockMetrics.PREFS_NAME, Context.MODE_PRIVATE);
+        ChoiceSheet.create(context, isChartDark, "Card info",
+                "Extra numbers at the top right of the chart")
+                .options("ATR (14 DAYS)",
+                        new String[]{"Hidden", "Dollars", "Percent", "Both"},
+                        new String[]{"No ATR on the chart", "How many dollars the price travels a day",
+                                "The same, as a percent of the price", "Dollars and percent"},
+                        new String[]{"\u2715", "$", "%", "$ %"},
+                        StockMetrics.atrMode(context), false, which -> {
+                            prefs.edit().putInt(StockMetrics.KEY_ATR, which).apply();
+                            updateChartCardInfo();
+                        })
+                .chips("MARKET CAP", new String[]{"Hidden", "Show"},
+                        StockMetrics.capMode(context), which -> {
+                            prefs.edit().putInt(StockMetrics.KEY_CAP, which).apply();
+                            updateChartCardInfo();
                         })
                 .show("Close", null);
     }
@@ -3878,6 +3946,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                 currentVolumes.clear();
                 currentVolumes.addAll(pendingVolumes);
                 lastPrice = lastClose;
+                updateChartCardInfo();
                 boolean crypto = sym.contains(":");
                 rangeStartIndex = ChartWindow.startIndex(timestamps,
                         crypto ? visibleChartRange : effectiveRange(visibleChartRange), crypto);
