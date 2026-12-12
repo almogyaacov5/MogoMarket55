@@ -303,7 +303,15 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
     private List<Float> pendingVolumes = new ArrayList<>();
     private float lastPrice = 0f;
     private boolean isManualSelection = false;
-    private boolean magnetMode;
+    /** 0 = no magnet, 1 = weak (snaps only close to a candle level), 2 = strong (always snaps). */
+    private int magnetLevel;
+    /** The measuring arrow: 0 off, 1 waiting for the start, 2 waiting for the end, 3 shown. */
+    private int measureStage;
+    private int measureStartIndex;
+    private float measureStartPrice;
+    /** ATR in the lower pane: 0 dollars, 1 percent of the price. */
+    private int atrUnit;
+    private com.google.android.material.button.MaterialButton btnDrawTools;
     private int chartRequestGeneration;
     private com.github.mikephil.charting.charts.BarLineChartBase<?> activeCrosshairChart;
     // מונע טעינה כפולה — onCreateView לא יטען, onViewCreated יטען
@@ -414,7 +422,9 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         showVolume = prefs.getBoolean("chart_show_volume", true);
         volumeColorByOpen = prefs.getBoolean("chart_volume_color_open", false);
         volumeSeparate = prefs.getBoolean("chart_volume_separate", true);
-        magnetMode = prefs.getBoolean("chart_magnet", false);
+        magnetLevel = prefs.getInt("chart_magnet_level",
+                prefs.getBoolean("chart_magnet", false) ? 2 : 0);
+        atrUnit = prefs.getInt("chart_atr_unit", 0);
         currentTFIndex = getTimeframeIndex(
                 prefs.getString(KEY_DEFAULT_TIMEFRAME, "1Y"));
         visibleChartRange = TIMEFRAMES[currentTFIndex][3];
@@ -480,6 +490,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         btnExitFullscreen  = v.findViewById(R.id.btnExitFullscreen);
         btnAutoScaleView   = v.findViewById(R.id.btnAutoScale);
         btnCrosshair       = v.findViewById(R.id.btnCrosshair);
+        btnDrawTools       = v.findViewById(R.id.btnDrawTools);
         priceText          = v.findViewById(R.id.priceText);
         changeText         = v.findViewById(R.id.changeText);
         if (changeText != null) changeText.setOnClickListener(x -> showChangeBasisDialog());
@@ -683,15 +694,18 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         if (getContext() == null) return;
         SharedPreferences prefs =
                 requireContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        new LAlertDialogBuilder(requireContext())
-                .setTitle("Chart change percentage")
-                .setSingleChoiceItems(CHANGE_BASIS_LABELS, changeBasis(prefs), (dialog, which) -> {
-                    prefs.edit().putInt(KEY_CHANGE_BASIS, which).apply();
-                    dialog.dismiss();
-                    fetchStockData(symbol, interval);
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+        ChoiceSheet.create(requireContext(), isChartDark, "Chart change percentage",
+                "What the percentage under the price is measured from")
+                .options(null, CHANGE_BASIS_LABELS,
+                        new String[]{"From the first candle on screen to the last",
+                                "Since the last close, like most apps",
+                                "Since the price the day opened at"},
+                        new String[]{"\u2194", "\u21A9", "\u2600"},
+                        changeBasis(prefs), true, which -> {
+                            prefs.edit().putInt(KEY_CHANGE_BASIS, which).apply();
+                            fetchStockData(symbol, interval);
+                        })
+                .show("Cancel", null);
     }
 
     /** A titled grid of buttons in the chart menu; picking one closes the menu. */
@@ -1086,6 +1100,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
     }
 
     private void updateCrosshairButton() {
+        updateDrawToolsButton();
         if (btnCrosshair == null) return;
         Context context = btnCrosshair.getContext();
         btnCrosshair.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
@@ -1232,7 +1247,8 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                 crosshairDismissGesture = false;
                 if (tapped) {
                     // While drawing, a tap drops a point where the + is; otherwise it hides the +.
-                    if (drawMode != 0) placeDrawPointAtCrosshair();
+                    if (measureStage == 1 || measureStage == 2) placeMeasurePoint();
+                    else if (drawMode != 0) placeDrawPointAtCrosshair();
                     else hideCrosshairInfo();
                 }
             }
@@ -1389,24 +1405,29 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         float price = (float) values.y;
         com.github.mikephil.charting.utils.MPPointD.recycleInstance(values);
         int snapIndex = Math.max(0, Math.min(Math.round(dataX), dateLabels.size() - 1));
-        if (magnetMode && snapIndex < currentEntries.size()) {
-            // Magnet: jump to the candle's centre and to its nearest open/high/low/close.
+        if (magnetLevel > 0 && snapIndex < currentEntries.size()) {
+            // Magnet: the candle's centre and its nearest open/high/low/close. A strong magnet
+            // always jumps there; a weak one only when the + is already close to it.
             CandleEntry c = currentEntries.get(snapIndex);
             float[] levels = isCandleStick
                     ? new float[]{c.getOpen(), c.getHigh(), c.getLow(), c.getClose()}
                     : new float[]{c.getClose()};
             float best = levels[0];
             for (float lv : levels) if (Math.abs(lv - price) < Math.abs(best - price)) best = lv;
-            price = best;
-            dataX = snapIndex;
             com.github.mikephil.charting.utils.MPPointD px = chart.getTransformer(
                     com.github.mikephil.charting.components.YAxis.AxisDependency.LEFT)
-                    .getPixelForValues(snapIndex, price);
-            x = Math.max(content.left, Math.min((float) px.x, content.right));
-            y = Math.max(content.top, Math.min((float) px.y, content.bottom));
+                    .getPixelForValues(snapIndex, best);
+            float snapX = Math.max(content.left, Math.min((float) px.x, content.right));
+            float snapY = Math.max(content.top, Math.min((float) px.y, content.bottom));
             com.github.mikephil.charting.utils.MPPointD.recycleInstance(px);
-            freeCrosshairX = x;
-            freeCrosshairY = y;
+            if (magnetLevel == 2 || Math.hypot(snapX - x, snapY - y) <= dpToPx(22)) {
+                price = best;
+                dataX = snapIndex;
+                x = snapX;
+                y = snapY;
+                freeCrosshairX = x;
+                freeCrosshairY = y;
+            }
         }
         crosshairIndex = snapIndex;
         crosshairValue = price;
@@ -1434,6 +1455,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         }
         int dateIndex = Math.max(0, Math.min(Math.round(dataX), dateLabels.size() - 1));
         showCrosshairInfo(price, dateIndex);
+        if (measureStage == 2) updateMeasureDisplay(chart);
     }
 
     private void updateTickerButtonLabel() {
@@ -1697,7 +1719,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
 
         if (btnMagnetMode != null) {
             updateMagnetModeLabel();
-            btnMagnetMode.setOnClickListener(v -> toggleMagnet());
+            btnMagnetMode.setOnClickListener(v -> showMagnetSheet());
         }
 
         if (btnChartThemeToggle != null) {
@@ -1723,6 +1745,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         if (btnExitFullscreen != null) btnExitFullscreen.setOnClickListener(v -> exitFullscreen());
         if (btnAutoScaleView != null) btnAutoScaleView.setOnClickListener(v -> resetPriceScale());
         if (btnCrosshair != null) btnCrosshair.setOnClickListener(v -> toggleCrosshair());
+        if (btnDrawTools != null) btnDrawTools.setOnClickListener(v -> showDrawingDialog());
     }
 
     private void showChartMenu(View anchor) {
@@ -1791,20 +1814,16 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                     LINE_COLOR_NAMES[lineColorIndex()], false,
                     (Runnable) this::showLineStyleDialog});
         }
-        tiles.add(new Object[]{"\u2195", "Measure", "Change between two points", false,
-                (Runnable) this::startMeasure});
         tiles.add(new Object[]{"\uD83D\uDCF7", "Save image", "To the gallery", false,
                 (Runnable) this::saveChartImage});
         tiles.add(new Object[]{"\u2248", "Indicators", indicatorSummary(),
                 !"None".equals(indicatorSummary()), (Runnable) this::showIndicatorsDialog});
-        tiles.add(new Object[]{"\u270E", "Drawing tools", drawingsSummary(), drawMode != 0,
-                (Runnable) this::showDrawingDialog});
         tiles.add(new Object[]{"\uD83D\uDD14", "Price alert",
                 isCrosshairActive ? "At crosshair" : "Set alert", false,
                 (Runnable) () -> showChartAlertDialog(
                         isCrosshairActive ? crosshairPriceValue : lastPrice)});
-        tiles.add(new Object[]{"\u271B", "Crosshair magnet", magnetMode ? "On" : "Off", magnetMode,
-                (Runnable) this::toggleMagnet});
+        tiles.add(new Object[]{"\u271B", "Crosshair magnet", magnetSummary(), magnetLevel != 0,
+                (Runnable) this::showMagnetSheet});
         tiles.add(new Object[]{"\u25AE", "Volume", volumeSummary(), showVolume,
                 (Runnable) this::showVolumeDialog});
         if (showVolume) {
@@ -1860,35 +1879,57 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
 
     /** Volume: off, in its own pane, or drawn on the price chart (candles only). */
     private void showVolumeDialog() {
-        String[] items = {"No volume", "Own pane under the chart", "On the price chart (candles)"};
         int current = !showVolume ? 0 : (volumeSeparate ? 1 : 2);
-        new LAlertDialogBuilder(requireContext())
-                .setTitle("Volume")
-                .setSingleChoiceItems(items, current, (dlg, which) -> {
-                    showVolume = which != 0;
-                    if (which != 0) volumeSeparate = which == 1;
-                    requireActivity().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
-                            .putBoolean("chart_show_volume", showVolume)
-                            .putBoolean("chart_volume_separate", volumeSeparate).apply();
-                    dlg.dismiss();
-                    refreshCandlesSafely();
-                })
-                .setNegativeButton("Close", null)
-                .show();
+        ChoiceSheet.create(requireContext(), isChartDark, "Volume", "Where to show the trading volume")
+                .options(null,
+                        new String[]{"No volume", "Own pane under the chart",
+                                "On the price chart (candles)"},
+                        new String[]{"Hide the volume bars", "A separate strip below the candles",
+                                "Bars at the bottom of the candles"},
+                        new String[]{"\u2715", "\u25A4", "\u25A5"},
+                        current, true, which -> {
+                            showVolume = which != 0;
+                            if (which != 0) volumeSeparate = which == 1;
+                            requireActivity().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                                    .edit()
+                                    .putBoolean("chart_show_volume", showVolume)
+                                    .putBoolean("chart_volume_separate", volumeSeparate).apply();
+                            refreshCandlesSafely();
+                        })
+                .show("Close", null);
     }
 
-    private void toggleMagnet() {
-        magnetMode = !magnetMode;
-        requireActivity().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                .edit().putBoolean("chart_magnet", magnetMode).apply();
+    private String magnetSummary() {
+        return magnetLevel == 2 ? "Strong" : magnetLevel == 1 ? "Weak" : "Off";
+    }
+
+    /** The magnet: how strongly the + snaps to a candle's open, high, low and close. */
+    private void showMagnetSheet() {
+        if (getContext() == null) return;
+        int picked = magnetLevel == 2 ? 0 : magnetLevel == 1 ? 1 : 2;
+        ChoiceSheet.create(requireContext(), isChartDark, "Crosshair magnet",
+                "How strongly the + snaps to a candle's open, high, low and close")
+                .options(null,
+                        new String[]{"Strong magnet", "Weak magnet", "No magnet"},
+                        new String[]{"Always jumps to the nearest candle level",
+                                "Snaps only when the + is already close to a level",
+                                "The + moves freely"},
+                        new String[]{"\u25C9", "\u25CE", "\u25CB"},
+                        picked, true,
+                        which -> setMagnetLevel(which == 0 ? 2 : which == 1 ? 1 : 0))
+                .show("Close", null);
+    }
+
+    private void setMagnetLevel(int level) {
+        magnetLevel = level;
+        requireActivity().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+                .putInt("chart_magnet_level", level)
+                .putBoolean("chart_magnet", level > 0).apply();
         updateMagnetModeLabel();
         if (isCrosshairActive) {
             com.github.mikephil.charting.charts.BarLineChartBase<?> chart = visiblePriceChart();
             if (chart != null) updateFreeCrosshair(chart, freeCrosshairX, freeCrosshairY);
         }
-        AppLanguage.toast(requireContext(), magnetMode
-                ? "Magnet on: the + snaps to open / high / low / close"
-                : "Magnet off: the + moves freely", Toast.LENGTH_SHORT).show();
     }
 
     private com.github.mikephil.charting.charts.BarLineChartBase<?> visiblePriceChart() {
@@ -2356,6 +2397,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         List<com.github.mikephil.charting.components.LegendEntry> legend = new ArrayList<>();
         com.github.mikephil.charting.components.Legend.LegendForm line =
                 com.github.mikephil.charting.components.Legend.LegendForm.LINE;
+        if (indPane != 3) left.setValueFormatter(null);
         if (indPane == 3) {
             float[] high = new float[n];
             float[] low = new float[n];
@@ -2363,15 +2405,33 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                 high[i] = entries.get(i).getHigh();
                 low[i] = entries.get(i).getLow();
             }
-            LineDataSet ds = lineSet(Indicators.atr(high, low, c, 14), "ATR 14", 0xFF26A69A);
+            float[] atrValues = Indicators.atr(high, low, c, 14);
+            float lastAtr = Float.NaN;
+            for (int i = 0; i < atrValues.length; i++) {
+                if (Float.isNaN(atrValues[i])) continue;
+                if (atrUnit == 1 && c[i] > 0f) atrValues[i] = atrValues[i] / c[i] * 100f;
+                lastAtr = atrValues[i];
+            }
+            LineDataSet ds = lineSet(atrValues, "ATR 14", 0xFF26A69A);
             if (ds == null) { setIndicatorPaneVisible(false); return; }
             ds.setLineWidth(1.6f);
             data.setData(new LineData(ds));
             left.resetAxisMinimum();
             left.resetAxisMaximum();
             left.setLabelCount(3, false);
-            legend.add(new com.github.mikephil.charting.components.LegendEntry("ATR 14", line,
+            String atrText = "ATR 14";
+            if (!Float.isNaN(lastAtr)) {
+                atrText += atrUnit == 1
+                        ? String.format(Locale.US, "  %.2f%%", lastAtr)
+                        : "  $" + formatPrice(lastAtr, symbol);
+            }
+            legend.add(new com.github.mikephil.charting.components.LegendEntry(atrText, line,
                     10f, 2f, null, 0xFF26A69A));
+            left.setValueFormatter(atrUnit == 1 ? new ValueFormatter() {
+                @Override public String getFormattedValue(float value) {
+                    return String.format(Locale.US, "%.1f%%", value);
+                }
+            } : null);
         } else if (indPane == 1) {
             LineDataSet ds = lineSet(Indicators.rsi(c, 14), "RSI 14", 0xFFAB47BC);
             if (ds == null) { setIndicatorPaneVisible(false); return; }
@@ -2504,37 +2564,38 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
     }
 
     private void showIndicatorsDialog() {
-        String[] items = {"MA 20", "MA 50", "MA 200", "MA 150 (daily)", "Bollinger Bands (20, 2)",
-                "RSI (14) - lower pane", "MACD (12, 26, 9) - lower pane",
-                "ATR (14) - lower pane"};
-        boolean[] checked = {indMa20, indMa50, indMa200, showMa150, indBoll,
-                indPane == 1, indPane == 2, indPane == 3};
-        new LAlertDialogBuilder(requireContext())
-                .setTitle("Indicators")
-                .setMultiChoiceItems(items, checked, (dlg, which, isChecked) -> {
-                    checked[which] = isChecked;
-                    // There is one lower pane: ticking one of its indicators unticks the rest.
-                    if (isChecked && which >= 5) {
-                        for (int other = 5; other < checked.length; other++) {
-                            if (other == which) continue;
-                            checked[other] = false;
-                            ((AlertDialog) dlg).getListView().setItemChecked(other, false);
-                        }
-                    }
-                })
-                .setPositiveButton("Apply", (dlg, w) -> {
-                    indMa20 = checked[0];
-                    indMa50 = checked[1];
-                    indMa200 = checked[2];
-                    boolean wantMa150 = checked[3];
-                    indBoll = checked[4];
-                    indPane = checked[5] ? 1 : checked[6] ? 2 : checked[7] ? 3 : 0;
+        boolean[] onPrice = {indMa20, indMa50, indMa200, showMa150, indBoll};
+        boolean[] pane = {indPane == 1, indPane == 2, indPane == 3};
+        int[] unit = {atrUnit};
+        ChoiceSheet.create(requireContext(), isChartDark, "Indicators",
+                "Averages and bands on the price, and one extra pane below")
+                .checks("ON THE PRICE",
+                        new String[]{"MA 20", "MA 50", "MA 200", "MA 150 (daily)",
+                                "Bollinger Bands (20, 2)"},
+                        null, onPrice, Integer.MAX_VALUE, () -> {})
+                .checks("LOWER PANE (ONE AT A TIME)",
+                        new String[]{"RSI (14)", "MACD (12, 26, 9)", "ATR (14)"},
+                        new String[]{"Strength of the move, 0 to 100",
+                                "Momentum and its signal line",
+                                "How far a candle usually travels"},
+                        pane, 0, () -> {})
+                .chips("ATR SHOWN IN", new String[]{"Dollars ($)", "Percent (%)"}, atrUnit,
+                        which -> unit[0] = which)
+                .show("Apply", () -> {
+                    indMa20 = onPrice[0];
+                    indMa50 = onPrice[1];
+                    indMa200 = onPrice[2];
+                    boolean wantMa150 = onPrice[3];
+                    indBoll = onPrice[4];
+                    indPane = pane[0] ? 1 : pane[1] ? 2 : pane[2] ? 3 : 0;
+                    atrUnit = unit[0];
                     requireActivity().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
                             .putBoolean("chart_ind_ma20", indMa20)
                             .putBoolean("chart_ind_ma50", indMa50)
                             .putBoolean("chart_ind_ma200", indMa200)
                             .putBoolean("chart_ind_boll", indBoll)
-                            .putInt("chart_ind_pane", indPane).apply();
+                            .putInt("chart_ind_pane", indPane)
+                            .putInt("chart_atr_unit", atrUnit).apply();
                     if (wantMa150 != showMa150) toggleMa150(); // also redraws the chart
                     else refreshCurrentChart();
                     if ((indMa50 || indMa200) && currentEntries.size() < 60) {
@@ -2542,9 +2603,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                                 + "pick a longer visible range or smaller candles",
                                 Toast.LENGTH_LONG).show();
                     }
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+                });
     }
 
     // ---- line look, ruler and saving the picture ----
@@ -2600,63 +2659,99 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         refreshCurrentChart();
     }
 
+    /** The measuring arrow: the + picks the start, then the end, and the arrow shows the change. */
     private void startMeasure() {
         if (measureOverlay == null || currentEntries.isEmpty()) return;
         hideCrosshairInfo();
         drawMode = 0;
         hasPendingPoint = false;
-        measureOverlay.start(this::measureBetween, this::stopMeasure);
-        AppLanguage.toast(requireContext(),
-                "Drag from one point to another. Tap again to close",
+        measureOverlay.start(this::stopMeasure);
+        measureStage = 1;
+        updateDrawToolsButton();
+        com.github.mikephil.charting.charts.BarLineChartBase<?> chart = visiblePriceChart();
+        if (chart != null) {
+            android.graphics.RectF c = chart.getViewPortHandler().getContentRect();
+            updateFreeCrosshair(chart, c.centerX(), c.centerY());
+        }
+        AppLanguage.toast(requireContext(), "Drag the + to the start point, then tap",
                 Toast.LENGTH_LONG).show();
     }
 
     private void stopMeasure() {
+        measureStage = 0;
         if (measureOverlay != null) measureOverlay.stop();
+        updateDrawToolsButton();
+    }
+
+    /** A tap on the +: the first one sets the start of the arrow, the second one its end. */
+    private void placeMeasurePoint() {
+        com.github.mikephil.charting.charts.BarLineChartBase<?> chart = visiblePriceChart();
+        if (chart == null || crosshairIndex < 0 || crosshairIndex >= currentEntries.size()) return;
+        if (measureStage == 1) {
+            measureStartIndex = crosshairIndex;
+            measureStartPrice = crosshairValue;
+            measureStage = 2;
+            updateMeasureDisplay(chart);
+            AppLanguage.toast(requireContext(), "Now drag the + to the end point and tap",
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        updateMeasureDisplay(chart);
+        measureStage = 3;
+        measureOverlay.finish();
+        hideCrosshairInfo();
+        updateDrawToolsButton();
+    }
+
+    /** Draws the arrow from the chosen start to where the + is now. */
+    private void updateMeasureDisplay(com.github.mikephil.charting.charts.BarLineChartBase<?> chart) {
+        if (measureOverlay == null || crosshairIndex < 0) return;
+        MeasureOverlay.Measurement m = measurement(chart, measureStartIndex, measureStartPrice,
+                crosshairIndex, crosshairValue);
+        if (m != null) measureOverlay.show(m);
     }
 
     @Nullable
-    private MeasureOverlay.Measurement measureBetween(float x1, float y1, float x2, float y2) {
-        com.github.mikephil.charting.charts.BarLineChartBase<?> chart = visiblePriceChart();
+    private MeasureOverlay.Measurement measurement(
+            com.github.mikephil.charting.charts.BarLineChartBase<?> chart,
+            int index1, float price1, int index2, float price2) {
         int n = Math.min(currentEntries.size(), currentTimestamps.size());
-        if (chart == null || n == 0) return null;
+        if (chart == null || n == 0 || index1 >= n || index2 >= n) return null;
         com.github.mikephil.charting.utils.Transformer transformer =
                 chart.getTransformer(YAxis.AxisDependency.LEFT);
-        android.graphics.RectF content = chart.getViewPortHandler().getContentRect();
-        float[] xs = {x1, x2};
-        float[] ys = {y1, y2};
-        int[] index = new int[2];
-        float[] price = new float[2];
         MeasureOverlay.Measurement m = new MeasureOverlay.Measurement();
-        for (int i = 0; i < 2; i++) {
-            // The ruler covers the whole card; the chart starts below the price header.
-            float y = Math.max(content.top, Math.min(content.bottom, ys[i] - chart.getTop()));
-            com.github.mikephil.charting.utils.MPPointD value =
-                    transformer.getValuesByTouchPoint(xs[i] - chart.getLeft(), y);
-            index[i] = Math.max(0, Math.min(n - 1, (int) Math.round(value.x)));
-            price[i] = (float) value.y;
-            com.github.mikephil.charting.utils.MPPointD.recycleInstance(value);
-            if (magnetMode) price[i] = nearestCandlePrice(currentEntries.get(index[i]), price[i]);
-            com.github.mikephil.charting.utils.MPPointD pixel =
-                    transformer.getPixelForValues(index[i], price[i]);
-            float px = (float) pixel.x + chart.getLeft();
-            float py = (float) pixel.y + chart.getTop();
-            com.github.mikephil.charting.utils.MPPointD.recycleInstance(pixel);
-            if (i == 0) { m.x1 = px; m.y1 = py; } else { m.x2 = px; m.y2 = py; }
-        }
-        float change = price[1] - price[0];
-        float percent = price[0] != 0f ? change / price[0] * 100f : 0f;
+        // The arrow covers the whole card; the chart starts below the price header.
+        com.github.mikephil.charting.utils.MPPointD a = transformer.getPixelForValues(index1, price1);
+        com.github.mikephil.charting.utils.MPPointD b = transformer.getPixelForValues(index2, price2);
+        m.x1 = (float) a.x + chart.getLeft();
+        m.y1 = (float) a.y + chart.getTop();
+        m.x2 = (float) b.x + chart.getLeft();
+        m.y2 = (float) b.y + chart.getTop();
+        com.github.mikephil.charting.utils.MPPointD.recycleInstance(a);
+        com.github.mikephil.charting.utils.MPPointD.recycleInstance(b);
+        float change = price2 - price1;
+        float percent = price1 != 0f ? change / price1 * 100f : 0f;
         m.up = change >= 0;
         m.change = String.format(Locale.US, "\u200E%s%s (%+.2f%%)\u200E", change >= 0 ? "+" : "-",
                 formatPrice(Math.abs(change), symbol), percent);
-        long millis = Math.abs(currentTimestamps.get(index[1]) - currentTimestamps.get(index[0]));
+        long millis = Math.abs(currentTimestamps.get(index2) - currentTimestamps.get(index1));
         String time = millis < 2 * 86_400_000L && loadedCandleMinutes > 0
                 ? AppLanguage.tr(String.format(Locale.US, "%d hours %d minutes",
                         millis / 3_600_000L, millis / 60_000L % 60))
                 : AppLanguage.tr(String.format(Locale.US, "%d days", millis / 86_400_000L));
         m.span = AppLanguage.tr(String.format(Locale.US, "%d candles",
-                index[1] - index[0])) + " \u00B7 " + time;
+                index2 - index1)) + " \u00B7 " + time;
         return m;
+    }
+
+    private void updateDrawToolsButton() {
+        if (btnDrawTools == null) return;
+        boolean active = measureStage != 0 || drawMode != 0;
+        Context context = btnDrawTools.getContext();
+        btnDrawTools.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                active ? context.getColor(R.color.chart_gold) : 0x00000000));
+        btnDrawTools.setTextColor(context.getColor(
+                active ? R.color.chart_ticker_text : R.color.chart_text));
     }
 
     private static float nearestCandlePrice(CandleEntry candle, float price) {
@@ -2721,26 +2816,58 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         return drawMode != 0 ? "Tap chart..." : (n == 0 ? "None" : n + " saved");
     }
 
+    /** The pencil: every drawing tool in one place, plus the magnet that helps place them. */
     private void showDrawingDialog() {
-        List<String> items = new ArrayList<>();
-        items.add("Horizontal line (support / resistance)");
-        items.add("Trend line (2 points)");
-        items.add("Fibonacci retracement (2 points)");
-        items.add("Edit / delete drawings (or tap a line on the chart)");
-        if (drawMode != 0) items.add("Cancel current drawing");
-        new LAlertDialogBuilder(requireContext())
-                .setTitle("Drawing tools")
-                .setItems(items.toArray(new String[0]), (dlg, which) -> {
-                    switch (which) {
-                        case 0: startDraw(1); break;
-                        case 1: startDraw(2); break;
-                        case 2: startDraw(3); break;
-                        case 3: showManageDrawings(); break;
-                        default: drawMode = 0; hasPendingPoint = false; break;
-                    }
-                })
-                .setNegativeButton("Close", null)
-                .show();
+        if (getContext() == null) return;
+        int saved = loadDrawings().size();
+        boolean busy = drawMode != 0 || measureStage != 0;
+        List<String> labels = new ArrayList<>();
+        List<String> hints = new ArrayList<>();
+        List<String> symbols = new ArrayList<>();
+        labels.add("Measure arrow");
+        hints.add("The change between two points");
+        symbols.add("\u2197");
+        labels.add("Horizontal line");
+        hints.add("Support or resistance at one price");
+        symbols.add("\u2500");
+        labels.add("Trend line");
+        hints.add("A line between two points");
+        symbols.add("\u2571");
+        labels.add("Fibonacci retracement");
+        hints.add("Levels between two points");
+        symbols.add("\u2630");
+        labels.add("My drawings");
+        hints.add(saved == 0 ? "Nothing saved yet"
+                : saved + " saved. Edit or delete (or tap a line on the chart)");
+        symbols.add("\u270E");
+        if (busy) {
+            labels.add("Cancel current drawing");
+            hints.add("Put the tool away");
+            symbols.add("\u2715");
+        }
+        ChoiceSheet.create(requireContext(), isChartDark, "Drawing tools",
+                "Pick a tool, then place it with the +")
+                .options(null, labels.toArray(new String[0]), hints.toArray(new String[0]),
+                        symbols.toArray(new String[0]), -1, true, which -> {
+                            switch (which) {
+                                case 0: startMeasure(); break;
+                                case 1: startDraw(1); break;
+                                case 2: startDraw(2); break;
+                                case 3: startDraw(3); break;
+                                case 4: showManageDrawings(); break;
+                                default:
+                                    drawMode = 0;
+                                    hasPendingPoint = false;
+                                    stopMeasure();
+                                    hideCrosshairInfo();
+                                    break;
+                            }
+                        })
+                .chips("MAGNET",
+                        new String[]{"Strong", "Weak", "None"},
+                        magnetLevel == 2 ? 0 : magnetLevel == 1 ? 1 : 2,
+                        which -> setMagnetLevel(which == 0 ? 2 : which == 1 ? 1 : 0))
+                .show("Close", null);
     }
 
     private void startDraw(int mode) {
@@ -3256,7 +3383,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
 
     private void updateMagnetModeLabel() {
         if (btnMagnetMode != null) {
-            btnMagnetMode.setText(magnetMode ? "Magnet: On" : "Magnet: Off");
+            btnMagnetMode.setText("Magnet: " + magnetSummary());
         }
     }
 

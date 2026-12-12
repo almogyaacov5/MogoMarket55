@@ -8,18 +8,18 @@ import android.graphics.RectF;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewConfiguration;
 
 import androidx.annotation.Nullable;
 
 /**
- * The ruler on top of the price chart: drag from one candle to another (or tap each of the two)
- * to see the change between them. A tap after that puts the ruler away. While it is up it takes
- * every touch, so the chart underneath cannot move away from the measurement.
+ * The measuring arrow on top of the price chart. The chart screen picks the two points with the +
+ * and hands the finished measurement here; this view only draws it. While the arrow is being set
+ * up it lets every touch through to the chart (the + is dragged there). Once it is shown, a tap
+ * puts it away.
  */
 public class MeasureOverlay extends View {
 
-    /** What the two touched points mean on the chart. */
+    /** What the two chosen points mean on the chart. */
     static final class Measurement {
         float x1, y1, x2, y2;
         boolean up;
@@ -27,26 +27,14 @@ public class MeasureOverlay extends View {
         String span = "";
     }
 
-    interface Measurer {
-        /** The measurement between two points of this view, or null with no chart data. */
-        @Nullable Measurement measure(float x1, float y1, float x2, float y2);
-    }
-
-    private static final int NONE = 0;
-    private static final int PLACING = 1;
-    private static final int DONE = 2;
-
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final float density;
-    private final float slop;
 
-    private Measurer measurer;
     private Runnable onClose;
-    private int state = NONE;
-    private float startX, startY, endX, endY, downX, downY;
-    private boolean dragging;
+    private Measurement measurement;
+    private boolean finished;
 
     public MeasureOverlay(Context context) {
         this(context, null);
@@ -55,7 +43,6 @@ public class MeasureOverlay extends View {
     public MeasureOverlay(Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
         density = context.getResources().getDisplayMetrics().density;
-        slop = ViewConfiguration.get(context).getScaledTouchSlop();
         line.setStyle(Paint.Style.STROKE);
         line.setStrokeWidth(1.5f * density);
         text.setTextAlign(Paint.Align.CENTER);
@@ -64,67 +51,47 @@ public class MeasureOverlay extends View {
         text.setFakeBoldText(true);
     }
 
-    void start(Measurer measurer, Runnable onClose) {
-        this.measurer = measurer;
+    void start(Runnable onClose) {
         this.onClose = onClose;
-        state = NONE;
+        measurement = null;
+        finished = false;
         setVisibility(VISIBLE);
         invalidate();
     }
 
+    /** Draws the arrow from the start to where the + is now. */
+    void show(Measurement m) {
+        measurement = m;
+        invalidate();
+    }
+
+    /** The end point is chosen: from now on a tap closes the arrow. */
+    void finish() {
+        finished = true;
+        invalidate();
+    }
+
     void stop() {
-        state = NONE;
+        measurement = null;
+        finished = false;
         setVisibility(GONE);
     }
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
-        float x = event.getX(), y = event.getY();
-        switch (event.getActionMasked()) {
-            case MotionEvent.ACTION_DOWN:
-                if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
-                downX = x;
-                downY = y;
-                dragging = false;
-                return true;
-            case MotionEvent.ACTION_MOVE:
-                if (!dragging && Math.hypot(x - downX, y - downY) < slop) return true;
-                dragging = true;
-                if (state != PLACING) {
-                    startX = downX;
-                    startY = downY;
-                    state = PLACING;
-                }
-                endX = x;
-                endY = y;
-                invalidate();
-                return true;
-            case MotionEvent.ACTION_UP:
-                if (dragging) {
-                    state = DONE;
-                } else if (state == NONE) {
-                    startX = endX = x;
-                    startY = endY = y;
-                    state = PLACING;
-                } else if (state == PLACING) {
-                    endX = x;
-                    endY = y;
-                    state = DONE;
-                } else if (onClose != null) {
-                    onClose.run();
-                }
-                invalidate();
-                return true;
-            default:
-                return true;
+        if (!finished) return false;
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+        } else if (event.getActionMasked() == MotionEvent.ACTION_UP && onClose != null) {
+            onClose.run();
         }
+        return true;
     }
 
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
-        if (state == NONE || measurer == null) return;
-        Measurement m = measurer.measure(startX, startY, endX, endY);
+        Measurement m = measurement;
         if (m == null) return;
         int color = m.up ? 0xFF22C55E : 0xFFEF4444;
         fill.setColor((color & 0x00FFFFFF) | 0x33000000);
