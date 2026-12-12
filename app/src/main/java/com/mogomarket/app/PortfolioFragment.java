@@ -142,6 +142,8 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         });
         view.findViewById(R.id.btnPortfolioRules).setOnClickListener(
                 v -> TradingRules.showManager(requireContext()));
+        view.findViewById(R.id.btnPortfolioCardInfo).setOnClickListener(
+                v -> showCardInfoSheet());
         view.findViewById(R.id.btnSharePortfolio).setOnClickListener(
                 v -> showPortfolioShareOptions());
         view.findViewById(R.id.btnIncomingShares).setOnClickListener(
@@ -711,6 +713,30 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                 keyboard.showSoftInput(input, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
             }
         }, 150);
+    }
+
+    /** What the ATR and the market cap look like on each card, chosen by the user. */
+    private void showCardInfoSheet() {
+        Context context = requireContext();
+        android.content.SharedPreferences prefs = context.getSharedPreferences(
+                StockMetrics.PREFS_NAME, Context.MODE_PRIVATE);
+        ChoiceSheet.create(context, "Card info",
+                "Extra numbers at the top right of each trade card")
+                .options("ATR (14 DAYS)",
+                        new String[]{"Hidden", "Dollars", "Percent", "Both"},
+                        new String[]{"No ATR on the card", "How many dollars the price travels a day",
+                                "The same, as a percent of the price", "Dollars and percent"},
+                        new String[]{"✕", "$", "%", "$ %"},
+                        StockMetrics.atrMode(context), false, which -> {
+                            prefs.edit().putInt(StockMetrics.KEY_ATR, which).apply();
+                            if (adapter != null) adapter.refreshCardInfo();
+                        })
+                .chips("MARKET CAP", new String[]{"Hidden", "Show"},
+                        StockMetrics.capMode(context), which -> {
+                            prefs.edit().putInt(StockMetrics.KEY_CAP, which).apply();
+                            if (adapter != null) adapter.refreshCardInfo();
+                        })
+                .show("Close", null);
     }
 
     private void showPortfolioShareOptions() {

@@ -359,6 +359,8 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
             holder.stockLogoBackground.setImageBitmap(null);
         }
 
+        bindCardInfo(holder, stock);
+
         // Show today's last quote at once (dimmed until it is current), then update it.
         holder.currentPriceText.setAlpha(1f);
         QuoteCache.Entry cached = QuoteCache.get(ctx, stock.symbol);
@@ -1195,6 +1197,7 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
         TextView strategyTagText;
         TextView sectorText;
         TextView pnlLabel;
+        TextView cardInfoText;
         MaterialCardView cardView;
         PortfolioTrendView trendView;
         PortfolioAllocationRingView allocationRing;
@@ -1228,12 +1231,44 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
             notesText               = itemView.findViewById(R.id.stockNotes);
             strategyTagText         = itemView.findViewById(R.id.stockStrategyTag);
             sectorText = itemView.findViewById(R.id.stockSector);
+            cardInfoText            = itemView.findViewById(R.id.stockCardInfo);
             layoutInvested          = itemView.findViewById(R.id.layoutInvested);
             btnEdit                 = itemView.findViewById(R.id.btnEditStock);
             btnDelete               = itemView.findViewById(R.id.btnDeleteStock);
             btnScreenshots = itemView.findViewById(R.id.btnStockScreenshots);
             stockLogoBackground     = itemView.findViewById(R.id.stockLogoBackground);
         }
+    }
+
+    /** The ATR and market cap at the top right of the card, as far as the user turned them on. */
+    private void bindCardInfo(StockViewHolder holder, StockData stock) {
+        TextView view = holder.cardInfoText;
+        if (view == null) return;
+        Context ctx = holder.itemView.getContext();
+        String sym = stock.symbol;
+        if (sym == null || !StockMetrics.anyShown(ctx)) {
+            view.setVisibility(View.GONE);
+            return;
+        }
+        StockMetrics.Info info = StockMetrics.cached(ctx, sym);
+        showCardInfo(holder, stock, info);
+        if (!StockMetrics.isFresh(info)) {
+            StockMetrics.load(ctx, sym, fresh -> {
+                if (sym.equals(holder.boundSymbol)) showCardInfo(holder, stock, fresh);
+            });
+        }
+    }
+
+    private void showCardInfo(StockViewHolder holder, StockData stock, StockMetrics.Info info) {
+        String text = StockMetrics.cardText(holder.itemView.getContext(), info,
+                stock.currentPrice);
+        holder.cardInfoText.setText(text);
+        holder.cardInfoText.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    /** The user changed what the cards show: draw them again. */
+    public void refreshCardInfo() {
+        notifyDataSetChanged();
     }
 
     public void refreshPrices() {
