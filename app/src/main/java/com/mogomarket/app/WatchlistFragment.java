@@ -149,7 +149,8 @@ public class WatchlistFragment extends Fragment {
 
                 boolean navigateToChart = prefs.getBoolean(KEY_WATCHLIST_NAV, true);
                 if (navigateToChart) {
-                    Navigation.findNavController(requireView()).navigate(R.id.nav_chart);
+                    Navigation.findNavController(requireView()).navigate(R.id.nav_chart, null,
+                            ScreenTransitions.tab(new androidx.navigation.NavOptions.Builder()).build());
                 }
             }
 

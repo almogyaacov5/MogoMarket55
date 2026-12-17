@@ -341,6 +341,7 @@ public class SharedPortfolioFragment extends Fragment implements StocksAdapter.O
         Bundle args = new Bundle();
         args.putString(ARG_OWNER_UID, ownerUid);
         args.putString(ARG_OWNER_EMAIL, ownerEmail);
-        NavHostFragment.findNavController(from).navigate(R.id.sharedPortfolioFragment, args);
+        NavHostFragment.findNavController(from).navigate(R.id.sharedPortfolioFragment, args,
+                ScreenTransitions.forward());
     }
 }

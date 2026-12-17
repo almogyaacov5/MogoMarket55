@@ -28,6 +28,15 @@
         <item name="android:popupMenuStyle">@style/MogoMarketPopupMenu</item>
         <item name="android:datePickerDialogTheme">@style/ThemeOverlay.MogoMarket.Dialog</item>
         <item name="android:timePickerDialogTheme">@style/ThemeOverlay.MogoMarket.Dialog</item>
+        <item name="android:windowAnimationStyle">@style/Animation.MogoMarket.Activity</item>
+    </style>
+
+    <!-- Every screen (activity) opens with a fade and a small slide instead of popping in. -->
+    <style name="Animation.MogoMarket.Activity" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/activity_open_enter</item>
+        <item name="android:activityOpenExitAnimation">@anim/activity_hold</item>
+        <item name="android:activityCloseEnterAnimation">@anim/activity_hold</item>
+        <item name="android:activityCloseExitAnimation">@anim/activity_close_exit</item>
     </style>
 
     <style name="Theme.MogoMarket" parent="Base.Theme.MogoMarket" />
