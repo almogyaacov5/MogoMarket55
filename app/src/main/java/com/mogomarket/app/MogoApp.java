@@ -15,6 +15,7 @@ public class MogoApp extends Application {
         super.onCreate();
         AppLanguage.install(this);
         ScreenTransitions.load(this);
+        SettingsSync.install(this);
         registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
             @Override public void onActivityCreated(Activity activity, Bundle state) {
                 if (!ScreenTransitions.enabled()) noTransition(activity, true);

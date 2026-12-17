@@ -2,4 +2,5 @@
 <!-- Screenshots stay on the phone: they would fill the cloud backup's 25MB limit. -->
 <full-backup-content>
     <exclude domain="file" path="trade-screenshots/" />
+    <exclude domain="sharedpref" path="settings_sync_state.xml" />
 </full-backup-content>

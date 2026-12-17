@@ -55,6 +55,10 @@ final class StockMetrics {
     static final String KEY_CAP = "cap_mode";
     /** Colour the ATR by how big it is next to the price (green, orange, red); off = plain. */
     static final String KEY_ATR_COLORS = "atr_colors";
+    /** Size of the ATR and market cap text on the chart: index into {@link #TEXT_SIZES_SP}. */
+    static final String KEY_SIZE = "card_text_size";
+    static final int[] TEXT_SIZES_SP = {9, 11, 14, 16};
+    static final int DEFAULT_SIZE = 1;
     static final int ATR_GREEN = 0xFF22C55E, ATR_ORANGE = 0xFFF59E0B, ATR_RED = 0xFFEF4444;
 
     private static final long FRESH_MS = 6 * 60 * 60 * 1000L;
@@ -73,6 +77,15 @@ final class StockMetrics {
     /** 0 = hidden, 1 = shown. */
     static int capMode(Context context) {
         return prefs(context).getInt(KEY_CAP, 0);
+    }
+
+    static int sizeIndex(Context context) {
+        int i = prefs(context).getInt(KEY_SIZE, DEFAULT_SIZE);
+        return i >= 0 && i < TEXT_SIZES_SP.length ? i : DEFAULT_SIZE;
+    }
+
+    static int textSizeSp(Context context) {
+        return TEXT_SIZES_SP[sizeIndex(context)];
     }
 
     static boolean atrColored(Context context) {

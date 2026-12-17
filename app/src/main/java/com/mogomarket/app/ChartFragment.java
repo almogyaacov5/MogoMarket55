@@ -2036,6 +2036,8 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         if (chartCardInfo == null || getContext() == null) return;
         CharSequence text = StockMetrics.cardText(requireContext(), info, lastPrice);
         chartCardInfo.setText(text);
+        chartCardInfo.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,
+                StockMetrics.textSizeSp(requireContext()));
         chartCardInfo.setVisibility(text.length() == 0 ? View.GONE : View.VISIBLE);
         // Full screen has the exit button in this corner.
         ViewGroup.MarginLayoutParams p = (ViewGroup.MarginLayoutParams) chartCardInfo.getLayoutParams();
@@ -2062,6 +2064,11 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                 .chips("ATR COLORS", new String[]{"By size", "Plain"},
                         StockMetrics.atrColored(context) ? 0 : 1, which -> {
                             prefs.edit().putBoolean(StockMetrics.KEY_ATR_COLORS, which == 0).apply();
+                            updateChartCardInfo();
+                        })
+                .chips("TEXT SIZE", new String[]{"Small", "Normal", "Large", "Huge"},
+                        StockMetrics.sizeIndex(context), which -> {
+                            prefs.edit().putInt(StockMetrics.KEY_SIZE, which).apply();
                             updateChartCardInfo();
                         })
                 .chips("MARKET CAP", new String[]{"Hidden", "Show"},

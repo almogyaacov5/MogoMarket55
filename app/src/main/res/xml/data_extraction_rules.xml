@@ -3,5 +3,6 @@
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="file" path="trade-screenshots/" />
+        <exclude domain="sharedpref" path="settings_sync_state.xml" />
     </cloud-backup>
 </data-extraction-rules>
