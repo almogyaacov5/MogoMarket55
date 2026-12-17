@@ -15,6 +15,15 @@ public class StockMetricsTest {
     }
 
     @Test
+    public void atrColorFollowsTheSizeNextToThePrice() {
+        assertEquals(StockMetrics.ATR_GREEN, StockMetrics.atrColor(1.9));
+        assertEquals(StockMetrics.ATR_GREEN, StockMetrics.atrColor(2.99));
+        assertEquals(StockMetrics.ATR_ORANGE, StockMetrics.atrColor(3.0));
+        assertEquals(StockMetrics.ATR_ORANGE, StockMetrics.atrColor(6.0));
+        assertEquals(StockMetrics.ATR_RED, StockMetrics.atrColor(6.01));
+    }
+
+    @Test
     public void atrOfSteadyCandlesIsTheirRange() {
         float[] high = new float[30];
         float[] low = new float[30];

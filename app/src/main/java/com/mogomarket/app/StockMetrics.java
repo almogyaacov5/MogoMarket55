@@ -53,6 +53,9 @@ final class StockMetrics {
     static final String PREFS_NAME = "card_info";
     static final String KEY_ATR = "atr_mode";
     static final String KEY_CAP = "cap_mode";
+    /** Colour the ATR by how big it is next to the price (green, orange, red); off = plain. */
+    static final String KEY_ATR_COLORS = "atr_colors";
+    static final int ATR_GREEN = 0xFF22C55E, ATR_ORANGE = 0xFFF59E0B, ATR_RED = 0xFFEF4444;
 
     private static final long FRESH_MS = 6 * 60 * 60 * 1000L;
     private static final long RETRY_MS = 10 * 60 * 1000L;
@@ -70,6 +73,16 @@ final class StockMetrics {
     /** 0 = hidden, 1 = shown. */
     static int capMode(Context context) {
         return prefs(context).getInt(KEY_CAP, 0);
+    }
+
+    static boolean atrColored(Context context) {
+        return prefs(context).getBoolean(KEY_ATR_COLORS, true);
+    }
+
+    /** Green under 3% of the price, orange from 3% to 6%, red above 6%. */
+    static int atrColor(double percentOfPrice) {
+        if (percentOfPrice < 3.0) return ATR_GREEN;
+        return percentOfPrice <= 6.0 ? ATR_ORANGE : ATR_RED;
     }
 
     static boolean anyShown(Context context) {
@@ -201,9 +214,11 @@ final class StockMetrics {
     }
 
     /** The lines for a card ("ATR $3.20 · 1.8%", "Market cap $2.9T"), or "" for nothing. */
-    static String cardText(Context context, @Nullable Info info, double currentPrice) {
+    static CharSequence cardText(Context context, @Nullable Info info, double currentPrice) {
         if (info == null) return "";
         StringBuilder sb = new StringBuilder();
+        int atrEnd = 0;
+        int spanColor = 0;
         int atrMode = atrMode(context);
         if (atrMode != ATR_OFF && !Double.isNaN(info.atr)) {
             double price = currentPrice > 0 ? currentPrice : info.lastClose;
@@ -211,17 +226,24 @@ final class StockMetrics {
             String percent = price > 0
                     ? String.format(Locale.US, "%.1f%%", info.atr / price * 100.0) : "";
             String value;
+            if (price > 0 && atrColored(context)) spanColor = atrColor(info.atr / price * 100.0);
             if (atrMode == ATR_DOLLARS || percent.isEmpty()) value = dollars;
             else if (atrMode == ATR_PERCENT) value = percent;
             else value = dollars + " \u00B7 " + percent;
             sb.append("ATR \u200E").append(value).append("\u200E");
         }
+        atrEnd = sb.length();
         if (capMode(context) != 0 && info.marketCap > 0) {
             if (sb.length() > 0) sb.append('\n');
             sb.append(AppLanguage.tr("Market cap")).append(" \u200E")
                     .append(formatCap(info.marketCap)).append("\u200E");
         }
-        return sb.toString();
+        android.text.SpannableString text = new android.text.SpannableString(sb.toString());
+        if (spanColor != 0) {
+            text.setSpan(new android.text.style.ForegroundColorSpan(spanColor), 0, atrEnd,
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        return text;
     }
 
     static String formatCap(double cap) {

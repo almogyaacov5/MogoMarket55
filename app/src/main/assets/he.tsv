@@ -1300,3 +1300,6 @@ ATR percent + cap	ATR באחוזים + שווי
 ATR both + cap	ATR בשניהם + שווי
 For lines and the measure arrow: how strongly the + snaps to a candle's open, high, low and close	לקווים ולחץ המדידה: כמה חזק ה-+ נצמד לפתיחה, גבוה, נמוך וסגירה של נר
 BAR COLORS	צבעי העמודות
+ATR COLORS	צבעי ה-ATR
+By size	לפי גודל התנודתיות
+Plain	רגיל
