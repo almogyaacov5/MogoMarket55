@@ -14,6 +14,7 @@ import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.navigation.fragment.NavHostFragment;
+import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
@@ -195,6 +196,11 @@ final class PageMotion {
      */
     private static void arm(RecyclerView list, Style style, float density) {
         final long openedAt = android.os.SystemClock.uptimeMillis();
+        // The list's own fade-in for new rows (120 ms) and cross-fade for changed rows would
+        // take over the row's animation and cut it short, so during the entrance they step aside.
+        if (list.getItemAnimator() instanceof DefaultItemAnimator) {
+            list.setItemAnimator(new EntranceFriendlyAnimator(openedAt));
+        }
         final java.util.BitSet shown = new java.util.BitSet();
         final long[] lastAttach = {0};
         final int[] wave = {0};
@@ -220,6 +226,25 @@ final class PageMotion {
             @Override
             public void onChildViewDetachedFromWindow(@NonNull View row) {}
         });
+    }
+
+    /** The default row animator, except that it leaves rows alone while a page is entering. */
+    private static final class EntranceFriendlyAnimator extends DefaultItemAnimator {
+        private final long openedAt;
+
+        EntranceFriendlyAnimator(long openedAt) {
+            this.openedAt = openedAt;
+            setSupportsChangeAnimations(false);
+        }
+
+        @Override
+        public boolean animateAdd(RecyclerView.ViewHolder holder) {
+            if (android.os.SystemClock.uptimeMillis() - openedAt < ROW_WINDOW_MS) {
+                dispatchAddFinished(holder);
+                return false;
+            }
+            return super.animateAdd(holder);
+        }
     }
 
     private static void rest(View row) {
