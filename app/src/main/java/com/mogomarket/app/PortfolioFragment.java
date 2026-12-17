@@ -131,7 +131,8 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         loadUsdIls();
 
         view.findViewById(R.id.btnAddStockToPortfolio).setOnClickListener(
-                v -> Navigation.findNavController(v).navigate(R.id.portfolioAddStockFragment));
+                v -> Navigation.findNavController(v).navigate(R.id.portfolioAddStockFragment, null,
+                        ScreenTransitions.forward()));
         PullRefreshLayout pullRefresh = view.findViewById(R.id.pullRefresh);
         pullRefresh.setScrollTarget(recyclerView);
         pullRefresh.setRefreshAction(() -> {
@@ -177,7 +178,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
     }
 
     private void openAssets(View from) {
-        Navigation.findNavController(from).navigate(R.id.fundsFragment);
+        Navigation.findNavController(from).navigate(R.id.fundsFragment, null, ScreenTransitions.forward());
     }
 
     private void listenToAssets(TextView assetsButton) {

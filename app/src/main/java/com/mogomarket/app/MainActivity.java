@@ -144,17 +144,13 @@ public class MainActivity extends AppCompatActivity {
             buttons[i] = findViewById(buttonIds[i]);
             final int destinationId = destinationIds[i];
             buttons[i].setOnClickListener(view -> {
-                NavOptions options = new NavOptions.Builder()
+                NavOptions.Builder options = new NavOptions.Builder()
                         .setLaunchSingleTop(true)
                         .setRestoreState(true)
-                        // No cross-fade: it briefly exposed the background and looked like a flicker.
-                        .setEnterAnim(0)
-                        .setExitAnim(0)
-                        .setPopEnterAnim(0)
-                        .setPopExitAnim(0)
-                        .setPopUpTo(navController.getGraph().getStartDestinationId(), false, true)
-                        .build();
-                navController.navigate(destinationId, null, options);
+                        .setPopUpTo(navController.getGraph().getStartDestinationId(), false, true);
+                ScreenTransitions.tab(options);
+                NavOptions built = options.build();
+                navController.navigate(destinationId, null, built);
             });
         }
 
@@ -480,7 +476,7 @@ public class MainActivity extends AppCompatActivity {
 
         // ניווט למסך הגרף
         if (navController != null) {
-            navController.navigate(R.id.nav_chart);
+            navController.navigate(R.id.nav_chart, null, ScreenTransitions.tab(new NavOptions.Builder()).build());
         }
     }
 
@@ -489,7 +485,7 @@ public class MainActivity extends AppCompatActivity {
      */
     public void openPnlCalculator() {
         if (navController != null) {
-            navController.navigate(R.id.pnlCalculatorFragment);
+            navController.navigate(R.id.pnlCalculatorFragment, null, ScreenTransitions.forward());
         }
     }
 
@@ -498,7 +494,7 @@ public class MainActivity extends AppCompatActivity {
      */
     public void openSettings() {
         if (navController != null) {
-            navController.navigate(R.id.nav_settings);
+            navController.navigate(R.id.nav_settings, null, ScreenTransitions.tab(new NavOptions.Builder()).build());
         }
     }
 
