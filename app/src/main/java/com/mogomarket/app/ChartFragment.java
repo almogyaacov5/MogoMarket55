@@ -297,6 +297,8 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
     private TextView crosshairDetails;
     /** Identifies the data last animated in, so redraws of the same data don't replay the intro. */
     private String lastAnimatedKey = "";
+    /** The symbol, chart type, range and candle size last drawn in; a change plays the drawing-in animation. */
+    private String lastDrawnKey = "";
     /** The range and candle size of the loaded data; the choices may already be newer. */
     private String loadedRange = "";
     private int loadedCandleMinutes;
@@ -3352,6 +3354,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
             if (vto.isAlive()) vto.removeOnDrawListener(syncListener);
         }
         syncListener = null;
+        lastDrawnKey = ""; // the next view draws the chart in again
         // The next view starts zoomed all the way out, so it has to zoom to the range again.
         lastAnimatedKey = "";
         super.onDestroyView();
@@ -3687,6 +3690,15 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
             chart.zoom(Math.max(1f, total / window), 1f, 0f, 0f);
             chart.moveViewToX(count - shown - 0.5f);
             lastSyncScale = Float.NaN;
+        }
+        String drawKey = symbol + "|" + isCandleStick + "|" + loadedRange + "|" + loadedCandleMinutes;
+        if (!drawKey.equals(lastDrawnKey)) {
+            lastDrawnKey = drawKey;
+            if (ScreenTransitions.enabled() && count > 1) {
+                // The chart draws itself in from left to right. (The volume and indicator panes
+                // below stay as they are: animated on their own they showed empty meanwhile.)
+                chart.animateX(750, com.github.mikephil.charting.animation.Easing.EaseInOutQuad);
+            }
         }
         chart.invalidate();
         chart.post(this::syncIndicatorViewport);

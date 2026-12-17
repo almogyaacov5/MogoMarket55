@@ -75,6 +75,7 @@ final class PageMotion {
     }
 
     static void play(@NonNull View root, @NonNull Style style) {
+        if (!ScreenTransitions.enabled()) return;
         List<View> parts = new ArrayList<>();
         List<RecyclerView> lists = new ArrayList<>();
         collect(root, 0, parts, lists);
