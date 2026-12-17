@@ -295,6 +295,8 @@ public class PortfolioAddStockFragment extends Fragment {
             selectedCompanyName = sel.name != null && !sel.name.startsWith("Use symbol:")
                     ? sel.name.trim() : "";
             metadataLookupTicker = "";
+            // A detection scheduled for the half-typed text must not wipe the sector of the pick.
+            if (pendingSectorDetect != null) searchHandler.removeCallbacks(pendingSectorDetect);
             applySectorFromTicker(picked);
 
             isManualSelection = true;

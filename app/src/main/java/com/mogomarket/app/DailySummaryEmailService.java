@@ -213,6 +213,9 @@ public class DailySummaryEmailService extends BroadcastReceiver {
             com.google.firebase.database.DatabaseReference userRef =
                     FirebaseDatabase.getInstance().getReference("users").child(user.getUid());
 
+            // A stock that is in the portfolio is reported there only, not again as a watchlist mover.
+            java.util.Set<String> heldSymbols = new java.util.HashSet<>();
+
             if (input.enabledItems.contains(DailySummaryReport.ITEM_TRADES)) {
                 DataSnapshot eventsSnapshot = Tasks.await(
                         userRef.child("daily-trade-events").get(), 30, TimeUnit.SECONDS);
@@ -232,6 +235,11 @@ public class DailySummaryEmailService extends BroadcastReceiver {
                         userRef.child("closed-trades").get(), 30, TimeUnit.SECONDS);
                 List<StockData> openTrades = readTrades(openSnapshot);
                 List<StockData> closedTrades = readTrades(closedSnapshot);
+                for (StockData open : openTrades) {
+                    if (open != null && open.symbol != null) {
+                        heldSymbols.add(open.symbol.trim().toUpperCase(Locale.US));
+                    }
+                }
                 input.openPositions = openTrades.size();
                 input.portfolio = PortfolioDailyPerformance.calculate(
                         openTrades, closedTrades, startMillis, endMillis, weekly);
@@ -242,7 +250,8 @@ public class DailySummaryEmailService extends BroadcastReceiver {
                         userRef.child("watchlist-stocks").get(), 30, TimeUnit.SECONDS);
                 for (DataSnapshot child : watchSnapshot.getChildren()) {
                     String symbol = child.child("symbol").getValue(String.class);
-                    if (symbol != null && !symbol.trim().isEmpty() && !symbol.contains(":")) {
+                    if (symbol != null && !symbol.trim().isEmpty() && !symbol.contains(":")
+                            && !heldSymbols.contains(symbol.trim().toUpperCase(Locale.US))) {
                         input.watchlistSymbols.add(symbol.trim());
                     }
                 }
