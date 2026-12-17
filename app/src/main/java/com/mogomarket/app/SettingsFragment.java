@@ -93,6 +93,14 @@ public class SettingsFragment extends Fragment {
             });
         }
 
+        // Screen transitions and entrance animations
+        SwitchMaterial switchScreenMotion = v.findViewById(R.id.switchScreenMotion);
+        if (switchScreenMotion != null) {
+            switchScreenMotion.setChecked(ScreenTransitions.enabled());
+            switchScreenMotion.setOnCheckedChangeListener((btn, isChecked) ->
+                    ScreenTransitions.setEnabled(requireContext(), isChecked));
+        }
+
         // Watchlist navigation
         SwitchMaterial switchWatchlistNav = v.findViewById(R.id.switchWatchlistNav);
         if (switchWatchlistNav != null) {
