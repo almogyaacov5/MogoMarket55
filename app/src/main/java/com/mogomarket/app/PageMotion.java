@@ -5,15 +5,9 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.animation.AlphaAnimation;
-import android.view.animation.Animation;
-import android.view.animation.AnimationSet;
 import android.view.animation.DecelerateInterpolator;
 import android.view.animation.Interpolator;
-import android.view.animation.LayoutAnimationController;
 import android.view.animation.OvershootInterpolator;
-import android.view.animation.ScaleAnimation;
-import android.view.animation.TranslateAnimation;
 import android.widget.HorizontalScrollView;
 
 import androidx.annotation.NonNull;
@@ -39,6 +33,13 @@ final class PageMotion {
     private static final long MAX_STEP_MS = 90;
     private static final int MAX_PARTS = 16;
     private static final int MAX_DEPTH = 5;
+
+    /** Rows that are in the middle of their entrance. */
+    private static final java.util.WeakHashMap<View, Boolean> ENTERING = new java.util.WeakHashMap<>();
+    /** Rows that appear later than this after the page opened (scrolling, refreshes) are left alone. */
+    private static final long ROW_WINDOW_MS = 10_000;
+    /** Rows that attach within this gap of each other count as one wave. */
+    private static final long WAVE_GAP_MS = 200;
 
     private PageMotion() {}
 
@@ -84,7 +85,7 @@ final class PageMotion {
         float density = root.getResources().getDisplayMetrics().density;
         long step = parts.size() <= 1 ? 0 : Math.min(MAX_STEP_MS, TOTAL_STAGGER_MS / parts.size());
         for (int i = 0; i < parts.size(); i++) {
-            enter(parts.get(i), style, i, density, i * step);
+            enter(parts.get(i), style, i, density, i * step, false);
         }
         for (RecyclerView list : lists) arm(list, style, density);
     }
@@ -113,10 +114,18 @@ final class PageMotion {
         parts.add(view);
     }
 
+    private static boolean fillsPage(View view) {
+        ViewGroup.LayoutParams p = view.getLayoutParams();
+        return p != null && p.width == ViewGroup.LayoutParams.MATCH_PARENT
+                && p.height == ViewGroup.LayoutParams.MATCH_PARENT;
+    }
+
     private static boolean isPlainContainer(View view) {
         if (!(view instanceof ViewGroup)) return false;
         if (view instanceof HorizontalScrollView) return false;
-        if (view.getBackground() != null) return false;
+        // A card or panel with its own background moves as one piece; the page background
+        // (a container that fills the whole page) stays still and its contents move.
+        if (view.getBackground() != null && !fillsPage(view)) return false;
         String name = view.getClass().getName();
         return name.equals("android.widget.LinearLayout")
                 || name.equals("android.widget.FrameLayout")
@@ -127,13 +136,15 @@ final class PageMotion {
                 || name.equals("com.mogomarket.app.PullRefreshLayout");
     }
 
-    private static void enter(View part, Style style, int index, float density, long delay) {
-        float alpha = part.getAlpha();
-        float tx = part.getTranslationX();
-        float ty = part.getTranslationY();
-        float sx = part.getScaleX();
-        float sy = part.getScaleY();
-        float rx = part.getRotationX();
+    private static void enter(View part, Style style, int index, float density, long delay,
+                              boolean row) {
+        if (row) part.animate().cancel();
+        float alpha = row ? 1f : part.getAlpha();
+        float tx = row ? 0f : part.getTranslationX();
+        float ty = row ? 0f : part.getTranslationY();
+        float sx = row ? 1f : part.getScaleX();
+        float sy = row ? 1f : part.getScaleY();
+        float rx = row ? 0f : part.getRotationX();
 
         float fromX = 0, fromY = 0, fromScale = 1, fromRotation = 0;
         Interpolator interpolator = new DecelerateInterpolator(2f);
@@ -160,6 +171,7 @@ final class PageMotion {
         part.setScaleX(sx * fromScale);
         part.setScaleY(sy * fromScale);
         part.setRotationX(rx + fromRotation);
+        if (row) ENTERING.put(part, Boolean.TRUE);
         part.animate()
                 .alpha(alpha)
                 .translationX(tx)
@@ -170,64 +182,52 @@ final class PageMotion {
                 .setStartDelay(delay)
                 .setDuration(PART_MS)
                 .setInterpolator(interpolator)
+                .withEndAction(() -> ENTERING.remove(part))
                 .start();
     }
 
     // ---------------------------------------------------------------------------------------
 
-    /** The rows of a list come in one after the other when the first of them appears. */
+    /**
+     * The rows of a list come in one after the other, each the first time it shows. Rows arrive
+     * when the data does (often a second after the page opens), so this works per row and not
+     * per list: a row already shown is never animated again by a refresh, a re-sort or a scroll.
+     */
     private static void arm(RecyclerView list, Style style, float density) {
-        list.setLayoutAnimation(new LayoutAnimationController(rowAnimation(style, density), 0.16f));
-        armWhenFilled(list, 12);
-    }
-
-    private static void armWhenFilled(RecyclerView list, int triesLeft) {
-        RecyclerView.Adapter<?> adapter = list.getAdapter();
-        if (adapter == null) {
-            if (triesLeft > 0) list.postDelayed(() -> armWhenFilled(list, triesLeft - 1), 150);
-            return;
-        }
-        if (adapter.getItemCount() > 0) {
-            list.scheduleLayoutAnimation();
-            return;
-        }
-        adapter.registerAdapterDataObserver(new RecyclerView.AdapterDataObserver() {
-            private void filled() {
-                if (adapter.getItemCount() == 0) return;
-                adapter.unregisterAdapterDataObserver(this);
-                list.scheduleLayoutAnimation();
+        final long openedAt = android.os.SystemClock.uptimeMillis();
+        final java.util.BitSet shown = new java.util.BitSet();
+        final long[] lastAttach = {0};
+        final int[] wave = {0};
+        list.addOnChildAttachStateChangeListener(new RecyclerView.OnChildAttachStateChangeListener() {
+            @Override
+            public void onChildViewAttachedToWindow(@NonNull View row) {
+                int position = list.getChildAdapterPosition(row);
+                if (position == RecyclerView.NO_POSITION) return;
+                long now = android.os.SystemClock.uptimeMillis();
+                if (shown.get(position)) {
+                    // Back after a refresh: it must not stay half faded in.
+                    if (!ENTERING.containsKey(row)) rest(row);
+                    return;
+                }
+                if (now - openedAt > ROW_WINDOW_MS) return;
+                shown.set(position);
+                if (now - lastAttach[0] > WAVE_GAP_MS) wave[0] = 0;
+                lastAttach[0] = now;
+                enter(row, style, wave[0], density, Math.min(wave[0], 10) * 60L, true);
+                wave[0]++;
             }
 
-            @Override public void onChanged() { filled(); }
-            @Override public void onItemRangeInserted(int positionStart, int itemCount) { filled(); }
+            @Override
+            public void onChildViewDetachedFromWindow(@NonNull View row) {}
         });
     }
 
-    private static Animation rowAnimation(Style style, float density) {
-        AnimationSet set = new AnimationSet(true);
-        set.setInterpolator(new DecelerateInterpolator(2f));
-        set.setDuration(PART_MS - 60);
-        set.addAnimation(new AlphaAnimation(0f, 1f));
-        switch (style) {
-            case SLIDE_RIGHT:
-                set.addAnimation(new TranslateAnimation(80 * density, 0, 0, 0));
-                break;
-            case SLIDE_LEFT:
-                set.addAnimation(new TranslateAnimation(-80 * density, 0, 0, 0));
-                break;
-            case ZOOM:
-            case BOUNCE:
-                set.addAnimation(new ScaleAnimation(0.8f, 1f, 0.8f, 1f,
-                        Animation.RELATIVE_TO_SELF, 0.5f, Animation.RELATIVE_TO_SELF, 0.5f));
-                break;
-            case FLIP:
-                set.addAnimation(new TranslateAnimation(0, 0, 36 * density, 0));
-                set.addAnimation(new ScaleAnimation(0.92f, 1f, 0.92f, 1f,
-                        Animation.RELATIVE_TO_SELF, 0.5f, Animation.RELATIVE_TO_SELF, 0f));
-                break;
-            default:
-                set.addAnimation(new TranslateAnimation(0, 0, 56 * density, 0));
-        }
-        return set;
+    private static void rest(View row) {
+        row.setAlpha(1f);
+        row.setTranslationX(0f);
+        row.setTranslationY(0f);
+        row.setScaleX(1f);
+        row.setScaleY(1f);
+        row.setRotationX(0f);
     }
 }
