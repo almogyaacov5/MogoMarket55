@@ -139,6 +139,12 @@ final class PageMotion {
 
     private static void enter(View part, Style style, int index, float density, long delay,
                               boolean row) {
+        enter(part, style, index, density, delay, row, 0L);
+    }
+
+    /** {@code progressMs}: how far into the entrance this view already is (a replacement view joins mid-way). */
+    private static void enter(View part, Style style, int index, float density, long delay,
+                              boolean row, long progressMs) {
         if (row) part.animate().cancel();
         float alpha = row ? 1f : part.getAlpha();
         float tx = row ? 0f : part.getTranslationX();
@@ -166,12 +172,15 @@ final class PageMotion {
                 break;
         }
 
-        part.setAlpha(0f);
-        part.setTranslationX(tx + fromX);
-        part.setTranslationY(ty + fromY);
-        part.setScaleX(sx * fromScale);
-        part.setScaleY(sy * fromScale);
-        part.setRotationX(rx + fromRotation);
+        float p = progressMs <= 0 ? 0f
+                : interpolator.getInterpolation(Math.min(1f, progressMs / (float) PART_MS));
+        float k = 1f - p;
+        part.setAlpha(alpha * p);
+        part.setTranslationX(tx + fromX * k);
+        part.setTranslationY(ty + fromY * k);
+        part.setScaleX(sx * (fromScale + (1f - fromScale) * p));
+        part.setScaleY(sy * (fromScale + (1f - fromScale) * p));
+        part.setRotationX(rx + fromRotation * k);
         if (row) ENTERING.put(part, Boolean.TRUE);
         part.animate()
                 .alpha(alpha)
@@ -181,7 +190,7 @@ final class PageMotion {
                 .scaleY(sy)
                 .rotationX(rx)
                 .setStartDelay(delay)
-                .setDuration(PART_MS)
+                .setDuration(Math.max(1L, PART_MS - progressMs))
                 .setInterpolator(interpolator)
                 .withEndAction(() -> ENTERING.remove(part))
                 .start();
@@ -203,6 +212,10 @@ final class PageMotion {
         }
         final java.util.BitSet shown = new java.util.BitSet();
         final long[] lastAttach = {0};
+        // When each row's entrance starts and which place it has in the wave: a row view that
+        // is replaced mid-entrance (the adapter rebuilt its rows) must carry on, not jump to rest.
+        final android.util.SparseLongArray startsAt = new android.util.SparseLongArray();
+        final android.util.SparseIntArray waves = new android.util.SparseIntArray();
         final int[] wave = {0};
         list.addOnChildAttachStateChangeListener(new RecyclerView.OnChildAttachStateChangeListener() {
             @Override
@@ -211,15 +224,25 @@ final class PageMotion {
                 if (position == RecyclerView.NO_POSITION) return;
                 long now = android.os.SystemClock.uptimeMillis();
                 if (shown.get(position)) {
-                    // Back after a refresh: it must not stay half faded in.
-                    if (!ENTERING.containsKey(row)) rest(row);
+                    if (ENTERING.containsKey(row)) return;
+                    long elapsed = now - startsAt.get(position);
+                    if (elapsed < PART_MS) {
+                        // Replaced while entering: join the entrance where it has got to.
+                        enter(row, style, waves.get(position), density, Math.max(0L, -elapsed),
+                                true, Math.max(0L, elapsed));
+                    } else {
+                        rest(row); // back after a refresh: it must not stay half faded in
+                    }
                     return;
                 }
                 if (now - openedAt > ROW_WINDOW_MS) return;
                 shown.set(position);
                 if (now - lastAttach[0] > WAVE_GAP_MS) wave[0] = 0;
                 lastAttach[0] = now;
-                enter(row, style, wave[0], density, Math.min(wave[0], 10) * 60L, true);
+                long delay = Math.min(wave[0], 10) * 60L;
+                startsAt.put(position, now + delay);
+                waves.put(position, wave[0]);
+                enter(row, style, wave[0], density, delay, true);
                 wave[0]++;
             }
 
