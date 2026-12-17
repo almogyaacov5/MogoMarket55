@@ -84,6 +84,7 @@ public class MainActivity extends AppCompatActivity {
         navController = navHostFragment.getNavController();
 
         setupNavigationDock();
+        PageMotion.install(getSupportFragmentManager(), savedInstanceState != null);
 
         // The chosen start page becomes the graph's real start destination, so the dock's
         // popUpTo(startDestination) logic never sends the user back to the wrong screen.
