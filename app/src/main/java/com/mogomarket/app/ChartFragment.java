@@ -314,6 +314,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
     /** ATR in the lower pane: 0 dollars, 1 percent of the price. */
     private int atrUnit;
     private com.google.android.material.button.MaterialButton btnDrawTools;
+    private com.google.android.material.button.MaterialButton btnTimeframe;
     private TextView chartCardInfo;
     private int chartRequestGeneration;
     private com.github.mikephil.charting.charts.BarLineChartBase<?> activeCrosshairChart;
@@ -493,6 +494,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         btnExitFullscreen  = v.findViewById(R.id.btnExitFullscreen);
         btnAutoScaleView   = v.findViewById(R.id.btnAutoScale);
         btnDrawTools       = v.findViewById(R.id.btnDrawTools);
+        btnTimeframe       = v.findViewById(R.id.btnTimeframe);
         chartCardInfo      = v.findViewById(R.id.chartCardInfo);
         priceText          = v.findViewById(R.id.priceText);
         changeText         = v.findViewById(R.id.changeText);
@@ -684,6 +686,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
     /** Changes how much time one candle covers; the visible range stays as it was. */
     private void selectCandleSize(int minutes) {
         candleMinutes = minutes;
+        updateTimeframeButton();
         requireActivity().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 .edit().putInt("chart_candle_minutes", candleMinutes).apply();
         hideCrosshairInfo();
@@ -1001,9 +1004,15 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
             // press fires in the middle of a swipe. See trackLongPress.
             @Override public void onChartLongPressed(MotionEvent me) {}
             @Override public void onChartDoubleTapped(MotionEvent me) {
-                // A double tap on the volume, an average or the line edits it; elsewhere it
-                // switches full screen.
+                // A double tap on anything that has a setting opens it (the volume, an average,
+                // the line, a candle, the price line, the ATR text, the time axis, the +);
+                // elsewhere it switches full screen.
                 com.github.mikephil.charting.charts.BarLineChartBase<?> chart = visiblePriceChart();
+                if (chart != null && isCrosshairActive && Math.hypot(me.getX() - freeCrosshairX,
+                        me.getY() - freeCrosshairY) <= dpToPx(40)) {
+                    showMagnetSheet();
+                    return;
+                }
                 Runnable edit = chart == null ? null : editableAt(chart, me.getX(), me.getY());
                 if (edit != null) { edit.run(); return; }
                 if (isFullscreen) exitFullscreen(); else enterFullscreen();
@@ -1082,6 +1091,11 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                                 float x, float y) {
         if (chart.getData() == null) return null;
         android.graphics.RectF content = chart.getViewPortHandler().getContentRect();
+        // The time axis under the chart.
+        if (y > content.bottom && y < content.bottom + dpToPx(34)
+                && x >= content.left && x <= content.right) {
+            return this::showTimeframeSheet;
+        }
         if (!content.contains(x, y)) return null;
         float reach = dpToPx(22);
         com.github.mikephil.charting.utils.MPPointD at = chart.getTransformer(
@@ -1126,7 +1140,38 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                 if (y >= top - dpToPx(6) && Math.abs(e.getX() - dataX) <= 0.6f) volumeHit = true;
             }
         }
-        return volumeHit ? (Runnable) this::showVolumeDialog : null;
+        if (volumeHit) return this::showVolumeDialog;
+        // The dashed line at the latest price.
+        if (priceLineEnabled() && !currentEntries.isEmpty()) {
+            float close = currentEntries.get(currentEntries.size() - 1).getClose();
+            com.github.mikephil.charting.utils.MPPointD p = chart.getTransformer(
+                    YAxis.AxisDependency.LEFT).getPixelForValues(0f, close);
+            float py = (float) p.y;
+            com.github.mikephil.charting.utils.MPPointD.recycleInstance(p);
+            if (Math.abs(py - y) <= dpToPx(14)) return this::showPriceLineSheet;
+        }
+        // A candle: its type is the setting.
+        if (isCandleStick) {
+            for (Object o : chart.getData().getDataSets()) {
+                if (!(o instanceof com.github.mikephil.charting.data.CandleDataSet)) continue;
+                com.github.mikephil.charting.data.CandleDataSet ds =
+                        (com.github.mikephil.charting.data.CandleDataSet) o;
+                CandleEntry e = ds.getEntryForXValue(dataX, Float.NaN,
+                        com.github.mikephil.charting.data.DataSet.Rounding.CLOSEST);
+                if (e == null || Math.abs(e.getX() - dataX) > 0.5f) continue;
+                com.github.mikephil.charting.utils.MPPointD hi = chart.getTransformer(
+                        ds.getAxisDependency()).getPixelForValues(e.getX(), e.getHigh());
+                com.github.mikephil.charting.utils.MPPointD lo = chart.getTransformer(
+                        ds.getAxisDependency()).getPixelForValues(e.getX(), e.getLow());
+                float top = (float) hi.y, bottom = (float) lo.y;
+                com.github.mikephil.charting.utils.MPPointD.recycleInstance(hi);
+                com.github.mikephil.charting.utils.MPPointD.recycleInstance(lo);
+                if (y >= top - dpToPx(6) && y <= bottom + dpToPx(6)) {
+                    return this::showChartTypeSheet;
+                }
+            }
+        }
+        return null;
     }
 
     /** Starts the long-press timer on touch, and stops it as soon as the finger moves. */
@@ -1805,6 +1850,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
             pullRefresh.addBlockedView(volumeChart);
             pullRefresh.addBlockedView(indicatorChart);
             pullRefresh.addBlockedView(measureOverlay);
+            pullRefresh.addBlockedView(btnTimeframe);
             pullRefresh.setRefreshAction(() -> fetchStockData(symbol, interval));
         }
 
@@ -1844,6 +1890,119 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         if (btnExitFullscreen != null) btnExitFullscreen.setOnClickListener(v -> exitFullscreen());
         if (btnAutoScaleView != null) btnAutoScaleView.setOnClickListener(v -> resetPriceScale());
         if (btnDrawTools != null) btnDrawTools.setOnClickListener(v -> showDrawingDialog());
+        if (chartCardInfo != null) {
+            // A double tap on the ATR and market cap text opens their settings.
+            android.view.GestureDetector cardTap = new android.view.GestureDetector(
+                    requireContext(), new android.view.GestureDetector.SimpleOnGestureListener() {
+                @Override public boolean onDown(MotionEvent e) { return true; }
+                @Override public boolean onDoubleTap(MotionEvent e) {
+                    showCardInfoSheet();
+                    return true;
+                }
+            });
+            chartCardInfo.setOnTouchListener((v, event) -> cardTap.onTouchEvent(event));
+        }
+        if (btnTimeframe != null) {
+            updateTimeframeButton();
+            // A tap opens the time settings; dragging up or down spins through the candle sizes.
+            new TimeframeWheel(btnTimeframe, CANDLE_LABELS, isChartDark,
+                    this::candleIndex, i -> selectCandleSize(CANDLE_VALUES[i]),
+                    this::showTimeframeSheet);
+        }
+    }
+
+    private int candleIndex() {
+        for (int i = 0; i < CANDLE_VALUES.length; i++) {
+            if (CANDLE_VALUES[i] == candleMinutes) return i;
+        }
+        return 0;
+    }
+
+    private void updateTimeframeButton() {
+        if (btnTimeframe != null) btnTimeframe.setText(CANDLE_LABELS[candleIndex()]);
+    }
+
+    /** Only the time settings: how much time one candle covers and how far back to look. */
+    private void showTimeframeSheet() {
+        if (getContext() == null) return;
+        Context context = requireContext();
+        int secondaryText = isChartDark ? DARK_TEXT_SEC : LIGHT_TEXT_SEC;
+        LinearLayout content = new LinearLayout(context);
+        content.setOrientation(LinearLayout.VERTICAL);
+        int padding = dpToPx(18);
+        content.setPadding(padding, padding, padding, padding);
+        android.graphics.drawable.GradientDrawable background =
+                new android.graphics.drawable.GradientDrawable();
+        background.setColor(isChartDark ? DARK_CARD : LIGHT_CARD);
+        background.setCornerRadius(dpToPx(20));
+        background.setStroke(dpToPx(1), context.getColor(R.color.colorBorder));
+
+        TextView title = new TextView(context);
+        title.setText("Timeframe");
+        title.setTextColor(isChartDark ? DARK_TEXT_PRI : LIGHT_TEXT_PRI);
+        title.setTextSize(18f);
+        title.setTypeface(null, android.graphics.Typeface.BOLD);
+        content.addView(title);
+        TextView subtitle = new TextView(context);
+        subtitle.setText("Tip: drag the timeframe button up or down to change it fast");
+        subtitle.setTextColor(secondaryText);
+        subtitle.setTextSize(13f);
+        LinearLayout.LayoutParams subtitleParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        subtitleParams.bottomMargin = dpToPx(14);
+        content.addView(subtitle, subtitleParams);
+
+        AlertDialog[] dialogHolder = new AlertDialog[1];
+        addChartMenuChoices(content, "TIMEFRAME (EACH CANDLE)", CANDLE_LABELS, 4,
+                candleIndex(), secondaryText, dialogHolder,
+                i -> selectCandleSize(CANDLE_VALUES[i]));
+        addChartMenuChoices(content, "VISIBLE RANGE (ON SCREEN)", getTimeframeLabels(), 5,
+                currentTFIndex, secondaryText, dialogHolder, this::selectTimeframe);
+
+        android.widget.ScrollView scroll = new android.widget.ScrollView(context);
+        scroll.addView(content);
+        dialogHolder[0] = new LAlertDialogBuilder(context)
+                .setView(scroll)
+                .setNegativeButton("Close", null)
+                .create();
+        dialogHolder[0].show();
+        if (dialogHolder[0].getWindow() != null) {
+            dialogHolder[0].getWindow().setBackgroundDrawable(
+                    new android.graphics.drawable.InsetDrawable(background, dpToPx(10)));
+        }
+    }
+
+    /** Candles or line. */
+    private void showChartTypeSheet() {
+        if (getContext() == null) return;
+        ChoiceSheet.create(requireContext(), isChartDark, "Chart type",
+                "How the price is drawn")
+                .options(null,
+                        new String[]{"Candlesticks", "Line"},
+                        new String[]{"Open, high, low and close of every candle",
+                                "One line through the closing prices"},
+                        new String[]{"\u25AE", "\u25A4"},
+                        isCandleStick ? 0 : 1, true, which -> {
+                            if ((which == 0) != isCandleStick) toggleChartType();
+                        })
+                .show("Close", null);
+    }
+
+    /** The dashed line at the latest price. */
+    private void showPriceLineSheet() {
+        if (getContext() == null) return;
+        ChoiceSheet.create(requireContext(), isChartDark, "Price line",
+                "A dashed line at the latest price, green or red like the last candle")
+                .options(null,
+                        new String[]{"Show", "Hide"}, null,
+                        new String[]{"\u2504", "\u2715"},
+                        priceLineEnabled() ? 0 : 1, true, which -> {
+                            requireActivity().getSharedPreferences(MainActivity.PREFS_NAME,
+                                    Context.MODE_PRIVATE).edit()
+                                    .putBoolean(KEY_PRICE_LINE, which == 0).apply();
+                            refreshCandlesSafely();
+                        })
+                .show("Close", null);
     }
 
     /** Runs what Settings or a tip asked for: "menu" opens the chart options, "draw" the tools. */
@@ -1915,10 +2074,9 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         content.addView(displayTitle, displayTitleParams);
 
         List<Object[]> tiles = new ArrayList<>();
-        tiles.add(new Object[]{isCandleStick ? "\u25A4" : "\u2301",
-                isCandleStick ? "Line chart" : "Candlesticks",
-                isCandleStick ? "Switch to line" : "Switch to candles", false,
-                (Runnable) () -> toggleChartType()});
+        tiles.add(new Object[]{isCandleStick ? "\u25AE" : "\u25A4", "Chart type",
+                isCandleStick ? "Candlesticks" : "Line", false,
+                (Runnable) this::showChartTypeSheet});
         if (!isCandleStick) {
             tiles.add(new Object[]{"\u2571", "Line style",
                     LINE_COLOR_NAMES[lineColorIndex()], false,
@@ -2059,7 +2217,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         chartCardInfo.setVisibility(text.length() == 0 ? View.GONE : View.VISIBLE);
         // Full screen has the exit button in this corner.
         ViewGroup.MarginLayoutParams p = (ViewGroup.MarginLayoutParams) chartCardInfo.getLayoutParams();
-        p.setMarginEnd(dpToPx(isFullscreen ? 64 : 10));
+        p.setMarginEnd(dpToPx(isFullscreen ? 56 : 2));
         chartCardInfo.setLayoutParams(p);
     }
 

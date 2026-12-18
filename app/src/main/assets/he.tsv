@@ -1366,3 +1366,12 @@ General display settings	הגדרות תצוגה כלליות
 All chart settings	כל הגדרות הגרף
 In Settings	בהגדרות
 ⚙ Customize	⚙ התאמה אישית
+Chart type	סוג גרף
+Line	קו
+Timeframe	טווח זמן
+Hide	הסתר
+How the price is drawn	איך המחיר מצויר
+Open, high, low and close of every candle	פתיחה, גבוה, נמוך וסגירה של כל נר
+One line through the closing prices	קו אחד דרך מחירי הסגירה
+Tip: drag the timeframe button up or down to change it fast	טיפ: גררו את כפתור הזמן למעלה או למטה כדי להחליף מהר
+Timeframe: tap for the list, drag up or down to change	טווח זמן: לחיצה לרשימה, גרירה למעלה או למטה להחלפה

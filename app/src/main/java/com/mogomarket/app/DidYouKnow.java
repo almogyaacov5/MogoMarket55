@@ -126,8 +126,11 @@ final class DidYouKnow {
                 "Double tap the chart to open it in full screen, and double tap again to come back.",
                 "הקשה כפולה על הגרף פותחת אותו במסך מלא, והקשה כפולה נוספת מחזירה אחורה.");
         tip(CHART,
-                "Double tap the volume bars, a moving average or an indicator on the chart to edit its color and settings.",
-                "הקשה כפולה על עמודות הנפח, על ממוצע נע או על אינדיקטור בגרף מאפשרת לערוך את הצבע וההגדרות שלו.");
+                "Double tap the volume bars, a moving average, an indicator, a candle, the dashed price line, the ATR text or the time axis on the chart to open its settings. Drawings open with a single tap.",
+                "הקשה כפולה על עמודות הנפח, ממוצע נע, אינדיקטור, נר, קו המחיר המקווקו, טקסט ה-ATR או ציר הזמן בגרף פותחת את ההגדרות שלו. ציורים נפתחים בהקשה אחת.");
+        tip(CHART,
+                "Next to the pencil there is a timeframe button. Drag your finger up or down on it to spin through 1m, 5m, 1h, 1D and the rest like a wheel, or tap it to open the time settings.",
+                "ליד העיפרון יש כפתור טווח זמן. גררו עליו את האצבע למעלה או למטה כדי לעבור בין 1m, 5m, 1h, 1D ושאר הערכים כמו גלגל, או לחצו עליו כדי לפתוח את הגדרות הזמן.");
 
         // ---- Watchlist
         tip(WATCHLIST,
