@@ -45,6 +45,8 @@ final class PageMotion {
     private PageMotion() {}
 
     private static boolean restoring;
+    private static final java.util.WeakHashMap<View, Runnable> SETTLE = new java.util.WeakHashMap<>();
+    private static final Handler HANDLER = new Handler(Looper.getMainLooper());
 
     /**
      * Plays the entrance of every page the navigation opens. Pages that are only rebuilt because
@@ -181,7 +183,20 @@ final class PageMotion {
         part.setScaleX(sx * (fromScale + (1f - fromScale) * p));
         part.setScaleY(sy * (fromScale + (1f - fromScale) * p));
         part.setRotationX(rx + fromRotation * k);
-        if (row) ENTERING.put(part, Boolean.TRUE);
+        if (row) {
+            ENTERING.put(part, Boolean.TRUE);
+            // The list's own animator cancels a row's animation when it rebinds the rows (a price
+            // refresh), and a cancelled animation never runs its end action. Whatever happens,
+            // the row must not stay half faded in, so it is put at rest once its time is up.
+            Runnable old = SETTLE.remove(part);
+            if (old != null) HANDLER.removeCallbacks(old);
+            final Runnable settle = () -> {
+                SETTLE.remove(part);
+                if (ENTERING.remove(part) != null) rest(part);
+            };
+            SETTLE.put(part, settle);
+            HANDLER.postDelayed(settle, delay + PART_MS - progressMs + 250L);
+        }
         part.animate()
                 .alpha(alpha)
                 .translationX(tx)
@@ -236,7 +251,8 @@ final class PageMotion {
                 int position = which * 1_000_000 + inAdapter;
                 long now = android.os.SystemClock.uptimeMillis();
                 if (shown.get(position)) {
-                    if (ENTERING.containsKey(row)) return;
+                    // Do not trust that a running entrance is still running: the list may have
+                    // cancelled it. Join it where it has got to, or put the row at rest.
                     long elapsed = now - startsAt.get(position);
                     if (elapsed < PART_MS) {
                         // Replaced while entering: join the entrance where it has got to.
@@ -280,9 +296,35 @@ final class PageMotion {
             }
             return super.animateAdd(holder);
         }
+
+        // A row that is entering must not be touched by the list's own move or change animation:
+        // starting one cancels the entrance and leaves the row half faded in.
+        @Override
+        public boolean animateMove(RecyclerView.ViewHolder holder, int fromX, int fromY,
+                                   int toX, int toY) {
+            if (ENTERING.containsKey(holder.itemView)) {
+                dispatchMoveFinished(holder);
+                return false;
+            }
+            return super.animateMove(holder, fromX, fromY, toX, toY);
+        }
+
+        @Override
+        public boolean animateChange(RecyclerView.ViewHolder oldHolder,
+                                     RecyclerView.ViewHolder newHolder,
+                                     int fromX, int fromY, int toX, int toY) {
+            if (ENTERING.containsKey(oldHolder.itemView)
+                    || (newHolder != null && ENTERING.containsKey(newHolder.itemView))) {
+                dispatchChangeFinished(oldHolder, true);
+                if (newHolder != null && newHolder != oldHolder) dispatchChangeFinished(newHolder, false);
+                return false;
+            }
+            return super.animateChange(oldHolder, newHolder, fromX, fromY, toX, toY);
+        }
     }
 
     private static void rest(View row) {
+        row.animate().cancel();
         row.setAlpha(1f);
         row.setTranslationX(0f);
         row.setTranslationY(0f);
