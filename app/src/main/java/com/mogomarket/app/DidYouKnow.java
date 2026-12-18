@@ -114,8 +114,8 @@ final class DidYouKnow {
                 "The chart has RSI, MACD, ATR, Bollinger Bands, moving averages and volume. Open the indicators menu to switch them on.",
                 "בגרף יש RSI, MACD, ATR, רצועות בולינגר, ממוצעים נעים ונפח מסחר. פותחים את תפריט האינדיקטורים כדי להדליק אותם.");
         tip(CHART,
-                "You can switch the chart between candles and a line, and choose how long each candle is.",
-                "אפשר להחליף את הגרף בין נרות לקו, ולבחור כמה זמן מייצג כל נר.");
+                "You can switch the chart between candles and a line in the chart type button, and choose how long each candle is with the timeframe button next to the pencil.",
+                "אפשר להחליף את הגרף בין נרות לקו בכפתור סוג הגרף, ולבחור כמה זמן מייצג כל נר בכפתור טווח הזמן שליד העיפרון.");
         tip(CHART,
                 "Ask the AI about the chart you are looking at: the trend, the risks, where the support and resistance are. You need to be signed in.",
                 "אפשר לשאול את הבינה המלאכותית על הגרף שמולכם: מה המגמה, מה הסיכונים ואיפה התמיכה וההתנגדות. צריך להיות מחוברים לחשבון.");

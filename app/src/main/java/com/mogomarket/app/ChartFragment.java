@@ -251,6 +251,8 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
     private static String pickedRange;
     /** Candle size in minutes: 0 = daily (default), -1 = weekly, otherwise intraday minutes. */
     private int candleMinutes = 0;
+    /** The candle size picked since the app was opened; every new launch starts on daily. */
+    private static int sessionCandleMinutes = 0;
     private static final int[] CANDLE_VALUES = {1, 5, 15, 30, 60, 65, 90, 120, 240, 0, -1};
     private static final String[] CANDLE_LABELS = {"1m", "5m", "15m", "30m", "1h", "65m", "90m",
             "2h", "4h", "1D", "1W"};
@@ -433,7 +435,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                 prefs.getString(KEY_DEFAULT_TIMEFRAME, "1Y"));
         visibleChartRange = TIMEFRAMES[currentTFIndex][3];
         if (pickedRange != null) showAsPickedRange(pickedRange);
-        candleMinutes = prefs.getInt("chart_candle_minutes", 0);
+        candleMinutes = sessionCandleMinutes;
         indMa20 = prefs.getBoolean("chart_ind_ma20", false);
         indMa50 = prefs.getBoolean("chart_ind_ma50", false);
         indMa200 = prefs.getBoolean("chart_ind_ma200", false);
@@ -676,6 +678,12 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         interval = TIMEFRAMES[timeframeIndex][1];
         visibleChartRange = TIMEFRAMES[timeframeIndex][3];
         pickedRange = visibleChartRange;
+        // A range the user picks becomes their default: it is kept after the app is closed and
+        // follows the account through the settings sync.
+        if (getContext() != null) {
+            requireContext().getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
+                    .edit().putString(KEY_DEFAULT_TIMEFRAME, TIMEFRAMES[timeframeIndex][0]).apply();
+        }
         lastAnimatedKey = ""; // picking a range zooms to it, even the same one again
         updateTimeframePickerLabel();
         hideCrosshairInfo();
@@ -686,9 +694,8 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
     /** Changes how much time one candle covers; the visible range stays as it was. */
     private void selectCandleSize(int minutes) {
         candleMinutes = minutes;
+        sessionCandleMinutes = minutes;
         updateTimeframeButton();
-        requireActivity().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                .edit().putInt("chart_candle_minutes", candleMinutes).apply();
         hideCrosshairInfo();
         warnIfRangeIsLongerThanIntradayHistory();
         fetchStockData(symbol, interval);
@@ -2049,18 +2056,8 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         subtitleParams.bottomMargin = dpToPx(14);
         content.addView(subtitle, subtitleParams);
 
+        // The time settings are not here: they live on the timeframe button next to the pencil.
         AlertDialog[] dialogHolder = new AlertDialog[1];
-        // The timeframe is how much time one candle covers; the visible range is only how far
-        // back the chart is zoomed when it opens. Older candles stay one swipe away.
-        int selectedCandle = 0;
-        for (int i = 0; i < CANDLE_VALUES.length; i++) {
-            if (CANDLE_VALUES[i] == candleMinutes) selectedCandle = i;
-        }
-        addChartMenuChoices(content, "TIMEFRAME (EACH CANDLE)", CANDLE_LABELS, 4,
-                selectedCandle, secondaryText, dialogHolder,
-                i -> selectCandleSize(CANDLE_VALUES[i]));
-        addChartMenuChoices(content, "VISIBLE RANGE (ON SCREEN)", getTimeframeLabels(), 5,
-                currentTFIndex, secondaryText, dialogHolder, this::selectTimeframe);
 
         TextView displayTitle = new TextView(context);
         displayTitle.setText("DISPLAY");
