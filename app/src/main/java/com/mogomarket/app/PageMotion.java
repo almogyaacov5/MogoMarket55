@@ -210,7 +210,11 @@ final class PageMotion {
         if (list.getItemAnimator() instanceof DefaultItemAnimator) {
             list.setItemAnimator(new EntranceFriendlyAnimator(openedAt));
         }
-        final java.util.BitSet shown = new java.util.BitSet();
+        // A row is identified by its adapter and its place in it: a list can join several
+        // adapters (the trades and the assets card), and position 0 of the list belongs to the
+        // assets card until the trades arrive and take it.
+        final android.util.SparseBooleanArray shown = new android.util.SparseBooleanArray();
+        final java.util.List<RecyclerView.Adapter<?>> adapters = new ArrayList<>();
         final long[] lastAttach = {0};
         // When each row's entrance starts and which place it has in the wave: a row view that
         // is replaced mid-entrance (the adapter rebuilt its rows) must carry on, not jump to rest.
@@ -220,8 +224,16 @@ final class PageMotion {
         list.addOnChildAttachStateChangeListener(new RecyclerView.OnChildAttachStateChangeListener() {
             @Override
             public void onChildViewAttachedToWindow(@NonNull View row) {
-                int position = list.getChildAdapterPosition(row);
-                if (position == RecyclerView.NO_POSITION) return;
+                RecyclerView.ViewHolder holder = list.getChildViewHolder(row);
+                int inAdapter = holder.getBindingAdapterPosition();
+                RecyclerView.Adapter<?> owner = holder.getBindingAdapter();
+                if (inAdapter == RecyclerView.NO_POSITION || owner == null) return;
+                int which = adapters.indexOf(owner);
+                if (which < 0) {
+                    adapters.add(owner);
+                    which = adapters.size() - 1;
+                }
+                int position = which * 1_000_000 + inAdapter;
                 long now = android.os.SystemClock.uptimeMillis();
                 if (shown.get(position)) {
                     if (ENTERING.containsKey(row)) return;
@@ -236,7 +248,7 @@ final class PageMotion {
                     return;
                 }
                 if (now - openedAt > ROW_WINDOW_MS) return;
-                shown.set(position);
+                shown.put(position, true);
                 if (now - lastAttach[0] > WAVE_GAP_MS) wave[0] = 0;
                 lastAttach[0] = now;
                 long delay = Math.min(wave[0], 10) * 60L;
