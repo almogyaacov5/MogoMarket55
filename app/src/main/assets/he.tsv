@@ -1317,3 +1317,52 @@ Portfolio number size	גודל המספרים בפורטפוליו
 Size of the numbers on each portfolio item	גודל המספרים בכל פריט בפורטפוליו
 Smaller	קטן יותר
 Largest	הכי גדול
+Display & design	תצוגה ועיצוב
+🎨 Display & design	🎨 תצוגה ועיצוב
+Everything that changes how the app looks	כל מה ששולט במראה האפליקציה
+CHART	גרף
+PORTFOLIO	פורטפוליו
+GENERAL	כללי
+ATR on the chart	הצגת ATR בגרף
+The average daily move of the stock, at the top right of the chart	התנועה היומית הממוצעת של המניה, בפינה הימנית העליונה של הגרף
+ATR colors	צבעי ATR
+Green, orange or red by how big the ATR is next to the price	ירוק, כתום או אדום לפי גודל ה-ATR ביחס למחיר
+Chart text size	גודל טקסט בגרף
+The size of the ATR and market cap text on the chart	גודל הטקסט של ה-ATR ושווי השוק בגרף
+Market cap on the chart	שווי שוק בגרף
+Shows how big the company is, next to the price	מראה כמה גדולה החברה, ליד המחיר
+Where the trading volume bars appear	היכן מופיעות עמודות נפח המסחר
+On chart	על הגרף
+Volume bar colors	צבעי עמודות הנפח
+Color each bar by its candle, or by the change of the day	צובעים כל עמודה לפי הנר שלה, או לפי השינוי של היום
+How strongly the + snaps to the open, high, low and close of a candle	כמה חזק ה-+ נצמד לפתיחה, לגבוה, לנמוך ולסגירה של נר
+More chart options	עוד אפשרויות גרף
+Candles or line, indicators, drawing tools, price alert and saving the chart as an image are in the chart's menu	נרות או קו, אינדיקטורים, כלי ציור, התראת מחיר ושמירת הגרף כתמונה נמצאים בתפריט הגרף
+Open chart menu	פתיחת תפריט הגרף
+Candlesticks or line chart	נרות או גרף קו
+Save chart as image	שמירת הגרף כתמונה
+Price alert from the chart	התראת מחיר מהגרף
+Chart options ⋮	אפשרויות הגרף ⋮
+The size of the numbers on each portfolio item	גודל המספרים בכל פריט בפורטפוליו
+Total at the top of the portfolio	הסכום בראש הפורטפוליו
+What the big number at the top adds up	מה הסכום הגדול בראש מחבר
+Total Return: the big figure	תשואה כוללת: המספר הגדול
+Which of the two numbers in Total Return is the large one	איזה משני המספרים בתשואה הכוללת יהיה הגדול
+Amount	סכום
+Display & design › Chart	תצוגה ועיצוב › גרף
+Display & design › Portfolio	תצוגה ועיצוב › פורטפוליו
+Display & design › General	תצוגה ועיצוב › כללי
+Search settings	חיפוש בהגדרות
+No setting found	לא נמצאה הגדרה
+Theme: dark or light	עיצוב: כהה או בהיר
+Startup symbol	סימול פתיחה
+Start page	עמוד פתיחה
+Export my data	ייצוא הנתונים שלי
+Log out	התנתקות
+App version	גרסת האפליקציה
+Chart settings	הגדרות גרף
+Portfolio settings	הגדרות פורטפוליו
+General display settings	הגדרות תצוגה כלליות
+All chart settings	כל הגדרות הגרף
+In Settings	בהגדרות
+⚙ Customize	⚙ התאמה אישית

@@ -102,19 +102,6 @@ public class SettingsFragment extends Fragment {
             switchPriceLine.setOnCheckedChangeListener((btn, isChecked) ->
                     appPrefs.edit().putBoolean(ChartFragment.KEY_PRICE_LINE, isChecked).apply());
         }
-        com.google.android.material.button.MaterialButtonToggleGroup numberSizeGroup =
-                v.findViewById(R.id.portfolioNumberSizeGroup);
-        if (numberSizeGroup != null) {
-            final int[] ids = {R.id.btnNumSizeSmaller, R.id.btnNumSizeNormal,
-                    R.id.btnNumSizeLarge, R.id.btnNumSizeLargest};
-            numberSizeGroup.check(ids[PortfolioNumberSize.index(requireContext())]);
-            numberSizeGroup.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
-                if (!isChecked) return;
-                for (int i = 0; i < ids.length; i++) {
-                    if (ids[i] == checkedId) PortfolioNumberSize.setIndex(requireContext(), i);
-                }
-            });
-        }
         SwitchMaterial switchTips = v.findViewById(R.id.switchTips);
         if (switchTips != null) {
             switchTips.setChecked(DidYouKnow.enabled(requireContext()));
@@ -349,8 +336,335 @@ public class SettingsFragment extends Fragment {
             btnDeleteAccount.setOnClickListener(view -> showDeleteAccountDialog());
         }
 
+        LinearLayout chartHost = v.findViewById(R.id.chartDesignHost);
+        if (chartHost != null) DesignSettings.buildChart(requireActivity(), chartHost, index);
+        LinearLayout portfolioHost = v.findViewById(R.id.portfolioDesignHost);
+        if (portfolioHost != null) DesignSettings.buildPortfolio(portfolioHost, index);
+        registerSettingsEntries(v);
         setupAccordion(v);
+        setupSearch(v);
+
+        scrollView = v instanceof android.widget.ScrollView ? (android.widget.ScrollView) v : null;
+        SettingsLinks.settingsListener = () -> {
+            String key = SettingsLinks.takeFocus();
+            if (key != null) focusKey(key);
+        };
+        if (SettingsLinks.pendingFocus != null) {
+            final Runnable listener = SettingsLinks.settingsListener;
+            v.postDelayed(listener, 450);
+        }
         return v;
+    }
+
+    @Override
+    public void onDestroyView() {
+        SettingsLinks.settingsListener = null;
+        scrollView = null;
+        accordionOpeners.clear();
+        index.clear();
+        super.onDestroyView();
+    }
+
+    // ─── Finding a setting: the search, and the links that open one ─────────────
+
+    private final java.util.List<SettingsEntry> index = new java.util.ArrayList<>();
+    private final java.util.Map<View, Runnable> accordionOpeners = new java.util.HashMap<>();
+    private android.widget.ScrollView scrollView;
+
+    private void entry(String key, String title, String where, String keywords, View target) {
+        if (target == null) return;
+        index.add(new SettingsEntry(key, title, where, keywords, target, null));
+    }
+
+    private static View rowOf(View control) {
+        return control == null ? null
+                : control.getParent() instanceof View ? (View) control.getParent() : control;
+    }
+
+    /** The rows that are written in the layout (the others add themselves as they are built). */
+    private void registerSettingsEntries(View v) {
+        String general = DesignSettings.WHERE_GENERAL;
+        entry("price_line", "Price line", DesignSettings.WHERE_CHART,
+                "price line dashed latest price green red \u05e7\u05d5 \u05de\u05d7\u05d9\u05e8 \u05de\u05e7\u05d5\u05d5\u05e7\u05d5 \u05de\u05d7\u05d9\u05e8 \u05d0\u05d7\u05e8\u05d5\u05df",
+                rowOf(v.findViewById(R.id.switchPriceLine)));
+        entry("transitions", "Screen transitions", general,
+                "animation animations motion transitions screen fade slide \u05d0\u05e0\u05d9\u05de\u05e6\u05d9\u05d4 \u05d0\u05e0\u05d9\u05de\u05e6\u05d9\u05d5\u05ea \u05de\u05e2\u05d1\u05e8\u05d9\u05dd \u05de\u05e1\u05db\u05d9\u05dd",
+                rowOf(v.findViewById(R.id.switchScreenMotion)));
+        entry("tips", "Tips on launch", general,
+                "tips did you know hint popup \u05d4\u05d9\u05d3\u05e2\u05ea \u05d8\u05d9\u05e4\u05d9\u05dd",
+                rowOf(v.findViewById(R.id.switchTips)));
+        entry("theme", "Theme: dark or light", general,
+                "theme dark light mode night day color \u05e2\u05d9\u05e6\u05d5\u05d1 \u05e2\u05e8\u05db\u05ea \u05e0\u05d5\u05e9\u05d0 \u05db\u05d4\u05d4 \u05d1\u05d4\u05d9\u05e8 \u05de\u05e6\u05d1 \u05dc\u05d9\u05dc\u05d4",
+                v.findViewById(R.id.btnThemeToggle));
+        entry("language", "App language", "Language",
+                "language hebrew english \u05e9\u05e4\u05d4 \u05e2\u05d1\u05e8\u05d9\u05ea \u05d0\u05e0\u05d2\u05dc\u05d9\u05ea",
+                v.findViewById(R.id.btnAppLanguage));
+        entry("watchlist_nav", "Tap stock opens Chart tab", "Navigation",
+                "watchlist tap open chart navigation \u05e8\u05e9\u05d9\u05de\u05ea \u05de\u05e2\u05e7\u05d1 \u05dc\u05d7\u05d9\u05e6\u05d4 \u05de\u05e0\u05d9\u05d4 \u05d2\u05e8\u05e3",
+                rowOf(v.findViewById(R.id.switchWatchlistNav)));
+        entry("hide_keyboard", "Hide keyboard after adding stock", "Navigation",
+                "keyboard hide add stock watchlist \u05de\u05e7\u05dc\u05d3\u05ea \u05d4\u05e1\u05ea\u05e8\u05d4",
+                rowOf(v.findViewById(R.id.switchHideKeyboardOnAdd)));
+        entry("price_alerts", "Price target alerts", "Notifications and summaries",
+                "alerts notification target price \u05d4\u05ea\u05e8\u05d0\u05d5\u05ea \u05d9\u05e2\u05d3 \u05de\u05d7\u05d9\u05e8",
+                rowOf(v.findViewById(R.id.switchPriceAlerts)));
+        entry("daily_email", "Daily summary email", "Notifications and summaries",
+                "daily summary email report \u05e1\u05d9\u05db\u05d5\u05dd \u05d9\u05d5\u05de\u05d9 \u05de\u05d9\u05d9\u05dc \u05d3\u05d5\u05d7",
+                rowOf(v.findViewById(R.id.switchDailyEmail)));
+        entry("weekly_email", "Weekly summary email", "Notifications and summaries",
+                "weekly summary email report \u05e1\u05d9\u05db\u05d5\u05dd \u05e9\u05d1\u05d5\u05e2\u05d9 \u05de\u05d9\u05d9\u05dc \u05d3\u05d5\u05d7",
+                rowOf(v.findViewById(R.id.switchWeeklyEmail)));
+        entry("default_symbol", "Startup symbol", "Default Symbol",
+                "default symbol startup last viewed fixed \u05e1\u05d9\u05de\u05d5\u05dc \u05d1\u05e8\u05d9\u05e8\u05ea \u05de\u05d7\u05d3\u05dc \u05e4\u05ea\u05d9\u05d7\u05d4",
+                rowOf(v.findViewById(R.id.btnSymbolMode)));
+        entry("default_range", "Default visible range", "Default Symbol",
+                "timeframe range period 1y 6m \u05d8\u05d5\u05d5\u05d7 \u05ea\u05e7\u05d5\u05e4\u05d4 \u05d1\u05e8\u05d9\u05e8\u05ea \u05de\u05d7\u05d3\u05dc",
+                rowOf(v.findViewById(R.id.btnDefaultChartTimeframe)));
+        entry("change_percent", "Chart change percentage", "Default Symbol",
+                "change percent percentage basis daily \u05d0\u05d7\u05d5\u05d6 \u05e9\u05d9\u05e0\u05d5\u05d9",
+                rowOf(v.findViewById(R.id.btnChartChangePercentage)));
+        entry("start_page", "Start page", "Start Page",
+                "start page open launch home first screen \u05e2\u05de\u05d5\u05d3 \u05e4\u05ea\u05d9\u05d7\u05d4 \u05de\u05e1\u05da \u05e8\u05d0\u05e9\u05d5\u05df",
+                rowOf(v.findViewById(R.id.btnStartChart)));
+        entry("export", "Export my data", "Account",
+                "export download data csv excel \u05d9\u05d9\u05e6\u05d5\u05d0 \u05e0\u05ea\u05d5\u05e0\u05d9\u05dd \u05d4\u05d5\u05e8\u05d3\u05d4",
+                v.findViewById(R.id.btnExportData));
+        entry("logout", "Log out", "Account",
+                "log out logout sign out account \u05d4\u05ea\u05e0\u05ea\u05e7\u05d5\u05ea \u05d9\u05e6\u05d9\u05d0\u05d4 \u05d7\u05e9\u05d1\u05d5\u05df",
+                v.findViewById(R.id.btnSettingsLogout));
+        entry("version", "App version", "App Info",
+                "version about info update \u05d2\u05e8\u05e1\u05d4 \u05de\u05d9\u05d3\u05e2 \u05e2\u05dc",
+                rowOf(v.findViewById(R.id.tvAppVersion)));
+        // Section links, used by the shortcuts and the tips
+        entry("hub_chart", "Chart settings", "Display & design",
+                "chart display design \u05d2\u05e8\u05e3 \u05ea\u05e6\u05d5\u05d2\u05d4 \u05e2\u05d9\u05e6\u05d5\u05d1",
+                v.findViewById(R.id.sectionChart));
+        entry("hub_portfolio", "Portfolio settings", "Display & design",
+                "portfolio display design \u05e4\u05d5\u05e8\u05d8\u05e4\u05d5\u05dc\u05d9\u05d5 \u05ea\u05e6\u05d5\u05d2\u05d4 \u05e2\u05d9\u05e6\u05d5\u05d1",
+                v.findViewById(R.id.sectionPortfolio));
+        entry("hub_general", "General display settings", "Display & design",
+                "general theme animations tips \u05db\u05dc\u05dc\u05d9",
+                v.findViewById(R.id.sectionGeneral));
+        entry("design_hub", "Display & design", "Settings",
+                "display design appearance look customize \u05ea\u05e6\u05d5\u05d2\u05d4 \u05e2\u05d9\u05e6\u05d5\u05d1 \u05de\u05e8\u05d0\u05d4 \u05d4\u05ea\u05d0\u05de\u05d4",
+                v.findViewById(R.id.sectionChart));
+    }
+
+    private void focusKey(String key) {
+        for (SettingsEntry e : index) {
+            if (key.equals(e.key)) {
+                focusEntry(e);
+                return;
+            }
+        }
+    }
+
+    /** Opens the card the row is in, scrolls to the row and makes it glow for a moment. */
+    private void focusEntry(SettingsEntry e) {
+        hideKeyboard();
+        if (e.action != null) {
+            e.action.run();
+            return;
+        }
+        final View target = e.target;
+        if (target == null || scrollView == null) return;
+        View card = target;
+        while (card != null && !(card instanceof com.google.android.material.card.MaterialCardView)) {
+            card = card.getParent() instanceof View ? (View) card.getParent() : null;
+        }
+        Runnable open = card == null ? null : accordionOpeners.get(card);
+        if (open != null) open.run();
+        scrollView.postDelayed(() -> {
+            if (scrollView == null) return;
+            int y = 0;
+            View cur = target;
+            View content = scrollView.getChildAt(0);
+            while (cur != null && cur != content) {
+                y += cur.getTop();
+                cur = cur.getParent() instanceof View ? (View) cur.getParent() : null;
+            }
+            float d = getResources().getDisplayMetrics().density;
+            scrollView.smoothScrollTo(0, Math.max(0, y - Math.round(110 * d)));
+            glow(target);
+        }, 320);
+    }
+
+    private void glow(final View target) {
+        final float d = getResources().getDisplayMetrics().density;
+        final android.graphics.drawable.Drawable old = target.getBackground();
+        final android.graphics.drawable.GradientDrawable glow =
+                new android.graphics.drawable.GradientDrawable();
+        glow.setCornerRadius(12 * d);
+        target.setBackground(glow);
+        android.animation.ValueAnimator a = android.animation.ValueAnimator.ofFloat(0f, 1f);
+        a.setDuration(2400);
+        a.addUpdateListener(anim -> {
+            float t = (float) anim.getAnimatedValue();
+            int alpha = (int) (120 * (1f - t) * (0.5 + 0.5 * Math.cos(t * Math.PI * 4)));
+            glow.setColor(android.graphics.Color.argb(alpha, 34, 211, 238));
+        });
+        a.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(android.animation.Animator animation) {
+                target.setBackground(old);
+            }
+        });
+        a.start();
+    }
+
+    private void hideKeyboard() {
+        View focus = getView();
+        if (focus == null) return;
+        android.view.inputmethod.InputMethodManager imm = (android.view.inputmethod.InputMethodManager)
+                requireContext().getSystemService(android.content.Context.INPUT_METHOD_SERVICE);
+        if (imm != null) imm.hideSoftInputFromWindow(focus.getWindowToken(), 0);
+    }
+
+    /** The search box at the top: type a word, in English or Hebrew, and tap what you meant. */
+    private void setupSearch(View root) {
+        if (!(root instanceof ViewGroup) || ((ViewGroup) root).getChildCount() == 0) return;
+        View first = ((ViewGroup) root).getChildAt(0);
+        if (!(first instanceof LinearLayout)) return;
+        final LinearLayout page = (LinearLayout) first;
+        final android.content.Context c = requireContext();
+        final float d = getResources().getDisplayMetrics().density;
+        final int primary = com.google.android.material.color.MaterialColors.getColor(c,
+                com.google.android.material.R.attr.colorOnSurface, android.graphics.Color.WHITE);
+        final int muted = com.google.android.material.color.MaterialColors.getColor(c,
+                com.google.android.material.R.attr.colorOnSurfaceVariant, android.graphics.Color.GRAY);
+
+        LinearLayout box = new LinearLayout(c);
+        box.setOrientation(LinearLayout.HORIZONTAL);
+        box.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        box.setPadding(Math.round(14 * d), Math.round(2 * d), Math.round(10 * d), Math.round(2 * d));
+        android.graphics.drawable.GradientDrawable boxBg = new android.graphics.drawable.GradientDrawable();
+        boxBg.setColor(getResources().getColor(R.color.pf_0b0f16, null));
+        boxBg.setCornerRadius(16 * d);
+        boxBg.setStroke(Math.max(1, Math.round(d)), getResources().getColor(R.color.pf_3322d3ee, null));
+        box.setBackground(boxBg);
+
+        TextView icon = new TextView(c);
+        icon.setText("\uD83D\uDD0D");
+        icon.setTextSize(16f);
+        box.addView(icon);
+
+        final EditText input = new EditText(c);
+        input.setHint("Search settings");
+        input.setHintTextColor(muted);
+        input.setTextColor(primary);
+        input.setTextSize(15f);
+        input.setSingleLine(true);
+        input.setBackground(null);
+        input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        input.setPadding(Math.round(10 * d), Math.round(12 * d), Math.round(6 * d), Math.round(12 * d));
+        box.addView(input, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        final TextView clear = new TextView(c);
+        clear.setText("\u2715");
+        clear.setTextSize(16f);
+        clear.setTextColor(muted);
+        clear.setPadding(Math.round(8 * d), Math.round(8 * d), Math.round(8 * d), Math.round(8 * d));
+        clear.setVisibility(View.GONE);
+        box.addView(clear);
+
+        final LinearLayout results = new LinearLayout(c);
+        results.setOrientation(LinearLayout.VERTICAL);
+        results.setPadding(Math.round(6 * d), Math.round(4 * d), Math.round(6 * d), Math.round(4 * d));
+        android.graphics.drawable.GradientDrawable resultsBg = new android.graphics.drawable.GradientDrawable();
+        resultsBg.setColor(getResources().getColor(R.color.pf_0b0f16, null));
+        resultsBg.setCornerRadius(16 * d);
+        resultsBg.setStroke(Math.max(1, Math.round(d)), getResources().getColor(R.color.pf_3322d3ee, null));
+        results.setBackground(resultsBg);
+        results.setVisibility(View.GONE);
+
+        LinearLayout.LayoutParams boxParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        boxParams.topMargin = Math.round(14 * d);
+        LinearLayout.LayoutParams resultsParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        resultsParams.topMargin = Math.round(6 * d);
+        page.addView(box, 2, boxParams);
+        page.addView(results, 3, resultsParams);
+
+        clear.setOnClickListener(x -> input.setText(""));
+        input.setOnEditorActionListener((tv, action, event) -> {
+            hideKeyboard();
+            return true;
+        });
+        input.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c2) {}
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c2) {}
+
+            @Override
+            public void afterTextChanged(android.text.Editable s) {
+                String query = s.toString().trim();
+                clear.setVisibility(query.isEmpty() ? View.GONE : View.VISIBLE);
+                results.removeAllViews();
+                if (query.length() < 2) {
+                    results.setVisibility(View.GONE);
+                    return;
+                }
+                java.util.List<SettingsEntry> found = searchSettings(query);
+                results.setVisibility(View.VISIBLE);
+                if (found.isEmpty()) {
+                    TextView none = new TextView(c);
+                    none.setText(AppLanguage.tr("No setting found"));
+                    none.setTextColor(muted);
+                    none.setTextSize(13f);
+                    none.setPadding(Math.round(10 * d), Math.round(12 * d), Math.round(10 * d), Math.round(12 * d));
+                    results.addView(none);
+                    return;
+                }
+                for (final SettingsEntry e : found) {
+                    LinearLayout item = new LinearLayout(c);
+                    item.setOrientation(LinearLayout.VERTICAL);
+                    item.setPadding(Math.round(10 * d), Math.round(10 * d), Math.round(10 * d), Math.round(10 * d));
+                    android.util.TypedValue tv = new android.util.TypedValue();
+                    c.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, tv, true);
+                    item.setBackgroundResource(tv.resourceId);
+                    TextView title = new TextView(c);
+                    title.setText(AppLanguage.tr(e.title));
+                    title.setTextColor(primary);
+                    title.setTextSize(14f);
+                    title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
+                    TextView where = new TextView(c);
+                    where.setText(AppLanguage.tr(e.where));
+                    where.setTextColor(muted);
+                    where.setTextSize(11f);
+                    item.addView(title);
+                    item.addView(where);
+                    item.setOnClickListener(x -> {
+                        input.setText("");
+                        focusEntry(e);
+                    });
+                    results.addView(item);
+                }
+            }
+        });
+    }
+
+    /** Every word typed has to be in the name, the place or the keywords, in either language. */
+    private java.util.List<SettingsEntry> searchSettings(String query) {
+        String[] words = query.toLowerCase(Locale.ROOT).split("\\s+");
+        java.util.List<SettingsEntry> first = new java.util.ArrayList<>();
+        java.util.List<SettingsEntry> rest = new java.util.ArrayList<>();
+        for (SettingsEntry e : index) {
+            if (e.key.startsWith("hub_") || e.key.equals("chart_more")) continue;
+            String title = (e.title + " " + AppLanguage.tr(e.title)).toLowerCase(Locale.ROOT);
+            String all = title + " " + (e.where + " " + AppLanguage.tr(e.where) + " "
+                    + e.keywords).toLowerCase(Locale.ROOT);
+            boolean match = true;
+            boolean inTitle = true;
+            for (String w : words) {
+                if (w.isEmpty()) continue;
+                if (!all.contains(w)) { match = false; break; }
+                if (!title.contains(w)) inTitle = false;
+            }
+            if (!match) continue;
+            (inTitle ? first : rest).add(e);
+        }
+        first.addAll(rest);
+        return first.size() > 7 ? new java.util.ArrayList<>(first.subList(0, 7)) : first;
     }
 
     private static final String KEY_SETTINGS_EXPANDED = "settings_expanded_cards";
@@ -382,14 +696,17 @@ public class SettingsFragment extends Fragment {
             if (card.getChildCount() == 0 || !(card.getChildAt(0) instanceof LinearLayout)) continue;
             LinearLayout inner = (LinearLayout) card.getChildAt(0);
             if (inner.getChildCount() < 2) continue;
-            buildAccordionCard(page, inner, "card" + cardIndex, expanded, dp);
+            // A card with a tag has its own stable key and starts open (the Display & design card).
+            Object tag = card.getTag();
+            String key = tag instanceof String ? (String) tag : "card" + cardIndex;
+            buildAccordionCard(page, inner, key, expanded, dp, tag instanceof String, card);
             cardIndex++;
         }
     }
 
     private void buildAccordionCard(final LinearLayout page, final LinearLayout inner,
                                     final String key, final java.util.Set<String> expanded,
-                                    float dp) {
+                                    float dp, final boolean defaultOpen, final View card) {
         final View header = inner.getChildAt(0);
         final java.util.List<View> body = new java.util.ArrayList<>();
         for (int i = 1; i < inner.getChildCount(); i++) body.add(inner.getChildAt(i));
@@ -431,7 +748,8 @@ public class SettingsFragment extends Fragment {
         inner.addView(bar, 0, barParams);
 
         final Runnable apply = () -> {
-            boolean open = expanded.contains(key);
+            // The key is stored when the card was flipped from its starting state.
+            boolean open = expanded.contains(key) != defaultOpen;
             chevron.setText(open ? "\u25B4" : "\u25BE");
             barParams.bottomMargin = open ? bodyGap : 0;
             bar.setLayoutParams(barParams);
@@ -439,13 +757,17 @@ public class SettingsFragment extends Fragment {
         };
         apply.run();
 
-        bar.setOnClickListener(view -> {
+        final Runnable flip = () -> {
             android.transition.TransitionManager.beginDelayedTransition(
                     page, new android.transition.AutoTransition().setDuration(180));
             if (!expanded.remove(key)) expanded.add(key);
             apply.run();
             prefs.edit().putStringSet(KEY_SETTINGS_EXPANDED,
                     new java.util.HashSet<>(expanded)).apply();
+        };
+        bar.setOnClickListener(view -> flip.run());
+        accordionOpeners.put(card, () -> {
+            if (expanded.contains(key) == defaultOpen) flip.run();
         });
     }
 

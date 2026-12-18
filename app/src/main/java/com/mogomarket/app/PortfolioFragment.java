@@ -110,6 +110,11 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         portfolioDetailsContainer = view.findViewById(R.id.portfolioDetailsContainer);
         assetAllocationArrow = view.findViewById(R.id.assetAllocationArrow);
         assetAllocationExpanded = false;
+        View customize = view.findViewById(R.id.btnPortfolioCustomize);
+        if (customize != null) {
+            customize.setOnClickListener(x ->
+                    SettingsLinks.openSettings(requireActivity(), "hub_portfolio"));
+        }
         assetAllocationToggle.setOnClickListener(v -> setAssetAllocationExpanded(
                 !assetAllocationExpanded));
 

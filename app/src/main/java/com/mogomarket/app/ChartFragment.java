@@ -582,6 +582,10 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        // Settings and the tips can ask for the chart's menu or the drawing tools.
+        SettingsLinks.chartListener = this::runPendingChartAction;
+        view.postDelayed(this::runPendingChartAction, 600);
+
         SharedViewModel vm = new ViewModelProvider(requireActivity())
                 .get(SharedViewModel.class);
 
@@ -1842,6 +1846,18 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         if (btnDrawTools != null) btnDrawTools.setOnClickListener(v -> showDrawingDialog());
     }
 
+    /** Runs what Settings or a tip asked for: "menu" opens the chart options, "draw" the tools. */
+    private void runPendingChartAction() {
+        if (!isAdded() || getView() == null) return;
+        String action = SettingsLinks.takeChartAction();
+        if (action == null) return;
+        if ("draw".equals(action)) {
+            showDrawingDialog();
+        } else if (btnChartMenu != null) {
+            showChartMenu(btnChartMenu);
+        }
+    }
+
     private void showChartMenu(View anchor) {
         Context context = requireContext();
         int surface = isChartDark ? DARK_CARD : LIGHT_CARD;
@@ -1927,6 +1943,8 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                     volumeColorByOpen ? "By candle" : "By daily change", false,
                     (Runnable) this::toggleVolumeColorMode});
         }
+        tiles.add(new Object[]{"\u2699", "All chart settings", "In Settings", false,
+                (Runnable) () -> SettingsLinks.openSettings(requireActivity(), "hub_chart")});
         for (int i = 0; i < tiles.size(); i += 2) {
             LinearLayout tileRow = new LinearLayout(context);
             tileRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -3372,6 +3390,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
 
     @Override
     public void onDestroyView() {
+        SettingsLinks.chartListener = null;
         if (candleStickChart != null && syncListener != null) {
             android.view.ViewTreeObserver vto = candleStickChart.getViewTreeObserver();
             if (vto.isAlive()) vto.removeOnDrawListener(syncListener);
