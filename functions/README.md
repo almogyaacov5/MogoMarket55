@@ -47,11 +47,34 @@ Old `FINNHUB_KEY`, `GROQ_API_KEY`, `GEMINI_API_KEY`, `SMTP_EMAIL` and `SMTP_PASS
 | Daily / weekly summary mail | `sendSummaryEmail` | 10 sent / day (failed tries don't count), only to the user's own address |
 | Quotes, search, company profile (Finnhub) | `finnhub` | 120 / minute; answers cached on the server |
 
+| Price alerts: the app registers its push token and alerts | `syncAlerts` | - |
+| Price alerts: check prices and send the push | `checkPriceAlerts` (scheduled, every minute) | - |
 | Funds: find a fund by number or name | `fundsLookup` | 30 / minute |
 | Funds: refresh returns, fees, peers  | `fundsRefresh` | 30 / day |
 | Funds: daily check for new monthly data | `fundsMonthlyUpdate` (scheduled, 07:30 Israel time) | - |
 
 When the user is not logged in, quotes fall back to free Yahoo data.
+
+## Price alerts while the app is closed
+
+`alerts.js` (logic in `alertsCore.js`) makes price alerts work like TradingView's: the server watches
+the prices and sends a push message (Firebase Cloud Messaging), so the phone shows the alert even
+when the app is closed.
+
+- The app calls `syncAlerts` with the phone's push token and the user's active alerts. They are
+  stored under `alert-index/<uid>` and `fcm-tokens/<uid>`. Only the server writes these two nodes
+  (Admin SDK), so the database rules need no change.
+- `checkPriceAlerts` runs every minute, asks for each watched symbol once (stocks: Finnhub with the
+  server key, Yahoo as a fallback; crypto: Binance in one call; indexes and currencies: Yahoo),
+  and when a level is reached it sets `alertTriggered` on the stock (like the app does) and pushes.
+- A user without a push token (an older app version) is skipped: that phone's own check still works.
+- Finnhub's free plan is 60 calls a minute for the whole key; at most 50 stock symbols are fetched
+  per run, rotating if there are more. Binance is read from `data-api.binance.vision`, which is not
+  blocked in the US.
+- Deploy: `firebase deploy --only functions`. The first deploy enables Cloud Scheduler by itself.
+  If pushes fail with a permission error, open the Google Cloud console > APIs and enable
+  "Firebase Cloud Messaging API".
+- Test: `cd functions && npm test`.
 
 ## Savings funds (קופות גמל, השתלמות, פנסיה)
 

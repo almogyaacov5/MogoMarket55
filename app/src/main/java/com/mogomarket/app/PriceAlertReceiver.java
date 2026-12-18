@@ -307,7 +307,7 @@ public class PriceAlertReceiver extends BroadcastReceiver {
         });
     }
 
-    private void sendNotification(Context context, String symbol, float target, float current,
+    static void sendNotification(Context context, String symbol, float target, float current,
                                   @Nullable String direction) {
         Intent openIntent = new Intent(context, SplashActivity.class);
         openIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
@@ -336,7 +336,7 @@ public class PriceAlertReceiver extends BroadcastReceiver {
         }
     }
 
-    private void createNotificationChannel(Context context) {
+    static void createNotificationChannel(Context context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel channel = new NotificationChannel(
                     CHANNEL_ID, AppLanguage.tr("Stock Price Alerts"),
