@@ -75,7 +75,11 @@ public class MainActivity extends AppCompatActivity {
         requestNotificationPermission();
         // Runs now and again whenever someone signs in, so a user who logs in during this
         // session can be found by email right away (trade sharing needs it).
-        emailIndexListener = auth -> PortfolioFragment.registerEmailIndex();
+        emailIndexListener = auth -> {
+            PortfolioFragment.registerEmailIndex();
+            // Price alerts that fire while the app is closed need the server to know them.
+            ServerAlerts.onAuthChanged(getApplicationContext());
+        };
         com.google.firebase.auth.FirebaseAuth.getInstance().addAuthStateListener(emailIndexListener);
 
         // NavHost + NavController

@@ -23,6 +23,15 @@
         android:theme="@style/Theme.MogoMarket"
         tools:targetApi="31">
 
+        <!-- Push message from the server when a price alert is reached (functions/alerts.js) -->
+        <service
+            android:name=".AlertMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
         <receiver
             android:name=".PriceAlertReceiver"
             android:exported="false">

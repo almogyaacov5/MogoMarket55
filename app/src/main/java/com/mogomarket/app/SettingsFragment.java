@@ -140,6 +140,7 @@ public class SettingsFragment extends Fragment {
 
             switchPriceAlerts.setOnCheckedChangeListener((btn, isChecked) -> {
                 prefs.edit().putBoolean(KEY_PRICE_ALERTS, isChecked).apply();
+                ServerAlerts.refresh(requireContext());
                 if (isChecked) {
                     PriceAlertScheduler.schedule(requireContext());
                     AppLanguage.toast(requireContext(), "Price target alerts enabled", Toast.LENGTH_SHORT).show();
@@ -317,10 +318,14 @@ public class SettingsFragment extends Fragment {
         if (btnLogout != null) {
             // ❌ הוסרו: setBackgroundTintList + setTextColor
             btnLogout.setOnClickListener(view -> {
-                FirebaseAuth.getInstance().signOut();
-                Intent intent = new Intent(requireActivity(), AuthLogin.class);
-                intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                startActivity(intent);
+                android.app.Activity activity = requireActivity();
+                // This phone stops getting the user's price alerts, then the user signs out.
+                ServerAlerts.unregister(activity, () -> {
+                    FirebaseAuth.getInstance().signOut();
+                    Intent intent = new Intent(activity, AuthLogin.class);
+                    intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                    activity.startActivity(intent);
+                });
             });
         }
 

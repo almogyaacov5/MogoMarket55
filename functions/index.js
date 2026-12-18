@@ -9,6 +9,8 @@
  *  - fundsLookup      : finds an Israeli savings fund (gemel / hishtalmut / pension) by number or name
  *  - fundsRefresh     : updates returns, fees and peer comparison of the user's funds
  *  - fundsMonthlyUpdate (scheduled): the same for every user, once new monthly data is out
+ *  - syncAlerts       : the app registers its push token and the user's price alerts (see alerts.js)
+ *  - checkPriceAlerts (scheduled, every minute): checks the alerts and sends the push messages
  *
  * Both require a logged-in user and are rate limited per user.
  * Secrets are stored with `firebase functions:secrets:set` (see README.md).
@@ -20,6 +22,7 @@ const { defineSecret } = require("firebase-functions/params");
 const admin = require("firebase-admin");
 const nodemailer = require("nodemailer");
 const funds = require("./funds");
+const buildAlerts = require("./alerts");
 
 admin.initializeApp();
 
@@ -355,3 +358,12 @@ exports.fundsMonthlyUpdate = onSchedule(
     await db.ref("fund-updates").set({ ...periods, at: Date.now() });
   }
 );
+
+// ---------------------------------------------------------------------------------------------
+// Price alerts that work while the app is closed (see alerts.js)
+
+const alertFunctions = buildAlerts({
+  admin, onCall, HttpsError, onSchedule, FINNHUB_KEY, secretValue, requireAuth,
+});
+exports.syncAlerts = alertFunctions.syncAlerts;
+exports.checkPriceAlerts = alertFunctions.checkPriceAlerts;
