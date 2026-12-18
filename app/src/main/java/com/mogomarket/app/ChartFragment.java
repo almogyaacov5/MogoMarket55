@@ -2096,9 +2096,12 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                         isCrosshairActive ? crosshairPriceValue : lastPrice)});
         tiles.add(new Object[]{"\u271B", "Crosshair magnet", magnetSummary(), magnetLevel != 0,
                 (Runnable) this::showMagnetSheet});
-        tiles.add(new Object[]{"\u25AE", "Volume", volumeSummary(), showVolume,
-                (Runnable) this::showVolumeDialog});
-        if (showVolume) {
+        // With volume on, a double tap on its bars opens this same setting, so the tile is only
+        // needed to turn volume back on.
+        if (!showVolume) {
+            tiles.add(new Object[]{"\u25AE", "Volume", volumeSummary(), false,
+                    (Runnable) this::showVolumeDialog});
+        } else {
             tiles.add(new Object[]{"\u25D0", "Volume colors",
                     volumeColorByOpen ? "By candle" : "By daily change", false,
                     (Runnable) this::toggleVolumeColorMode});
