@@ -49,11 +49,21 @@ final class DidYouKnow {
         final String en;
         final String he;
         final int screen;
+        /** Key of the setting "Show me" opens in Settings, or null. */
+        final String setting;
+        /** "menu" or "draw": what "Show me" opens on the chart, or null. */
+        final String chartAction;
 
-        Tip(String en, String he, int screen) {
+        Tip(String en, String he, int screen, String setting, String chartAction) {
             this.en = en;
             this.he = he;
             this.screen = screen;
+            this.setting = setting;
+            this.chartAction = chartAction;
+        }
+
+        boolean hasTarget() {
+            return screen != 0 || setting != null || chartAction != null;
         }
 
         String text(boolean hebrew) {
@@ -64,7 +74,17 @@ final class DidYouKnow {
     static final List<Tip> TIPS = new ArrayList<>();
 
     private static void tip(int screen, String en, String he) {
-        TIPS.add(new Tip(en, he, screen));
+        TIPS.add(new Tip(en, he, screen, null, null));
+    }
+
+    /** A tip about a setting: "Show me" opens Settings at that setting and makes it glow. */
+    private static void tipAt(String setting, String en, String he) {
+        TIPS.add(new Tip(en, he, SETTINGS, setting, null));
+    }
+
+    /** A tip about the chart's own menus: "Show me" opens the chart and that menu. */
+    private static void tipChart(String action, String en, String he) {
+        TIPS.add(new Tip(en, he, CHART, null, action));
     }
 
     static {
@@ -72,21 +92,21 @@ final class DidYouKnow {
         tip(CHART,
                 "The chart shows the ATR of the stock: the size of its average daily move. It is green under 3%, orange from 3% to 6% and red above 6%, so you see at a glance how wild a stock is.",
                 "הגרף מציג את ה-ATR של המניה: גודל התנועה היומית הממוצעת שלה. הוא ירוק מתחת ל-3%, כתום בין 3% ל-6% ואדום מעל 6%, כך שרואים במבט אחד כמה המניה תנודתית.");
-        tip(CHART,
-                "You can change the size of the ATR and market cap text on the chart, from Small to Huge, and switch the ATR colors off.",
-                "אפשר לשנות את גודל הטקסט של ה-ATR ושווי השוק בגרף, מקטן ועד ענק, ואפשר גם לכבות את צבעי ה-ATR.");
-        tip(CHART,
-                "The chart also shows the market cap of the company, so you know if you are looking at a giant or a small player.",
-                "הגרף מציג גם את שווי השוק של החברה, כך שאפשר לדעת אם מדובר בענקית או בחברה קטנה.");
-        tip(CHART,
+        tipAt("atr_colors",
+                "You can change the size of the ATR and market cap text on the chart, from Small to Huge, and switch the ATR colors off. Find it under Display & design in Settings.",
+                "אפשר לשנות את גודל הטקסט של ה-ATR ושווי השוק בגרף, מקטן ועד ענק, ואפשר גם לכבות את צבעי ה-ATR. אפשר למצוא את זה תחת תצוגה ועיצוב בהגדרות.");
+        tipAt("market_cap",
+                "The chart also shows the market cap of the company, so you know if you are looking at a giant or a small player. You can hide it, or change its size, under Display & design in Settings.",
+                "הגרף מציג גם את שווי השוק של החברה, כך שאפשר לדעת אם מדובר בענקית או בחברה קטנה. אפשר להסתיר אותו או לשנות את הגודל שלו תחת תצוגה ועיצוב בהגדרות.");
+        tipAt("price_line",
                 "The dashed line on the chart marks the latest price. It is green when the last candle is up and red when it is down. You can turn it off in Settings.",
                 "הקו המקווקו בגרף מסמן את המחיר האחרון. הוא ירוק כשהנר האחרון עולה ואדום כשהוא יורד. אפשר לכבות אותו בהגדרות.");
         tip(CHART,
                 "Draw your own support and resistance lines on the chart, or a Fibonacci retracement between two points. Each line can be solid, dashed or dotted.",
                 "אפשר לצייר על הגרף קווי תמיכה והתנגדות משלך, או רמות פיבונאצ'י בין שתי נקודות. כל קו יכול להיות רציף, מקווקו או מנוקד.");
-        tip(CHART,
-                "Magnet mode makes the crosshair snap to the open, high, low or close of a candle, so you read exact prices.",
-                "מצב מגנט גורם לצלב בגרף להיצמד לפתיחה, לגבוה, לנמוך או לסגירה של הנר, כך שקוראים מחירים מדויקים.");
+        tipAt("magnet",
+                "Magnet mode makes the crosshair snap to the open, high, low or close of a candle, so you read exact prices. You can set how strong it is under Display & design in Settings.",
+                "מצב מגנט גורם לצלב בגרף להיצמד לפתיחה, לגבוה, לנמוך או לסגירה של הנר, כך שקוראים מחירים מדויקים. אפשר לקבוע כמה הוא חזק תחת תצוגה ועיצוב בהגדרות.");
         tip(CHART,
                 "You can measure a move on the chart: drag from one point to another and see the change in price and in percent.",
                 "אפשר למדוד תנועה בגרף: גוררים מנקודה אחת לאחרת ורואים את השינוי במחיר ובאחוזים.");
@@ -119,7 +139,7 @@ final class DidYouKnow {
         tip(WATCHLIST,
                 "The Sectors button on the watchlist shows how each sector of the S&P 500 is doing today.",
                 "כפתור הסקטורים ברשימת המעקב מראה איך כל סקטור ב-S&P 500 מתנהל היום.");
-        tip(SETTINGS,
+        tipAt("watchlist_nav",
                 "You decide what a tap on a stock in the watchlist does: open the chart, or stay on the list. It is a switch in Settings.",
                 "אתם מחליטים מה קורה כשלוחצים על מניה ברשימת המעקב: לפתוח את הגרף או להישאר ברשימה. זה מתג בהגדרות.");
         tip(WATCHLIST,
@@ -202,22 +222,22 @@ final class DidYouKnow {
                 "מחשבון גודל הפוזיציה אומר לכם כמה מניות לקנות לפי הסיכון שלכם בעסקה והסטופ לוס.");
 
         // ---- Settings
-        tip(SETTINGS,
+        tipAt("start_page",
                 "Choose which page opens when you launch the app, under Start Page in Settings.",
                 "אפשר לבחור איזה עמוד ייפתח עם הכניסה לאפליקציה, תחת עמוד פתיחה בהגדרות.");
-        tip(SETTINGS,
+        tipAt("default_symbol",
                 "Choose the symbol the chart opens with, or let it remember the last symbol you looked at.",
                 "אפשר לבחור באיזה סימול ייפתח הגרף, או לתת לו לזכור את הסימול האחרון שהסתכלתם עליו.");
-        tip(SETTINGS,
+        tipAt("daily_email",
                 "Get a summary of your portfolio and the market every day from Monday to Saturday at the time you choose, and a weekly one too.",
                 "אפשר לקבל סיכום יומי על הפורטפוליו והשוק מיום שני עד שבת בשעה שאתם בוחרים, וגם סיכום שבועי.");
-        tip(SETTINGS,
+        tipAt("price_alerts",
                 "Get a notification when a stock in your portfolio reaches its target price. The app checks every 15 minutes.",
                 "מקבלים התראה כשמניה בפורטפוליו מגיעה למחיר היעד שלה. האפליקציה בודקת כל 15 דקות.");
-        tip(SETTINGS,
-                "Choose the look of the app under Appearance, and switch the screen animations off if you prefer a still app.",
-                "בוחרים את המראה של האפליקציה תחת מראה, ואפשר לכבות את אנימציות המסכים אם מעדיפים אפליקציה רגועה.");
-        tip(SETTINGS,
+        tipAt("design_hub",
+                "Display & design in Settings is the home of everything that changes how the app looks: the chart, the portfolio, the theme and the animations. You can also search for any setting at the top of Settings.",
+                "תצוגה ועיצוב בהגדרות הוא הבית של כל מה ששולט במראה האפליקציה: הגרף, הפורטפוליו, העיצוב והאנימציות. אפשר גם לחפש כל הגדרה בראש מסך ההגדרות.");
+        tipAt("language",
                 "The app speaks English and Hebrew. Switch the language in Settings whenever you like.",
                 "האפליקציה מדברת עברית ואנגלית. אפשר להחליף שפה בהגדרות בכל רגע.");
         tip(SETTINGS,
@@ -226,7 +246,25 @@ final class DidYouKnow {
         tip(SETTINGS,
                 "After your first login you can sign in with your fingerprint instead of typing a password.",
                 "אחרי ההתחברות הראשונה אפשר להיכנס עם טביעת אצבע במקום להקליד סיסמה.");
-        tip(SETTINGS,
+        tipAt("number_size",
+                "You can make the numbers on each portfolio item smaller or bigger, in four sizes. Look under Display & design in Settings.",
+                "אפשר להקטין או להגדיל את המספרים בכל פריט בפורטפוליו, בארבעה גדלים. מחפשים תחת תצוגה ועיצוב בהגדרות.");
+        tipAt("hero_mode",
+                "The big total at the top of the portfolio can show your stocks with cash, your stocks and long-term assets together, or the long-term assets alone.",
+                "הסכום הגדול בראש הפורטפוליו יכול להציג את המניות כולל מזומן, את המניות והנכסים לטווח ארוך יחד, או את הנכסים לטווח ארוך בלבד.");
+        tipAt("return_emphasis",
+                "In Total Return you can choose which figure is the big one: the amount or the percent.",
+                "בתשואה הכוללת אפשר לבחור איזה מספר יהיה הגדול: הסכום או האחוז.");
+        tipAt("volume",
+                "You can show the volume bars in their own pane under the chart or on the price chart itself, and choose how they are colored.",
+                "אפשר להציג את עמודות הנפח בחלון נפרד מתחת לגרף או על הגרף עצמו, ולבחור איך הן צבועות.");
+        tipChart("menu",
+                "Every chart option is in the button with the three dots under the chart: candles or line, indicators, price alert, saving an image and more. The drawing tools are behind the pencil button.",
+                "כל אפשרויות הגרף נמצאות בכפתור שלוש הנקודות מתחת לגרף: נרות או קו, אינדיקטורים, התראת מחיר, שמירת תמונה ועוד. כלי הציור נמצאים מאחורי כפתור העיפרון.");
+        tipAt("design_hub",
+                "Can't find a setting? Type a word in the search box at the top of Settings, in English or Hebrew, and tap the result to jump straight to it.",
+                "לא מוצאים הגדרה? מקלידים מילה בתיבת החיפוש בראש ההגדרות, בעברית או באנגלית, ולוחצים על התוצאה כדי לקפוץ ישר אליה.");
+        tipAt("tips",
                 "You can turn these tips off in Settings, or leave them on to discover a feature every time you open the app.",
                 "אפשר לכבות את הטיפים האלה בהגדרות, או להשאיר אותם כדי לגלות פיצ'ר חדש בכל כניסה לאפליקציה.");
     }
@@ -344,7 +382,7 @@ final class DidYouKnow {
         Runnable fill = () -> {
             shown[0] = nextTip(activity);
             body.setText(shown[0].text(hebrew));
-            showMe.setVisibility(shown[0].screen != 0 ? View.VISIBLE : View.GONE);
+            showMe.setVisibility(shown[0].hasTarget() ? View.VISIBLE : View.GONE);
             scheduleHide();
         };
         fill.run();
@@ -352,10 +390,16 @@ final class DidYouKnow {
         close.setOnClickListener(v -> dismiss());
         next.setOnClickListener(v -> fill.run());
         showMe.setOnClickListener(v -> {
-            int screen = shown[0].screen;
+            Tip tip = shown[0];
             dismiss();
-            View button = activity.findViewById(screen);
-            if (button != null) button.performClick();
+            if (tip.chartAction != null) {
+                SettingsLinks.openChartAction(activity, tip.chartAction);
+            } else if (tip.setting != null) {
+                SettingsLinks.openSettings(activity, tip.setting);
+            } else {
+                View button = activity.findViewById(tip.screen);
+                if (button != null) button.performClick();
+            }
         });
 
         View root = activity.findViewById(R.id.main);

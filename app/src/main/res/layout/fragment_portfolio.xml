@@ -202,6 +202,23 @@
                 android:textColor="@color/pf_8fdff0"
                 android:textSize="11sp" />
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnPortfolioCustomize"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="32dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:maxLines="1"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="0dp"
+                android:text="&#9881; Customize"
+                android:textAllCaps="false"
+                android:textColor="@color/pf_8d9aae"
+                android:textSize="11sp" />
+
             <LinearLayout
                 android:id="@+id/assetAllocationToggle"
                 android:layout_width="wrap_content"
