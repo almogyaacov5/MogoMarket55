@@ -10,6 +10,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.DecelerateInterpolator;
@@ -35,7 +36,11 @@ final class DidYouKnow {
     private static final String KEY_SEED = "tips_seed";
 
     private static final long SHOW_DELAY_MS = 2600;
-    private static final long AUTO_HIDE_MS = 14_000;
+    /** Settings key: which of {@link #DURATIONS_MS} the tip stays for. */
+    static final String KEY_DURATION = "tips_duration";
+    /** How long a tip stays on screen; 0 = until the user taps the screen. */
+    static final long[] DURATIONS_MS = {5_000, 10_000, 15_000, 30_000, 0};
+    private static final int DEFAULT_DURATION = 2;
 
     // Where "Show me" goes: the id of the dock button of that screen, or 0 for none.
     private static final int CHART = R.id.nav_chart_button;
@@ -302,6 +307,33 @@ final class DidYouKnow {
         prefs(context).edit().putBoolean(KEY_ENABLED, on).apply();
     }
 
+    static int durationIndex(Context context) {
+        int i = prefs(context).getInt(KEY_DURATION, DEFAULT_DURATION);
+        return Math.max(0, Math.min(DURATIONS_MS.length - 1, i));
+    }
+
+    static void setDurationIndex(Context context, int index) {
+        prefs(context).edit().putInt(KEY_DURATION, index).apply();
+    }
+
+    /**
+     * Every touch of the app passes here. When the tip is set to stay until the user taps the
+     * screen, the first touch outside the card takes it away; the touch itself carries on.
+     */
+    static void onScreenTouch(MotionEvent event) {
+        View card = current;
+        if (card == null || event.getActionMasked() != MotionEvent.ACTION_DOWN) return;
+        if (DURATIONS_MS[durationIndex(card.getContext())] != 0) return;
+        int[] at = new int[2];
+        card.getLocationOnScreen(at);
+        float x = event.getRawX();
+        float y = event.getRawY();
+        if (x >= at[0] && x <= at[0] + card.getWidth() && y >= at[1] && y <= at[1] + card.getHeight()) {
+            return;
+        }
+        dismiss();
+    }
+
     /** The next tip in the user's order; moves on, and reshuffles once all have been shown. */
     private static Tip nextTip(Context context) {
         SharedPreferences p = prefs(context);
@@ -386,7 +418,7 @@ final class DidYouKnow {
             shown[0] = nextTip(activity);
             body.setText(shown[0].text(hebrew));
             showMe.setVisibility(shown[0].hasTarget() ? View.VISIBLE : View.GONE);
-            scheduleHide();
+            scheduleHide(activity);
         };
         fill.run();
 
@@ -423,11 +455,13 @@ final class DidYouKnow {
         }
     }
 
-    private static void scheduleHide() {
+    private static void scheduleHide(Context context) {
         if (handler == null) handler = new Handler(Looper.getMainLooper());
         if (hideTask != null) handler.removeCallbacks(hideTask);
+        long stay = DURATIONS_MS[durationIndex(context)];
+        if (stay == 0) return; // stays until the user taps the screen
         hideTask = DidYouKnow::dismiss;
-        handler.postDelayed(hideTask, AUTO_HIDE_MS);
+        handler.postDelayed(hideTask, stay);
     }
 
     private static void dismiss() {

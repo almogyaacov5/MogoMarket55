@@ -44,6 +44,12 @@ public class MainActivity extends AppCompatActivity {
     private com.google.firebase.auth.FirebaseAuth.AuthStateListener emailIndexListener;
 
     @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        DidYouKnow.onScreenTouch(ev);
+        return super.dispatchTouchEvent(ev);
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         // הגדרת מצב כהה/בהיר לפני יצירת ה-Activity
         SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
