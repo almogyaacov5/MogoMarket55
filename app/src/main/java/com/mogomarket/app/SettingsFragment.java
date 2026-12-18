@@ -338,6 +338,8 @@ public class SettingsFragment extends Fragment {
 
         LinearLayout chartHost = v.findViewById(R.id.chartDesignHost);
         if (chartHost != null) DesignSettings.buildChart(requireActivity(), chartHost, index);
+        LinearLayout tipDurationHost = v.findViewById(R.id.tipDurationHost);
+        if (tipDurationHost != null) DesignSettings.buildTips(tipDurationHost, index);
         LinearLayout portfolioHost = v.findViewById(R.id.portfolioDesignHost);
         if (portfolioHost != null) DesignSettings.buildPortfolio(portfolioHost, index);
         registerSettingsEntries(v);

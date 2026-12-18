@@ -256,6 +256,12 @@
                         android:checked="true" />
                 </LinearLayout>
 
+                <LinearLayout
+                    android:id="@+id/tipDurationHost"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

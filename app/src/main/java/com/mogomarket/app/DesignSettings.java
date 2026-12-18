@@ -144,6 +144,18 @@ final class DesignSettings {
                 null, () -> SettingsLinks.openChartAction(activity, "draw")));
     }
 
+    /** How long the "Did you know?" tip stays; sits under the tips switch in General. */
+    static void buildTips(LinearLayout host, List<SettingsEntry> out) {
+        final Context c = host.getContext();
+        addChoice(host, out, "tips_duration", "Tip stays on screen",
+                "How long a Did you know? tip stays before it goes away",
+                "tips did you know hint popup duration time seconds stay tap \u05d4\u05d9\u05d3\u05e2\u05ea \u05d8\u05d9\u05e4\u05d9\u05dd \u05d6\u05de\u05df \u05e9\u05e0\u05d9\u05d5\u05ea \u05dc\u05d7\u05d9\u05e6\u05d4",
+                WHERE_GENERAL, new String[]{"5 seconds", "10 seconds", "15 seconds", "30 seconds",
+                        "Until I tap the screen"}, true,
+                () -> DidYouKnow.durationIndex(c),
+                v -> DidYouKnow.setDurationIndex(c, v));
+    }
+
     static void buildPortfolio(LinearLayout host, List<SettingsEntry> out) {
         final Context c = host.getContext();
         final SharedPreferences app = c.getSharedPreferences(MainActivity.PREFS_NAME,
