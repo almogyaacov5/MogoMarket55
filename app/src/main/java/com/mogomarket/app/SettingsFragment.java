@@ -102,6 +102,19 @@ public class SettingsFragment extends Fragment {
             switchPriceLine.setOnCheckedChangeListener((btn, isChecked) ->
                     appPrefs.edit().putBoolean(ChartFragment.KEY_PRICE_LINE, isChecked).apply());
         }
+        com.google.android.material.button.MaterialButtonToggleGroup numberSizeGroup =
+                v.findViewById(R.id.portfolioNumberSizeGroup);
+        if (numberSizeGroup != null) {
+            final int[] ids = {R.id.btnNumSizeSmaller, R.id.btnNumSizeNormal,
+                    R.id.btnNumSizeLarge, R.id.btnNumSizeLargest};
+            numberSizeGroup.check(ids[PortfolioNumberSize.index(requireContext())]);
+            numberSizeGroup.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
+                if (!isChecked) return;
+                for (int i = 0; i < ids.length; i++) {
+                    if (ids[i] == checkedId) PortfolioNumberSize.setIndex(requireContext(), i);
+                }
+            });
+        }
         SwitchMaterial switchTips = v.findViewById(R.id.switchTips);
         if (switchTips != null) {
             switchTips.setChecked(DidYouKnow.enabled(requireContext()));

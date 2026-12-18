@@ -195,6 +195,13 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
         holder.boundSymbol = stock.symbol;
         if (stock.symbol != null) visibleHolders.put(stock.symbol, holder);
 
+        float numberScale = PortfolioNumberSize.scale(ctx);
+        PortfolioNumberSize.apply(holder.pnlLabel, 15f, numberScale);
+        PortfolioNumberSize.apply(holder.pnlDollarText, 18f, numberScale);
+        PortfolioNumberSize.apply(holder.pnlPercentText, 15f, numberScale);
+        PortfolioNumberSize.apply(holder.todayText, 11f, numberScale);
+        PortfolioNumberSize.apply(holder.holdingDaysText, 10f, numberScale);
+
         int colorGain     = ctx.getColor(R.color.gain);
         int colorLoss     = ctx.getColor(R.color.loss);
         int textPrimary   = ctx.getColor(R.color.text_primary);
