@@ -240,8 +240,8 @@ final class DidYouKnow {
                 "Get a summary of your portfolio and the market every day from Monday to Saturday at the time you choose, and a weekly one too.",
                 "אפשר לקבל סיכום יומי על הפורטפוליו והשוק מיום שני עד שבת בשעה שאתם בוחרים, וגם סיכום שבועי.");
         tipAt("price_alerts",
-                "Get a notification when a stock in your portfolio reaches its target price. The app checks every 15 minutes.",
-                "מקבלים התראה כשמניה בפורטפוליו מגיעה למחיר היעד שלה. האפליקציה בודקת כל 15 דקות.");
+                "Get a notification when a stock reaches its target price. It is checked about every minute, also when the app is closed.",
+                "מקבלים התראה כשמניה מגיעה למחיר היעד שלה. זה נבדק בערך כל דקה, גם כשהאפליקציה סגורה.");
         tipAt("design_hub",
                 "Display & design in Settings is the home of everything that changes how the app looks: the chart, the portfolio, the theme and the animations. You can also search for any setting at the top of Settings.",
                 "תצוגה ועיצוב בהגדרות הוא הבית של כל מה ששולט במראה האפליקציה: הגרף, הפורטפוליו, העיצוב והאנימציות. אפשר גם לחפש כל הגדרה בראש מסך ההגדרות.");

@@ -53,6 +53,8 @@ final class ServerAlerts {
     private static DatabaseReference watched;
     private static ValueEventListener listener;
     private static Runnable pending;
+    /** The first state after the app opens is always sent: the server may have changed meanwhile. */
+    private static boolean firstSnapshot;
 
     private ServerAlerts() {}
 
@@ -145,13 +147,16 @@ final class ServerAlerts {
         if (user == null) return;
         watched = FirebaseDatabase.getInstance().getReference("users")
                 .child(user.getUid()).child("watchlist-stocks");
+        firstSnapshot = true;
         listener = new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
                 // Changes often come in bursts: wait a moment, send the last state once.
                 if (pending != null) handler().removeCallbacks(pending);
                 List<Map<String, Object>> alerts = activeAlerts(app, snapshot);
-                pending = () -> send(app, alerts, false);
+                boolean force = firstSnapshot;
+                firstSnapshot = false;
+                pending = () -> send(app, alerts, force);
                 handler().postDelayed(pending, DEBOUNCE_MS);
             }
 
