@@ -525,7 +525,7 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Alert when a stock in your portfolio reaches its target price – every 15 minutes"
+                            android:text="Alert when a stock reaches its target price, checked every minute, also when the app is closed"
                             android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="12sp"
                             android:layout_marginTop="2dp" />
