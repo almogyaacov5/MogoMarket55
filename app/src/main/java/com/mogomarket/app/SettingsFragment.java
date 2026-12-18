@@ -94,6 +94,20 @@ public class SettingsFragment extends Fragment {
         }
 
         // Screen transitions and entrance animations
+        SwitchMaterial switchPriceLine = v.findViewById(R.id.switchPriceLine);
+        if (switchPriceLine != null) {
+            android.content.SharedPreferences appPrefs = requireContext()
+                    .getSharedPreferences(MainActivity.PREFS_NAME, android.content.Context.MODE_PRIVATE);
+            switchPriceLine.setChecked(appPrefs.getBoolean(ChartFragment.KEY_PRICE_LINE, true));
+            switchPriceLine.setOnCheckedChangeListener((btn, isChecked) ->
+                    appPrefs.edit().putBoolean(ChartFragment.KEY_PRICE_LINE, isChecked).apply());
+        }
+        SwitchMaterial switchTips = v.findViewById(R.id.switchTips);
+        if (switchTips != null) {
+            switchTips.setChecked(DidYouKnow.enabled(requireContext()));
+            switchTips.setOnCheckedChangeListener((btn, isChecked) ->
+                    DidYouKnow.setEnabled(requireContext(), isChecked));
+        }
         SwitchMaterial switchScreenMotion = v.findViewById(R.id.switchScreenMotion);
         if (switchScreenMotion != null) {
             switchScreenMotion.setChecked(ScreenTransitions.enabled());
