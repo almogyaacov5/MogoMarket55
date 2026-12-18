@@ -2341,6 +2341,15 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         return out;
     }
 
+    /** Settings key: false hides the dashed line at the latest price. */
+    static final String KEY_PRICE_LINE = "chart_price_line";
+
+    private boolean priceLineEnabled() {
+        return getContext() == null || getContext()
+                .getSharedPreferences(MainActivity.PREFS_NAME, android.content.Context.MODE_PRIVATE)
+                .getBoolean(KEY_PRICE_LINE, true);
+    }
+
     private void addLimit(YAxis axis, float price, String label, int color, float width) {
         addLimit(axis, price, label, color, width, 0);
     }
@@ -2376,6 +2385,13 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                             formatPrice(price, symbol)), d.color, d.width, d.style);
                 }
             }
+        }
+        // A dashed line at the latest price, green when the last candle is up and red when down.
+        if (!entries.isEmpty() && priceLineEnabled()) {
+            CandleEntry last = entries.get(entries.size() - 1);
+            float close = last.getClose();
+            addLimit(left, close, formatPrice(close, symbol),
+                    close >= last.getOpen() ? COLOR_GAIN : COLOR_LOSS, 1.3f, 1);
         }
         // legend: every named line series
         List<com.github.mikephil.charting.components.LegendEntry> items = new ArrayList<>();

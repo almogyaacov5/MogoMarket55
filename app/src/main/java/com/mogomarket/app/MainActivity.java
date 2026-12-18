@@ -104,6 +104,8 @@ public class MainActivity extends AppCompatActivity {
         } else if (savedInstanceState == null) {
             if (!prefs.getBoolean(KEY_FIRST_RUN_GUIDE_SHOWN, false)) {
                 showFirstRunGuide(prefs);
+            } else {
+                DidYouKnow.showOnLaunch(this);
             }
         }
 
