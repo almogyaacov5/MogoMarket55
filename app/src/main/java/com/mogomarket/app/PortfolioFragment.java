@@ -114,7 +114,8 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                 !assetAllocationExpanded));
 
         recyclerView = view.findViewById(R.id.tradesRecyclerView);
-        recyclerView.setLayoutManager(new GridLayoutManager(requireContext(), 2));
+        recyclerView.setLayoutManager(new GridLayoutManager(requireContext(),
+                PortfolioNumberSize.columns(requireContext())));
         adapter = new StocksAdapter(stocks, this);
         adapter.setCashBalance(cashBalance);
         adapter.setPortfolioSummaryListener(this::showPortfolioSummary);
