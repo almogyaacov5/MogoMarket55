@@ -299,6 +299,8 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
     private TextView crosshairDetails;
     /** Identifies the data last animated in, so redraws of the same data don't replay the intro. */
     private String lastAnimatedKey = "";
+    /** True once the user has pinched or scrolled the chart; until then the chosen range is kept. */
+    private boolean userMovedView = false;
     /** The symbol, chart type, range and candle size last drawn in; a change plays the drawing-in animation. */
     private String lastDrawnKey = "";
     /** The range and candle size of the loaded data; the choices may already be newer. */
@@ -1036,9 +1038,11 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
             @Override public void onChartFling(MotionEvent me1, MotionEvent me2, float velocityX, float velocityY) {}
             // Keep the lower panes in step in the same frame as the price chart (incl. fling).
             @Override public void onChartScale(MotionEvent me, float scaleX, float scaleY) {
+                userMovedView = true;
                 syncIndicatorViewport();
             }
             @Override public void onChartTranslate(MotionEvent me, float dX, float dY) {
+                userMovedView = true;
                 syncIndicatorViewport();
             }
         };
@@ -1434,6 +1438,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
             float range = chart.getHighestVisibleX() - chart.getLowestVisibleX();
             float step = Math.max(0.4f, range * 0.02f) * edgeScrollDir;
             chart.moveViewToX(chart.getLowestVisibleX() + step);
+            userMovedView = true;
             updateFreeCrosshair(chart, freeCrosshairX, freeCrosshairY);
             chart.postDelayed(this, 30);
         }
@@ -3877,16 +3882,24 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         chart.setVisibleXRangeMinimum(Math.min(5f, Math.max(1f, count)));
         String key = ChartWindow.viewKey(symbol, isCandleStick, loadedRange, loadedCandleMinutes,
                 currentTimestamps);
-        if (!key.equals(lastAnimatedKey)) {
+        boolean newView = !key.equals(lastAnimatedKey);
+        if (newView) {
             lastAnimatedKey = key;
+            userMovedView = false;
             if (manualPriceScale) resetPriceScale();
-            // Open on the chosen range, ending at the latest candle.
-            chart.fitScreen();
-            float total = count - 0.5f + rightPadBars;
-            float window = shown + Math.min(rightPadBars, 3);
-            chart.zoom(Math.max(1f, total / window), 1f, 0f, 0f);
-            chart.moveViewToX(count - shown - 0.5f);
-            lastSyncScale = Float.NaN;
+        }
+        // Open on the chosen range, ending at the latest candle. A chart the user has not touched
+        // is put back on its range at every redraw (and once more after the next layout), so a
+        // refresh, a theme change or a late layout can never leave it showing the whole history.
+        if (newView || !userMovedView) {
+            applyRangeWindow(chart, count, shown);
+            chart.post(() -> {
+                if (isAdded() && !userMovedView && key.equals(lastAnimatedKey)) {
+                    applyRangeWindow(chart, count, shown);
+                    chart.invalidate();
+                    syncIndicatorViewport();
+                }
+            });
         }
         String drawKey = symbol + "|" + isCandleStick + "|" + loadedRange + "|" + loadedCandleMinutes;
         if (!drawKey.equals(lastDrawnKey)) {
@@ -3899,6 +3912,16 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         }
         chart.invalidate();
         chart.post(this::syncIndicatorViewport);
+    }
+
+    private void applyRangeWindow(com.github.mikephil.charting.charts.BarLineChartBase<?> chart,
+                                  int count, int shown) {
+        chart.fitScreen();
+        float total = count - 0.5f + rightPadBars;
+        float window = shown + Math.min(rightPadBars, 3);
+        chart.zoom(Math.max(1f, total / window), 1f, 0f, 0f);
+        chart.moveViewToX(count - shown - 0.5f);
+        lastSyncScale = Float.NaN;
     }
 
     private LineDataSet createMovingAverageDataSet() {
