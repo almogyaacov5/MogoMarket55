@@ -47,3 +47,14 @@
     public <init>();
     public <fields>;
 }
+
+# MPAndroidChart animates the chart with ObjectAnimator.ofFloat(animator, "phaseX" / "phaseY"),
+# which finds setPhaseX/setPhaseY by NAME at run time. Nothing in the code calls them directly, so
+# without this rule the release build removes them and the chart animation silently never runs
+# (it works in a debug build, which is not shrunk).
+-keepclassmembers class com.github.mikephil.charting.animation.ChartAnimator {
+    public float getPhaseX();
+    public void setPhaseX(float);
+    public float getPhaseY();
+    public void setPhaseY(float);
+}
