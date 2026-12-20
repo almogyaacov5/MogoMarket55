@@ -56,6 +56,18 @@
                 android:resource="@xml/portfolio_widget_info" />
         </receiver>
 
+        <receiver
+            android:name=".QuoteWidgetProvider"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.mogomarket.app.QUOTE_NEXT" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/quote_widget_info" />
+        </receiver>
+
         <!-- SplashActivity — LAUNCHER -->
         <activity
             android:name=".SplashActivity"
