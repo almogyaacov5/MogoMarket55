@@ -118,6 +118,22 @@
                 app:backgroundTint="@color/pf_ffb84d"
                 android:stateListAnimator="@null"/>
 
+            <!-- Code by email -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnEmailCode"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="12dp"
+                android:text="Email me a sign-in code"
+                android:textAllCaps="false"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                android:textColor="@color/pf_22d3ee"
+                app:backgroundTint="@color/pf_1e2a3a"
+                app:strokeColor="@color/pf_3322d3ee"
+                app:strokeWidth="1dp"
+                android:stateListAnimator="@null"/>
+
             <!-- Biometric -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnBiometricLogin"

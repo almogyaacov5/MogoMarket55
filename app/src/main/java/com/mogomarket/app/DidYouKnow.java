@@ -139,8 +139,8 @@ final class DidYouKnow {
 
         // ---- Watchlist
         tip(WATCHLIST,
-                "Each stock in the watchlist has a bell: set a price alert and get a notification when the price rises to or falls below your level.",
-                "לכל מניה ברשימת המעקב יש פעמון: מגדירים התראת מחיר ומקבלים הודעה כשהמחיר עולה ליעד או יורד אליו.");
+                "Each stock in the watchlist can have a price alert: hold a finger on it, set a price, and get a notification when the price rises to or falls below your level.",
+                "אפשר לקבוע התראת מחיר לכל מניה ברשימת המעקב: משאירים עליה אצבע, קובעים מחיר ומקבלים הודעה כשהמחיר עולה ליעד או יורד אליו.");
         tip(WATCHLIST,
                 "Sort the watchlist by Gainers, Losers or A-Z, and go back to your own order with Default.",
                 "אפשר למיין את רשימת המעקב לפי עולות, יורדות או א-ב, ולחזור לסדר שלכם עם ברירת מחדל.");
@@ -208,7 +208,7 @@ final class DidYouKnow {
         tip(TRADES,
                 "Ask the AI to analyze your trade history: it looks for patterns and for mistakes you repeat.",
                 "אפשר לבקש מהבינה המלאכותית לנתח את היסטוריית העסקאות: היא מחפשת דפוסים וטעויות שחוזרות.");
-        tip(SETTINGS,
+        tipAt("export",
                 "Export your trades to CSV or Excel, and your equity history to CSV, from Settings under Export my data.",
                 "אפשר לייצא את העסקאות ל-CSV או לאקסל, ואת היסטוריית ההון ל-CSV, מההגדרות תחת ייצוא הנתונים שלי.");
 
@@ -237,8 +237,8 @@ final class DidYouKnow {
                 "Choose the symbol the chart opens with, or let it remember the last symbol you looked at.",
                 "אפשר לבחור באיזה סימול ייפתח הגרף, או לתת לו לזכור את הסימול האחרון שהסתכלתם עליו.");
         tipAt("daily_email",
-                "Get a summary of your portfolio and the market every day from Monday to Saturday at the time you choose, and a weekly one too.",
-                "אפשר לקבל סיכום יומי על הפורטפוליו והשוק מיום שני עד שבת בשעה שאתם בוחרים, וגם סיכום שבועי.");
+                "Get a summary of your portfolio and the market from Tuesday to Saturday at the time you choose, and a weekly one too.",
+                "אפשר לקבל סיכום יומי על הפורטפוליו והשוק מיום שלישי עד שבת בשעה שאתם בוחרים, וגם סיכום שבועי.");
         tipAt("price_alerts",
                 "Get a notification when a stock reaches its target price. It is checked about every minute, also when the app is closed.",
                 "מקבלים התראה כשמניה מגיעה למחיר היעד שלה. זה נבדק בערך כל דקה, גם כשהאפליקציה סגורה.");
@@ -248,10 +248,10 @@ final class DidYouKnow {
         tipAt("language",
                 "The app speaks English and Hebrew. Switch the language in Settings whenever you like.",
                 "האפליקציה מדברת עברית ואנגלית. אפשר להחליף שפה בהגדרות בכל רגע.");
-        tip(SETTINGS,
+        tipAt("account",
                 "Sign in and your settings are saved to your account, so they come back after you reinstall the app.",
                 "מתחברים והגדרות האפליקציה נשמרות בחשבון, כך שהן חוזרות גם אחרי התקנה מחדש.");
-        tip(SETTINGS,
+        tipAt("account",
                 "After your first login you can sign in with your fingerprint instead of typing a password.",
                 "אחרי ההתחברות הראשונה אפשר להיכנס עם טביעת אצבע במקום להקליד סיסמה.");
         tipAt("number_size",
@@ -401,7 +401,7 @@ final class DidYouKnow {
         LinearLayout actions = new LinearLayout(activity);
         actions.setOrientation(LinearLayout.HORIZONTAL);
         actions.setGravity(Gravity.END);
-        TextView showMe = label(activity, hebrew ? "קחו אותי לשם" : "Show me", 13, 0xFF22D3EE, true);
+        TextView showMe = label(activity, hebrew ? "הראו לי" : "Show me", 13, 0xFF22D3EE, true);
         TextView next = label(activity, hebrew ? "טיפ נוסף" : "Another tip", 13, 0xFF9AA4B5, true);
         int hit = (int) (10 * d);
         showMe.setPadding(hit, hit, hit, hit);
@@ -427,14 +427,7 @@ final class DidYouKnow {
         showMe.setOnClickListener(v -> {
             Tip tip = shown[0];
             dismiss();
-            if (tip.chartAction != null) {
-                SettingsLinks.openChartAction(activity, tip.chartAction);
-            } else if (tip.setting != null) {
-                SettingsLinks.openSettings(activity, tip.setting);
-            } else {
-                View button = activity.findViewById(tip.screen);
-                if (button != null) button.performClick();
-            }
+            if (activity instanceof MainActivity) FeatureDemo.show((MainActivity) activity, tip);
         });
 
         View root = activity.findViewById(R.id.main);

@@ -30,13 +30,21 @@ final class PortfolioNumberSize {
         return SCALES[index(context)];
     }
 
-    /** Two cards a row fit the normal numbers; the two larger sizes need a card's full width. */
+    /**
+     * Two cards a row fit the normal numbers; the two larger sizes need a card's full width. A
+     * narrow window or a large system font takes one card a row, a tablet more.
+     */
     static int columns(Context context) {
-        return index(context) >= 2 ? 1 : 2;
+        return index(context) >= 2 ? Ui.columns(context, 340, 2) : Ui.columns(context, 170, 4);
     }
 
     /** Sets {@code view} to {@code baseSp} times the chosen scale. */
     static void apply(TextView view, float baseSp, float scale) {
         view.setTextSize(TypedValue.COMPLEX_UNIT_SP, baseSp * scale);
+    }
+
+    /** The same, for a number whose width is set by the card: it shrinks rather than being cut. */
+    static void applyFitted(TextView view, float baseSp, float scale) {
+        Ui.fitText(view, baseSp * scale, 8f, view::getWidth);
     }
 }

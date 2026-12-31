@@ -86,17 +86,27 @@
                 android:layout_weight="1"
                 android:orientation="vertical">
                 <TextView
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:maxLines="1"
                     android:text="Buy Price"
                     android:textColor="?attr/colorOnSurfaceVariant"
-                    android:textSize="11sp" />
+                    android:textSize="11sp"
+                    app:autoSizeTextType="uniform"
+                    app:autoSizeMinTextSize="7sp"
+                    app:autoSizeMaxTextSize="11sp" />
                 <TextView
                     android:id="@+id/tradeBuyPrice"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:maxLines="1"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="14sp"
+                    app:autoSizeTextType="uniform"
+                    app:autoSizeMinTextSize="9sp"
+                    app:autoSizeMaxTextSize="14sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -106,17 +116,27 @@
                 android:layout_weight="1"
                 android:orientation="vertical">
                 <TextView
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:maxLines="1"
                     android:text="Sell Price"
                     android:textColor="?attr/colorOnSurfaceVariant"
-                    android:textSize="11sp" />
+                    android:textSize="11sp"
+                    app:autoSizeTextType="uniform"
+                    app:autoSizeMinTextSize="7sp"
+                    app:autoSizeMaxTextSize="11sp" />
                 <TextView
                     android:id="@+id/tradeSellingPrice"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:maxLines="1"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="14sp"
+                    app:autoSizeTextType="uniform"
+                    app:autoSizeMinTextSize="9sp"
+                    app:autoSizeMaxTextSize="14sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -126,17 +146,27 @@
                 android:layout_weight="1"
                 android:orientation="vertical">
                 <TextView
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:maxLines="1"
                     android:text="Curr Price"
                     android:textColor="?attr/colorOnSurfaceVariant"
-                    android:textSize="11sp" />
+                    android:textSize="11sp"
+                    app:autoSizeTextType="uniform"
+                    app:autoSizeMinTextSize="7sp"
+                    app:autoSizeMaxTextSize="11sp" />
                 <TextView
                     android:id="@+id/tradeCurrentPrice"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:maxLines="1"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="14sp"
+                    app:autoSizeTextType="uniform"
+                    app:autoSizeMinTextSize="9sp"
+                    app:autoSizeMaxTextSize="14sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -146,16 +176,25 @@
                 android:layout_weight="1"
                 android:orientation="vertical">
                 <TextView
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:maxLines="1"
                     android:text="P&amp;L $"
                     android:textColor="?attr/colorOnSurfaceVariant"
-                    android:textSize="11sp" />
+                    android:textSize="11sp"
+                    app:autoSizeTextType="uniform"
+                    app:autoSizeMinTextSize="7sp"
+                    app:autoSizeMaxTextSize="11sp" />
                 <TextView
                     android:id="@+id/pnlView"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:maxLines="1"
                     android:textSize="14sp"
+                    app:autoSizeTextType="uniform"
+                    app:autoSizeMinTextSize="9sp"
+                    app:autoSizeMaxTextSize="14sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -180,6 +219,16 @@
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="12sp" />
         </LinearLayout>
+
+        <!-- Time horizon, planned risk/reward, stop and target; hidden without a plan. -->
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/tradePlanChips"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:visibility="gone"
+            app:chipSpacingHorizontal="6dp"
+            app:chipSpacingVertical="6dp" />
 
         <TextView
             android:id="@+id/tradeStrategyTag"
@@ -235,10 +284,14 @@
 
             <TextView
                 android:id="@+id/percentOfPortfolioText"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:maxLines="1"
                 android:textColor="@color/text_secondary"
                 android:textSize="14sp"
+                app:autoSizeTextType="uniform"
+                app:autoSizeMinTextSize="9sp"
+                app:autoSizeMaxTextSize="14sp"
                 android:paddingTop="4dp"
                 android:paddingBottom="4dp"
                 android:text="0%" />
@@ -258,8 +311,9 @@
 
             <ImageButton
                 android:id="@+id/btnEditTrade"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:padding="12dp"
                 android:layout_marginEnd="8dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@drawable/baseline_edit_24"
@@ -268,8 +322,9 @@
 
             <ImageButton
                 android:id="@+id/btnTradeScreenshots"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:padding="12dp"
                 android:layout_marginEnd="8dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@android:drawable/ic_menu_camera"
@@ -278,8 +333,9 @@
 
             <ImageButton
                 android:id="@+id/btnDeleteTrade"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:padding="12dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@android:drawable/ic_menu_delete"
                 android:contentDescription="Delete"

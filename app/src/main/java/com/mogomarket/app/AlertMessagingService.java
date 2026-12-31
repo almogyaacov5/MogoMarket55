@@ -26,6 +26,10 @@ public class AlertMessagingService extends FirebaseMessagingService {
     @Override
     public void onMessageReceived(@NonNull RemoteMessage message) {
         Map<String, String> data = message.getData();
+        if ("daily_summary".equals(data.get("type"))) {
+            SummaryWake.onPush(getApplicationContext());
+            return;
+        }
         if (!"price_alert".equals(data.get("type"))) return;
         boolean enabled = getSharedPreferences(PriceAlertScheduler.PREFS_NAME, Context.MODE_PRIVATE)
                 .getBoolean(PriceAlertScheduler.KEY_ENABLED, false);

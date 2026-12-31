@@ -74,6 +74,7 @@ public class PortfolioAddStockFragment extends Fragment {
         }
     }
 
+    private TradePlanForm plan;
     private EditText editBuyPrice, editTargetPrice, editStopLoss, editTradeAmount,
             editShares, editEntryFees, editNotes;
     private Button btnAddStock;
@@ -118,6 +119,7 @@ public class PortfolioAddStockFragment extends Fragment {
                              @Nullable Bundle savedInstanceState) {
 
         View v = inflater.inflate(R.layout.portfolio_add_stock_fragment, container, false);
+        Ui.capContent(v, 20);
 
         rootView        = v.findViewById(R.id.portfolioAddRoot);
         cardView        = v.findViewById(R.id.portfolioAddCard);
@@ -125,9 +127,10 @@ public class PortfolioAddStockFragment extends Fragment {
         spinnerStrategy = v.findViewById(R.id.spinnerStrategy);
         spinnerSector = v.findViewById(R.id.spinnerSector);
         editBuyPrice    = v.findViewById(R.id.editBuyPrice);
-        editTargetPrice = v.findViewById(R.id.editTargetPrice);
-        editStopLoss    = v.findViewById(R.id.editStopLoss);
-        StopLossHint.attach(editBuyPrice, editStopLoss, v.findViewById(R.id.stopLossHint));
+        plan = new TradePlanForm(requireContext(), null, editBuyPrice, false);
+        ((ViewGroup) v.findViewById(R.id.tradePlanContainer)).addView(plan.view);
+        editTargetPrice = plan.target;
+        editStopLoss    = plan.stop;
         editTradeAmount = v.findViewById(R.id.editTradeAmount);
         editShares      = v.findViewById(R.id.editShares);
         editEntryFees = v.findViewById(R.id.editEntryFees);
@@ -211,6 +214,7 @@ public class PortfolioAddStockFragment extends Fragment {
         spinnerStrategy = null;
         spinnerSector = null;
         editBuyPrice = null;
+        plan = null;
         editTargetPrice = null;
         editStopLoss = null;
         editTradeAmount = null;
@@ -243,7 +247,7 @@ public class PortfolioAddStockFragment extends Fragment {
                 dark ? 0xFF263247 : 0xFFE2E8F0);
         cardView.setBackground(cardBackground);
         for (EditText input : new EditText[]{
-                editTicker, editBuyPrice, editTargetPrice, editStopLoss, editTradeAmount, editShares,
+                editTicker, editBuyPrice, editTradeAmount, editShares,
                 editEntryFees, editNotes
         }) {
             GradientDrawable fieldBackground = new GradientDrawable();
@@ -597,8 +601,6 @@ public class PortfolioAddStockFragment extends Fragment {
     private void addStock() {
         String ticker  = editTicker.getText().toString().trim();
         String priceStr  = editBuyPrice.getText().toString().trim();
-        String targetStr = editTargetPrice.getText().toString().trim();
-        String stopLossStr = editStopLoss.getText().toString().trim();
         String amountStr = editTradeAmount.getText().toString().trim();
         String sharesStr = editShares.getText().toString().trim();
         String feesStr = editEntryFees.getText().toString().trim();
@@ -629,36 +631,8 @@ public class PortfolioAddStockFragment extends Fragment {
             return;
         }
 
-        float targetPrice = 0;
-        if (!targetStr.isEmpty()) {
-            try { targetPrice = Float.parseFloat(targetStr); }
-            catch (NumberFormatException e) {
-                AppLanguage.toast(getContext(), "Invalid target price", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            if (!Float.isFinite(targetPrice) || targetPrice < 0) {
-                AppLanguage.toast(getContext(), "Enter a valid target price", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            if (targetPrice > 0 && targetPrice <= price) {
-                AppLanguage.toast(getContext(), "Target price must be above entry price", Toast.LENGTH_SHORT).show();
-                return;
-            }
-        }
-
-        float stopLossPrice = 0;
-        if (!stopLossStr.isEmpty()) {
-            try { stopLossPrice = Float.parseFloat(stopLossStr); }
-            catch (NumberFormatException e) {
-                AppLanguage.toast(getContext(), "Invalid stop loss price", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            if (!Float.isFinite(stopLossPrice) || stopLossPrice <= 0 || stopLossPrice >= price) {
-                AppLanguage.toast(getContext(), "Stop loss must be above 0 and below entry price",
-                        Toast.LENGTH_SHORT).show();
-                return;
-            }
-        }
+        // Prices that do not add up only show a warning in the plan; the trade can still be saved.
+        if (!plan.validate()) return;
 
         double tradeAmount = 0;
         double shares = 0;
@@ -746,8 +720,7 @@ public class PortfolioAddStockFragment extends Fragment {
         data.tradeAmount = tradeAmount;
         data.shares = shares;
         data.entryFees = entryFees;
-        data.targetPrice = targetPrice;
-        data.stopLossPrice = stopLossPrice;
+        plan.saveTo(data);
         data.openedAt = selectedOpenedAt;
         data.notes       = entryRulesSummary.isEmpty() ? notes
                 : (notes.isEmpty() ? entryRulesSummary : notes + "\n" + entryRulesSummary);
@@ -767,6 +740,12 @@ public class PortfolioAddStockFragment extends Fragment {
             public void onDataChange(@NonNull DataSnapshot snapshot) {
                 if (!isAdded()) return;
                 StockData existing = snapshot.getValue(StockData.class);
+                if (existing != null && isAdded()) {
+                    // An older price must be in post-split units before it is averaged.
+                    PositionFactors.applySaved(requireContext(), existing);
+                    splitToMerge = existing.splitFactor;
+                    existing.toTodaysUnits(splitToMerge);
+                }
                 if (existing == null) {
                     saveStock(firebaseKey, submittedData, false, false);
                 } else {
@@ -931,6 +910,9 @@ public class PortfolioAddStockFragment extends Fragment {
                 || "GSPC".equalsIgnoreCase(ticker) || "^GSPC".equalsIgnoreCase(ticker);
     }
 
+    /** Split of the position the user already holds; set when it is read. */
+    private double splitToMerge = 1;
+
     private void showExistingTradeDialog(String key, StockData existing, StockData added) {
         StockData combined = StockData.combine(existing, added, false);
         String message = "You already have an open trade in " + added.symbol
@@ -981,6 +963,7 @@ public class PortfolioAddStockFragment extends Fragment {
                     return Transaction.abort();
                 }
 
+                if (existing != null && combineExisting) existing.toTodaysUnits(splitToMerge);
                 StockData updated = existing != null && combineExisting
                         ? StockData.combine(existing, data, false)
                         : data;
@@ -1045,6 +1028,10 @@ public class PortfolioAddStockFragment extends Fragment {
                     return;
                 }
                 AppLanguage.toast(getContext(), "Added to portfolio!", Toast.LENGTH_SHORT).show();
+                Context saved = requireContext().getApplicationContext();
+                Runnable chartPicture = () -> TradeChartImage.attach(saved, userRef,
+                        "portfolio-stocks/" + key, data.symbol, data.buyPrice);
+                if (entryScreenshotUri == null) chartPicture.run();
                 if (entryScreenshotUri != null) {
                     Uri imageUri = entryScreenshotUri;
                     entryScreenshotUri = null;
@@ -1053,9 +1040,12 @@ public class PortfolioAddStockFragment extends Fragment {
                         Context appContext = requireContext().getApplicationContext();
                         TradeScreenshotStorage.saveAndAttach(appContext, imageUri,
                                 userRef, "portfolio-stocks/" + key,
-                                (success, message) -> AppLanguage.toast(appContext,
-                                        message, success ? Toast.LENGTH_SHORT : Toast.LENGTH_LONG)
-                                        .show());
+                                (success, message) -> {
+                                    AppLanguage.toast(appContext, message, success
+                                            ? Toast.LENGTH_SHORT : Toast.LENGTH_LONG).show();
+                                    // One after the other: both add to the same list.
+                                    chartPicture.run();
+                                });
                     }
                 }
                 if (getActivity() != null) {

@@ -198,6 +198,7 @@ public class SimulatorFragment extends Fragment {
                              @Nullable Bundle savedInstanceState) {
         View v = inflater.inflate(R.layout.fragment_simulator, container, false);
         root = v.findViewById(R.id.simContent);
+        Ui.capContent(root, 14);
         Context ctx = requireContext();
 
         cText = MaterialColors.getColor(ctx,
@@ -225,6 +226,7 @@ public class SimulatorFragment extends Fragment {
         closedTradesRef = base.child("closed-trades");
 
         buildUi();
+        Ui.capContent(root, 14);
         PaperBackgroundWorker.schedule(ctx.getApplicationContext());
         PaperEngine.ensureAccount(acct);
         listen();
@@ -300,6 +302,11 @@ public class SimulatorFragment extends Fragment {
                 startingCash = sc == null ? PaperEngine.DEFAULT_CASH : sc;
                 fee = dbl(snap, "fee");
 
+                plans.clear();
+                for (DataSnapshot item : snap.child("plans").getChildren()) {
+                    StockData written = item.getValue(StockData.class);
+                    if (written != null) plans.put(item.getKey(), written);
+                }
                 positions.clear();
                 for (DataSnapshot item : snap.child("positions").getChildren()) {
                     Pos p = new Pos();
@@ -519,6 +526,7 @@ public class SimulatorFragment extends Fragment {
     // ====================================================================================
 
     private int dp(float v) {
+        if (getContext() != null) return Ui.dp(getContext(), v);
         return Math.round(v * getResources().getDisplayMetrics().density);
     }
 
@@ -565,7 +573,8 @@ public class SimulatorFragment extends Fragment {
         b.setTextColor(fg);
         b.setInsetTop(0);
         b.setInsetBottom(0);
-        b.setMinHeight(dp(42));
+        b.setMinHeight(dp(48));
+        b.setMaxLines(1);
         b.setOnClickListener(l);
         return b;
     }
@@ -621,12 +630,13 @@ public class SimulatorFragment extends Fragment {
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         MaterialButton settings = button("⚙ Account", cChip, cText,
                 x -> showAccountDialog());
-        titleRow.addView(settings, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams settingsParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        settingsParams.leftMargin = dp(10);
+        titleRow.addView(settings, settingsParams);
         root.addView(titleRow);
 
-        TextView sub = text("Practice with virtual money and live prices. "
-                + "Nothing here is real.", 12, cSub, false);
+        TextView sub = text(ScreenInfo.SIMULATOR, 12, cSub, false);
         root.addView(sub, lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 2));
 
@@ -634,6 +644,8 @@ public class SimulatorFragment extends Fragment {
         box.addView(text("Total equity", 12, cSub, false));
         tvEquity = text("$0.00", 30, cText, true);
         box.addView(tvEquity);
+        Ui.fitText(tvEquity, 30f, 18f,
+                () -> box.getWidth() - box.getPaddingLeft() - box.getPaddingRight());
         LinearLayout row = new LinearLayout(requireContext());
         row.setOrientation(LinearLayout.HORIZONTAL);
         tvDay = text("Today: --", 13, cSub, true);
@@ -692,6 +704,7 @@ public class SimulatorFragment extends Fragment {
         TextInputLayout tilSymbol = field("Ticker (AAPL, SPY, BTC, GOLD...)",
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
         etSymbol = edit(tilSymbol);
+        tilSymbol.setId(R.id.simTicker);
         etSymbol.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         etSymbol.setOnEditorActionListener((v, actionId, event) -> {
             loadTradeQuote();
@@ -813,6 +826,8 @@ public class SimulatorFragment extends Fragment {
         box.addView(bracketBox, lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 10));
 
+        buildPlan(box);
+
         tvEstimate = text("", 13, cText, false);
         box.addView(tvEstimate, lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 10));
@@ -844,6 +859,44 @@ public class SimulatorFragment extends Fragment {
 
         setSide(true);
         setType("MARKET");
+    }
+
+    private LinearLayout planBox;
+    private TradePlanForm plan;
+    /** The plan written with each open practice position, by its key. */
+    private final java.util.Map<String, StockData> plans = new java.util.HashMap<>();
+
+    /** An empty, folded plan; called again after a buy so the next trade starts clean. */
+    private void buildPlan(LinearLayout box) {
+        if (planBox == null || planBox.getParent() != box) {
+            planBox = new LinearLayout(requireContext());
+            planBox.setOrientation(LinearLayout.VERTICAL);
+            box.addView(planBox, lp(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 8));
+        }
+        planBox.removeAllViews();
+        plan = new TradePlanForm(requireContext(), null, etPrice, false);
+        // Suggestions only, and only for empty fields.
+        plan.onOpen = () -> {
+            plan.suggestEntry(referencePrice());
+            if (plan.stop.length() == 0 && parse(etSl) > 0) plan.stop.setText(etSl.getText());
+            if (plan.target.length() == 0 && parse(etTp) > 0) plan.target.setText(etTp.getText());
+        };
+        planBox.addView(plan.view);
+    }
+
+    private static String planKey(String symbol) {
+        return symbol.replaceAll("[.#$\\[\\]/:]", "_");
+    }
+
+    /** Stored next to the practice account; the order itself never depends on it. */
+    private void savePlan(String symbol, StockData written, boolean hadPosition) {
+        if (TradePlan.hasAny(written)) {
+            acct.child("plans").child(planKey(symbol)).setValue(written.planMap());
+        } else if (!hadPosition) {
+            // A new position without a plan must not show the plan of an older one.
+            acct.child("plans").child(planKey(symbol)).removeValue();
+        }
     }
 
     private void setSide(boolean buy) {
@@ -993,6 +1046,12 @@ public class SimulatorFragment extends Fragment {
             tvTradeMsg.setText("Take profit must be above stop loss");
             return;
         }
+        if (buySide && !plan.validate()) return;
+        final StockData written = new StockData();
+        plan.saveTo(written);
+        boolean held = false;
+        for (Pos p : positions) held |= sym.equals(p.symbol);
+        final boolean hadPosition = held;
         final String type = orderType;
         if (!"MARKET".equals(type)) {
             final double trigger = parse(etPrice);
@@ -1012,6 +1071,10 @@ public class SimulatorFragment extends Fragment {
                         setBusy(false);
                         showTradeMessage(ok, msg);
                         if (ok) {
+                            if ("BUY".equals(side)) {
+                                savePlan(sym, written, hadPosition);
+                                buildPlan((LinearLayout) planBox.getParent());
+                            }
                             pollQuotes();
                             selectTab(2);
                         }
@@ -1042,6 +1105,10 @@ public class SimulatorFragment extends Fragment {
                         setBusy(false);
                         showTradeMessage(ok, msg);
                         if (ok) {
+                            if ("BUY".equals(side)) {
+                                savePlan(sym, written, hadPosition);
+                                buildPlan((LinearLayout) planBox.getParent());
+                            }
                             etShares.setText("");
                             etAmount.setText("");
                         }
@@ -1174,6 +1241,14 @@ public class SimulatorFragment extends Fragment {
         tvCash.setText("Cash / buying power: " + money(cash));
     }
 
+    private void startPracticing() {
+        selectTab(0);
+        etSymbol.requestFocus();
+        android.view.inputmethod.InputMethodManager keyboard = requireContext()
+                .getSystemService(android.view.inputmethod.InputMethodManager.class);
+        if (keyboard != null) keyboard.showSoftInput(etSymbol, 0);
+    }
+
     private void emptyNote(LinearLayout body, String message) {
         LinearLayout box = card(body, 0);
         box.addView(text(message, 14, cSub, false));
@@ -1183,7 +1258,10 @@ public class SimulatorFragment extends Fragment {
         LinearLayout body = tabBodies[1];
         body.removeAllViews();
         if (positions.isEmpty()) {
-            emptyNote(body, "No open positions. Use the Trade tab to place your first order.");
+            LinearLayout box = card(body, 0);
+            box.addView(EmptyState.create(requireContext(), R.drawable.ic_nav_simulator,
+                    "Practice trading here with virtual money, with no risk to real money.",
+                    new EmptyState.Action("Start practicing", this::startPracticing)));
             return;
         }
         double invested = 0;
@@ -1234,6 +1312,25 @@ public class SimulatorFragment extends Fragment {
                         lp(ViewGroup.LayoutParams.MATCH_PARENT,
                                 ViewGroup.LayoutParams.WRAP_CONTENT, 4));
             }
+            StockData written = plans.get(planKey(p.symbol));
+            if (written != null && TradePlan.hasAny(written)) {
+                written.buyPrice = (float) p.avg;
+                TextView line = text(AppLanguage.tr("Trade plan") + "  ·  "
+                        + AppLanguage.tr("Plan: " + TradePlan.filled(written) + "/6"),
+                        13, cAccent, true);
+                line.setGravity(Gravity.CENTER_VERTICAL);
+                line.setMinHeight(dp(48));
+                line.setOnClickListener(x -> {
+                    android.widget.ScrollView scroll =
+                            new android.widget.ScrollView(requireContext());
+                    View details = TradePlanForm.details(requireContext(), written, null);
+                    details.setPadding(dp(20), 0, dp(20), dp(8));
+                    scroll.addView(details);
+                    new LAlertDialogBuilder(requireContext()).setTitle(pos.symbol)
+                            .setView(scroll).setPositiveButton("Close", null).show();
+                });
+                box.addView(line);
+            }
             LinearLayout actions = new LinearLayout(requireContext());
             actions.setOrientation(LinearLayout.HORIZONTAL);
             MaterialButton close = button("Close all", cLoss, Color.WHITE,
@@ -1244,7 +1341,7 @@ public class SimulatorFragment extends Fragment {
             MaterialButton add = button("Trade", cChip, cText, x -> openInTrade(pos.symbol));
             MaterialButton[] bs = {close, half, exits, add};
             for (int i = 0; i < bs.length; i++) {
-                bs[i].setMinHeight(dp(38));
+                bs[i].setMinHeight(dp(48));
                 bs[i].setTextSize(12);
                 LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(0,
                         ViewGroup.LayoutParams.WRAP_CONTENT, 1f);

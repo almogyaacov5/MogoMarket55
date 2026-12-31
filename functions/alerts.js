@@ -157,9 +157,19 @@ module.exports = function build({ admin, onCall, HttpsError, onSchedule, FINNHUB
   /** Fires one alert if the stock still has it and the price is really there. */
   async function trigger(uid, key, entry, price) {
     const indexRef = db().ref(`alert-index/${uid}/${key}`);
-    const stockRef = db().ref(`users/${uid}/watchlist-stocks/${key}`);
-    const stock = (await stockRef.get()).val();
-    if (!stock || !stock.alertEnabled || stock.alertTriggered || !(stock.alertTargetPrice > 0)) {
+    // An alert lives on the watchlist entry, or in price-alerts when the stock is not followed.
+    let stockRef = null;
+    let stock = null;
+    for (const node of ["watchlist-stocks", "price-alerts"]) {
+      const ref = db().ref(`users/${uid}/${node}/${key}`);
+      const value = (await ref.get()).val();
+      if (value && value.alertEnabled && !value.alertTriggered && value.alertTargetPrice > 0) {
+        stockRef = ref;
+        stock = value;
+        break;
+      }
+    }
+    if (!stock) {
       await indexRef.remove(); // the user removed or already got this alert
       return false;
     }

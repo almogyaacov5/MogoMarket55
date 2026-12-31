@@ -25,9 +25,9 @@ final class DesignSettings {
     interface IntGet { int get(); }
     interface IntSet { void set(int value); }
 
-    static final String WHERE_CHART = "Display & design \u203A Chart";
-    static final String WHERE_PORTFOLIO = "Display & design \u203A Portfolio";
-    static final String WHERE_GENERAL = "Display & design \u203A General";
+    static final String WHERE_CHART = "Chart";
+    static final String WHERE_PORTFOLIO = "Portfolio";
+    static final String WHERE_GENERAL = "General";
     static final String WHERE_CHART_MENU = "Chart options \u22EE";
 
     private DesignSettings() {}
@@ -46,7 +46,7 @@ final class DesignSettings {
                 () -> StockMetrics.atrMode(c),
                 v -> card.edit().putInt(StockMetrics.KEY_ATR, v).apply());
         addChoice(host, out, "atr_colors", "ATR colors",
-                "Green, orange or red by how big the ATR is next to the price",
+                null,
                 "atr color colour green orange red \u05e6\u05d1\u05e2\u05d9\u05dd \u05e6\u05d1\u05e2 \u05d9\u05e8\u05d5\u05e7 \u05db\u05ea\u05d5\u05dd \u05d0\u05d3\u05d5\u05dd",
                 WHERE_CHART, new String[]{"By size", "Plain"}, false,
                 () -> StockMetrics.atrColored(c) ? 0 : 1,
@@ -58,7 +58,7 @@ final class DesignSettings {
                 () -> StockMetrics.sizeIndex(c),
                 v -> card.edit().putInt(StockMetrics.KEY_SIZE, v).apply());
         addChoice(host, out, "market_cap", "Market cap on the chart",
-                "Shows how big the company is, next to the price",
+                null,
                 "market cap capitalization company size \u05e9\u05d5\u05d5\u05d9 \u05e9\u05d5\u05e7 \u05d7\u05d1\u05e8\u05d4",
                 WHERE_CHART, new String[]{"Hidden", "Show"}, false,
                 () -> StockMetrics.capMode(c),
@@ -75,7 +75,7 @@ final class DesignSettings {
                     e.apply();
                 });
         addChoice(host, out, "volume_colors", "Volume bar colors",
-                "Color each bar by its candle, or by the change of the day",
+                null,
                 "volume color colour bars green red \u05e6\u05d1\u05e2\u05d9\u05dd \u05e0\u05e4\u05d7 \u05e2\u05de\u05d5\u05d3\u05d5\u05ea",
                 WHERE_CHART, new String[]{"By candle", "By daily change"}, false,
                 () -> app.getBoolean("chart_volume_color_open", false) ? 0 : 1,
@@ -145,9 +145,9 @@ final class DesignSettings {
     }
 
     /** How long the "Did you know?" tip stays; sits under the tips switch in General. */
-    static void buildTips(LinearLayout host, List<SettingsEntry> out) {
+    static View buildTips(LinearLayout host, List<SettingsEntry> out) {
         final Context c = host.getContext();
-        addChoice(host, out, "tips_duration", "Tip stays on screen",
+        return addChoice(host, out, "tips_duration", "Tip stays on screen",
                 "How long a Did you know? tip stays before it goes away",
                 "tips did you know hint popup duration time seconds stay tap \u05d4\u05d9\u05d3\u05e2\u05ea \u05d8\u05d9\u05e4\u05d9\u05dd \u05d6\u05de\u05df \u05e9\u05e0\u05d9\u05d5\u05ea \u05dc\u05d7\u05d9\u05e6\u05d4",
                 WHERE_GENERAL, new String[]{"5 seconds", "10 seconds", "15 seconds", "30 seconds",
@@ -187,16 +187,18 @@ final class DesignSettings {
 
     // ---- building blocks -------------------------------------------------------------
 
-    /** A title, a one-line description and a row of buttons, one of which is chosen. */
-    static void addChoice(LinearLayout host, List<SettingsEntry> out, String key, String title,
+    /** A title, a one-line description (null for none) and a row of buttons, one of which is chosen. */
+    static View addChoice(LinearLayout host, List<SettingsEntry> out, String key, String title,
                           String description, String keywords, String where, String[] labels,
                           boolean vertical, IntGet get, IntSet set) {
         Context c = host.getContext();
         LinearLayout row = newRow(c);
         row.addView(text(c, title, 14, true, false));
-        LinearLayout.LayoutParams descParams = wrap();
-        descParams.topMargin = dp(c, 2);
-        row.addView(text(c, description, 12, false, true), descParams);
+        if (description != null) {
+            LinearLayout.LayoutParams descParams = wrap();
+            descParams.topMargin = dp(c, 2);
+            row.addView(text(c, description, 12, false, true), descParams);
+        }
 
         MaterialButtonToggleGroup group = new MaterialButtonToggleGroup(c);
         group.setSingleSelection(true);
@@ -229,6 +231,7 @@ final class DesignSettings {
         row.addView(group, groupParams);
         host.addView(row, rowParams(c));
         out.add(new SettingsEntry(key, title, where, keywords, row, null));
+        return row;
     }
 
     private static LinearLayout newRow(Context c) {
@@ -273,6 +276,6 @@ final class DesignSettings {
     }
 
     private static int dp(Context c, float value) {
-        return Math.round(value * c.getResources().getDisplayMetrics().density);
+        return Ui.dp(c, value);
     }
 }

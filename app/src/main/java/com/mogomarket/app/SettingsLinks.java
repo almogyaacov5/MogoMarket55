@@ -17,7 +17,18 @@ final class SettingsLinks {
     static Runnable settingsListener;
     static Runnable chartListener;
 
+    private static java.lang.ref.WeakReference<View> shown = new java.lang.ref.WeakReference<>(null);
+
     private SettingsLinks() {}
+
+    /** The row Settings last opened for somebody who asked for it. */
+    static void setShownSetting(View row) {
+        shown = new java.lang.ref.WeakReference<>(row);
+    }
+
+    static View shownSetting() {
+        return shown.get();
+    }
 
     static void openSettings(Activity activity, String key) {
         pendingFocus = key;

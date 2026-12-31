@@ -304,7 +304,10 @@ final class AppLanguage {
         if (view instanceof TextView) {
             TextView tv = (TextView) view;
             CharSequence hint = tv.getHint();
-            if (hint != null) {
+            // A field inside a TextInputLayout reports the frame's hint; the frame is translated
+            // below. Setting it here too would draw it twice and lay the page out again forever.
+            if (hint != null && !(tv instanceof
+                    com.google.android.material.textfield.TextInputEditText)) {
                 String t = tr(hint.toString());
                 if (!t.contentEquals(hint)) tv.setHint(t);
             }
@@ -313,6 +316,15 @@ final class AppLanguage {
                     && text.length() > 1) {
                 String t = tr(text.toString());
                 if (!t.contentEquals(text)) tv.setText(t);
+            }
+        }
+        if (view instanceof com.google.android.material.textfield.TextInputLayout) {
+            com.google.android.material.textfield.TextInputLayout frame =
+                    (com.google.android.material.textfield.TextInputLayout) view;
+            CharSequence hint = frame.getHint();
+            if (hint != null) {
+                String t = tr(hint.toString());
+                if (!t.contentEquals(hint)) frame.setHint(t);
             }
         }
         if (view instanceof ViewGroup) {
@@ -354,6 +366,12 @@ final class AppLanguage {
         ViewTreeObserver observer = root.getViewTreeObserver();
         if (observer.isAlive()) {
             observer.addOnGlobalLayoutListener(() -> translateTree(root));
+            // Rows that scroll into a list are laid out by the list alone, without the event above.
+            Runnable afterScroll = () -> translateTree(root);
+            observer.addOnScrollChangedListener(() -> {
+                root.removeCallbacks(afterScroll);
+                root.postDelayed(afterScroll, 40);
+            });
         }
     }
 

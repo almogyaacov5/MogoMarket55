@@ -66,6 +66,14 @@ public class ClosedTradesFragment extends Fragment {
     private TextView tvMaxDrawdown;
     private TextView tvBestStrategy;
     private ValueEventListener closedTradesListener;
+    private EmptyState.Row emptyState;
+    private ScrollHeader scrollHeader;
+
+    @Override
+    public void onConfigurationChanged(@NonNull android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        if (scrollHeader != null) scrollHeader.update();
+    }
     private final Set<String> missedPnlRequests = ConcurrentHashMap.newKeySet();
     private String pendingExportCsv;
     private List<StockData> pendingExcelExport;
@@ -114,6 +122,8 @@ public class ClosedTradesFragment extends Fragment {
 
         adapter.setDeleteListener(trade -> showDeleteConfirmDialog(trade));
         adapter.setScreenshotsListener(this::showScreenshotMenu);
+        adapter.setDetailsListener(this::showTradeDetails);
+        setupHorizonFilter(v);
 
         adapter.setSummaryListener((totalPnl, wins, total, totalInvested, analytics) -> {
             if (getActivity() == null) return;
@@ -154,8 +164,23 @@ public class ClosedTradesFragment extends Fragment {
         });
 
         RecyclerView recyclerView = v.findViewById(R.id.closedTradesRecyclerView);
+        View importButton = v.findViewById(R.id.btnImportTrades);
         recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
-        recyclerView.setAdapter(adapter);
+        emptyState = new EmptyState.Row(R.drawable.ic_nav_closed,
+                "No trades in the journal yet. Record the first one or import from CSV, "
+                        + "and statistics will start to appear. Write down why you entered, "
+                        + "your stop and your target.",
+                // A trade reaches the journal when its position is closed.
+                new EmptyState.Action("Record a trade", () ->
+                        androidx.navigation.Navigation.findNavController(v).navigate(
+                                R.id.portfolioAddStockFragment, null, ScreenTransitions.forward())),
+                new EmptyState.Action("Import CSV", () ->
+                        importButton.performClick()));
+        scrollHeader = new ScrollHeader((LinearLayout) recyclerView.getParent(),
+                java.util.Collections.singletonList(v.findViewById(R.id.summaryHeader)),
+                Ui.SHORT_SCREEN_DP);
+        recyclerView.setAdapter(new androidx.recyclerview.widget.ConcatAdapter(
+                scrollHeader, adapter, emptyState));
 
         PullRefreshLayout pullRefresh = v.findViewById(R.id.pullRefresh);
         if (pullRefresh != null) {
@@ -184,8 +209,10 @@ public class ClosedTradesFragment extends Fragment {
                             requestMissedProfitLoss(data);
                         }
                     }
-                    adapter.notifyDataSetChanged();
+                    adapter.refresh();
+                    updateHorizonFilter();
                     adapter.triggerSummaryUpdate();
+                    emptyState.setVisible(closedTrades.isEmpty());
                 }
 
                 @Override
@@ -242,6 +269,7 @@ public class ClosedTradesFragment extends Fragment {
                     .show();
         });
 
+        scrollHeader.update();
         return v;
     }
 
@@ -252,6 +280,76 @@ public class ClosedTradesFragment extends Fragment {
         }
         closedTradesListener = null;
         super.onDestroyView();
+    }
+
+    private View horizonFilterScroll;
+    private com.google.android.material.chip.ChipGroup horizonFilter;
+
+    private void setupHorizonFilter(View v) {
+        horizonFilterScroll = v.findViewById(R.id.horizonFilterScroll);
+        horizonFilter = v.findViewById(R.id.horizonFilter);
+        String[] values = {null, TradePlan.DAY_TRADE, TradePlan.SWING, TradePlan.INVESTMENT};
+        for (String value : values) {
+            com.google.android.material.chip.Chip chip =
+                    new com.google.android.material.chip.Chip(requireContext());
+            chip.setId(View.generateViewId());
+            chip.setText(AppLanguage.tr(value == null ? "All" : TradePlan.horizonLabel(value)));
+            chip.setCheckable(true);
+            chip.setChecked(value == null);
+            chip.setTag(value);
+            horizonFilter.addView(chip);
+        }
+        horizonFilter.setOnCheckedStateChangeListener((group, ids) -> {
+            View chip = ids.isEmpty() ? null : group.findViewById(ids.get(0));
+            adapter.setHorizonFilter(chip == null ? null : (String) chip.getTag());
+        });
+    }
+
+    private void updateHorizonFilter() {
+        boolean any = false;
+        for (StockData t : closedTrades) any |= TradePlan.horizonLabel(t.timeHorizon) != null;
+        horizonFilterScroll.setVisibility(any ? View.VISIBLE : View.GONE);
+        // With the filter gone, no trade may stay hidden behind it.
+        if (!any) ((com.google.android.material.chip.Chip) horizonFilter.getChildAt(0)).setChecked(true);
+    }
+
+    /** Everything written about a closed trade: result, plan and notes. */
+    private void showTradeDetails(StockData trade) {
+        LinearLayout box = new LinearLayout(requireContext());
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(Ui.dp(requireContext(), 20), Ui.dp(requireContext(), 8),
+                Ui.dp(requireContext(), 20), Ui.dp(requireContext(), 8));
+        android.widget.TextView result = new android.widget.TextView(requireContext());
+        double pnl = StockData.calculateProfitLoss(trade);
+        result.setText(String.format(java.util.Locale.US,
+                "\u200E$%.2f → $%.2f\n\u200E%s$%,.2f (%+.2f%%)\u200E", trade.buyPrice, trade.sellPrice,
+                pnl >= 0 ? "+" : "-", Math.abs(pnl), StockData.calculateProfitLossPercent(trade)));
+        result.setTextSize(16);
+        result.setTextColor(requireContext().getColor(R.color.text_primary));
+        box.addView(result);
+        android.app.AlertDialog[] shown = new android.app.AlertDialog[1];
+        box.addView(TradePlanForm.details(requireContext(), trade, () -> {
+            if (shown[0] != null) shown[0].dismiss();
+            showEditDialog(trade, true);
+        }));
+        box.addView(TradeScreenshotStorage.previews(requireContext(), trade));
+        if (!TradePlan.blank(trade.notes)) {
+            android.widget.TextView notes = new android.widget.TextView(requireContext());
+            notes.setText(AppLanguage.tr("Notes") + "\n" + trade.notes.trim());
+            notes.setTextSize(15);
+            notes.setTextColor(requireContext().getColor(R.color.text_primary));
+            notes.setPadding(0, Ui.dp(requireContext(), 16), 0, 0);
+            box.addView(notes);
+        }
+        android.widget.ScrollView scroll = new android.widget.ScrollView(requireContext());
+        scroll.addView(box);
+        AlertDialog.Builder dialog = new LAlertDialogBuilder(requireContext());
+        dialog.setTitle(trade.symbol + " · Trade details").setView(scroll)
+                .setNegativeButton("Close", null);
+        if (trade.screenshotUrls != null && !trade.screenshotUrls.isEmpty()) {
+            dialog.setNeutralButton("Trade screenshots", (d, w) -> showScreenshotMenu(trade));
+        }
+        shown[0] = dialog.show();
     }
 
     private void showAiTradeAnalysis() {
@@ -517,12 +615,17 @@ public class ClosedTradesFragment extends Fragment {
     // ==================== עריכה ====================
 
     private void showEditDialog(StockData trade) {
+        showEditDialog(trade, false);
+    }
+
+    private void showEditDialog(StockData trade, boolean openPlan) {
         AlertDialog.Builder builder = new LAlertDialogBuilder(getContext());
         builder.setTitle("Edit trade: " + trade.symbol + " " + trade.tradeNumber);
 
         LinearLayout layout = new LinearLayout(getContext());
         layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(60, 40, 60, 20);
+        layout.setPadding(Ui.dp(requireContext(), 20), Ui.dp(requireContext(), 14),
+                Ui.dp(requireContext(), 20), Ui.dp(requireContext(), 8));
 
         final EditText inputBuy = new EditText(getContext());
         inputBuy.setHint("Buy price ($)");
@@ -604,8 +707,13 @@ public class ClosedTradesFragment extends Fragment {
         sector.setSelection(Math.max(0, sectorPosition));
         layout.addView(sector);
 
-        builder.setView(layout);
-        builder.setPositiveButton("Save changes", (dialog, which) -> {
+        TradePlanForm plan = new TradePlanForm(requireContext(), trade, inputBuy, openPlan);
+        layout.addView(plan.view);
+
+        android.widget.ScrollView scroll = new android.widget.ScrollView(requireContext());
+        scroll.addView(layout);
+        builder.setView(scroll);
+        android.content.DialogInterface.OnClickListener save = (dialog, which) -> {
             try {
                 String buyStr    = inputBuy.getText().toString();
                 String sellStr   = inputSell.getText().toString();
@@ -627,7 +735,10 @@ public class ClosedTradesFragment extends Fragment {
                             Toast.LENGTH_SHORT).show();
                     return;
                 }
-                updateTradeInFirebase(trade,
+                StockData planned = new StockData();
+                planned.copyPlanFrom(trade);
+                plan.saveTo(planned);
+                updateTradeInFirebase(trade, planned,
                         Double.parseDouble(buyStr),
                         Double.parseDouble(sellStr),
                         amountStr.isEmpty() ? 0 : Double.parseDouble(amountStr),
@@ -641,9 +752,10 @@ public class ClosedTradesFragment extends Fragment {
             } catch (NumberFormatException e) {
                 AppLanguage.toast(getContext(), "Please enter valid numbers only", Toast.LENGTH_SHORT).show();
             }
-        });
+        };
+        builder.setPositiveButton("Save changes", null);
         builder.setNegativeButton("Cancel", (d, w) -> d.cancel());
-        builder.show();
+        plan.saveButton(builder.show(), save);
     }
 
     private EditText createMoneyInput(double value, String hint) {
@@ -655,7 +767,7 @@ public class ClosedTradesFragment extends Fragment {
         return input;
     }
 
-    private void updateTradeInFirebase(StockData trade, double buyPrice,
+    private void updateTradeInFirebase(StockData trade, StockData plan, double buyPrice,
                                        double sellPrice, double tradeAmount, String exitReason,
                                        String strategyTag, double entryFees, double exitFees,
                                        double taxes, String sector, String moodTag) {
@@ -691,6 +803,7 @@ public class ClosedTradesFragment extends Fragment {
                 previous.exitReason = exitReason;
                 previous.strategyTag = strategyTag;
                 previous.moodTag = moodTag;
+                previous.copyPlanFrom(plan);
                 previous.sector = sector;
                 previous.entryFees = entryFees;
                 previous.exitFees = exitFees;

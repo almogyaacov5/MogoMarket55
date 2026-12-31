@@ -1382,3 +1382,219 @@ How long a Did you know? tip stays before it goes away	כמה זמן טיפ "ה�
 15 seconds	15 שניות
 30 seconds	30 שניות
 Until I tap the screen	עד שאלחץ על המסך
+Let's start	בואו נתחיל
+Skip, I'll explore on my own	דלגו, אני אסתדר לבד
+Done	סיימנו
+Welcome to MogoMarket	ברוכים הבאים ל-MogoMarket
+Stock and crypto tracking: portfolio, price alerts, trade journal and simulator, all in one place.	מעקב מניות וקריפטו בעברית: תיק, התראות מחיר, יומן עסקאות וסימולטור, הכול במקום אחד.
+Follow the stocks you care about and see live prices at a glance.	עקבו אחרי המניות שמעניינות אתכם וראו מחירים חיים במבט אחד.
+Price alerts	התראות מחיר
+Set a target and get notified when the stock reaches it. No need to check the screen every hour.	קובעים יעד, ומקבלים התראה כשהמניה מגיעה אליו. בלי לבדוק את המסך כל שעה.
+Portfolio and trade journal	תיק ויומן עסקאות
+Your whole portfolio in one place, and a journal that shows what really worked in your trades.	כל התיק במקום אחד, ויומן שמראה מה באמת עבד בעסקאות שלכם.
+Practice trading with virtual money, with no risk.	מתרגלים מסחר בכסף וירטואלי, בלי סיכון.
+The simulator uses virtual money. Nothing in this app is investment advice.	הסימולטור משתמש בכסף וירטואלי. המידע באפליקציה אינו ייעוץ השקעות.
+This is where you add a stock to your watchlist. Search a name or a symbol, for example AAPL.	כאן מוסיפים מניה לרשימת המעקב. חפשו שם או סימול, למשל AAPL.
+Tapping a stock opens its live chart, with drawing tools and indicators.	לחיצה על מניה פותחת את הגרף החי שלה, עם כלי ציור ואינדיקטורים.
+Price alerts are set here, in the chart menu. When the stock reaches your target, you get a notification.	כאן, בתפריט הגרף, קובעים התראת מחיר. כשהמניה תגיע ליעד, תקבלו התראה.
+This is your portfolio: stocks, crypto and funds in one place, with the total return.	זה התיק שלכם: מניות, קריפטו וקרנות במקום אחד, עם התשואה הכוללת.
+The trade journal keeps your trades and shows statistics: what worked and what didn't. You can also import from CSV.	ביומן העסקאות רושמים עסקאות ורואים סטטיסטיקות: מה עבד ומה לא. אפשר גם לייבא מ-CSV.
+In the simulator you practice with virtual money. A first mistake doesn't have to cost real money.	בסימולטור מתרגלים בכסף וירטואלי. טעות ראשונה לא חייבת לעלות כסף אמיתי.
+No stocks on your watchlist yet. Add the first one and see live prices here.	עדיין אין מניות במעקב. הוסיפו את הראשונה ותראו מחירים חיים כאן.
+Add a stock	הוספת מניה
+Your portfolio is empty. Add your first holding, or import from Har HaKesef.	התיק ריק. הוסיפו החזקה ראשונה, או ייבאו מהר הכסף.
+Add a holding	הוספת החזקה
+No trades in the journal yet. Record the first one or import from CSV, and statistics will start to appear.	עדיין אין עסקאות ביומן. רשמו את הראשונה או ייבאו מ-CSV, ותתחילו לראות סטטיסטיקות.
+Record a trade	רישום עסקה
+Import CSV	ייבוא CSV
+Practice trading here with virtual money, with no risk to real money.	כאן מתרגלים מסחר בכסף וירטואלי, בלי סיכון לכסף אמיתי.
+Start practicing	התחלת תרגול
+We couldn't find that. Try a symbol in English, for example NVDA, or a company name.	לא מצאנו את זה. נסו סימול באנגלית, למשל NVDA, או שם חברה.
+Replay the tour	הצגת סיור מחדש
+The welcome screen and a short tour of the main screens.	מסך הפתיחה וסיור קצר במסכים הראשיים.
+General	כללי
+English	English
+Expanded	פתוח
+Collapsed	סגור
+Opens on %s	נפתח ב: %s
+Theme	ערכת נושא
+Soft fades between screens	מעבר עדין בין מסכים
+ATR hidden	ATR מוסתר
+Volume: own pane	נפח: חלונית נפרדת
+Volume: on chart	נפח: על הגרף
+Last viewed	האחרון שנצפה
+Fixed: %s	קבוע: %s
+Always the same symbol	תמיד אותו סימול
+Symbol, for example SPY	סימול, למשל SPY
+A dashed line at the latest price	קו מקווקו במחיר האחרון
+Stocks only	מניות בלבד
+Stocks + long-term	מניות + טווח ארוך
+Long-term only	טווח ארוך בלבד
+Return: amount	תשואה: סכום
+Return: percent	תשואה: אחוז
+Watchlist & navigation	רשימת מעקב וניווט
+Tap opens Chart	לחיצה פותחת גרף
+Tap stays on the watchlist	לחיצה נשארת ברשימת המעקב
+Alerts & summaries	התראות וסיכומים
+Price alerts on	התראות מחיר פעילות
+Daily %d:%d	יומי %d:%d
+Weekly %s %d:%d	שבועי %s %d:%d
+All off	הכול כבוי
+Daily summary	סיכום יומי
+Tuesday through Saturday, after each US trading day	שלישי עד שבת, אחרי כל יום מסחר בארה"ב
+Daily summary enabled Tuesday through Saturday	הסיכום היומי הופעל, שלישי עד שבת
+Daily summary time	שעת הסיכום היומי
+Weekly summary	סיכום שבועי
+Uses the same content, language and recipient as the daily summary	משתמש באותם תוכן, שפה ונמען כמו הסיכום היומי
+Weekly summary day	יום הסיכום השבועי
+Weekly summary time	שעת הסיכום השבועי
+Summary content	תוכן הסיכום
+%d of %d	%d מתוך %d
+Send to	נשלח אל
+My account email	המייל של החשבון
+Send a summary now	שליחת סיכום עכשיו
+Account & about	חשבון ואודות
+Logged in as	מחוברים בתור
+Developer: MogoMarket Team  ·  Built with Firebase and Gemini AI	מפתח: צוות MogoMarket  ·  נבנה עם Firebase ו-Gemini AI
+Allow MogoMarket to schedule exact alarms so the email can be sent at %s.	אפשרו ל-MogoMarket לתזמן התראות מדויקות כדי שהמייל יישלח ב-%s.
+Shown	מוצג
+Tap the total to change what it adds up.	לחיצה על הסכום הכולל משנה מה הוא כולל.
+The stocks you follow, with live prices. Tap one to open its chart.	המניות שאתם עוקבים אחריהן, עם מחירים חיים. לחיצה פותחת גרף.
+All your holdings in one place. Tap the total to change what it includes.	כל ההחזקות במקום אחד. לחיצה על הסכום הכולל משנה מה הוא כולל.
+Your trades and their statistics. This is how you learn what really works.	רישום עסקאות וסטטיסטיקות. ככה לומדים מה באמת עובד.
+Practice with virtual money. Not real money, not investment advice.	תרגול בכסף וירטואלי. לא כסף אמיתי, לא ייעוץ השקעות.
+A live chart with drawing tools, indicators and price alerts from the menu.	גרף חי עם כלי ציור, אינדיקטורים והתראות מחיר מהתפריט.
+About this screen	על המסך הזה
+Tap to change what the total includes	לחיצה משנה מה הסכום כולל
+Held: %d days	החזקה: %d ימים
+Trade plan	תוכנית מסחר
+Trade plan (optional)	תוכנית מסחר (אופציונלי)
+Why am I entering?	למה אני נכנס?
+The setup I identify	הסט אפ שאני מזהה
+At what price am I entering?	באיזה מחיר אני נכנס?
+Planned entry point	נקודת הכניסה המתוכננת
+Where do I understand I was wrong?	איפה אני מבין שטעיתי?
+What potential do I see?	מה הפוטנציאל שאני רואה?
+Why this target?	מדוע דווקא היעד הזה?
+What is the risk/reward ratio?	מה היחס בין הסיכון לסיכוי?
+Risk/Reward	יחס סיכון/סיכוי
+What is my time horizon?	מהו טווח הזמן שלי?
+Time horizon	טווח זמן
+Day trade	יומי
+Swing	סווינג
+Investment	השקעה
+Plan: %d/6	תוכנית: %d/6
+Fill entry, stop and target to see the ratio	מלאו כניסה, סטופ ויעד כדי לראות את היחס
+Stop loss is above the entry price	הסטופ גבוה ממחיר הכניסה
+Stop loss equals the entry price	הסטופ שווה למחיר הכניסה
+Target is below the entry price	היעד נמוך ממחיר הכניסה
+Target equals the entry price	היעד שווה למחיר הכניסה
+The potential reward is smaller than the risk, based on the numbers you entered	הסיכוי קטן מהסיכון לפי המספרים שהזנת
+Risk	סיכון
+Reward	סיכוי
+based on the buy price	לפי מחיר הקנייה
+My entry strategy, in my own words	אסטרטגיית הכניסה שלי, במילים שלי
+What has to happen before I enter, and how I enter	מה צריך לקרות לפני שנכנסים, ואיך נכנסים
+Enter a price above 0, or leave it empty	הזינו מחיר גדול מ-0, או השאירו ריק
+Please fill in:	נא למלא:
+No plan recorded for this trade yet	עדיין לא הוזנה תוכנית לעסקה זו
+Add a plan	הוספת תוכנית
+Edit plan	עריכת התוכנית
+Target	יעד
+Notes - optional	הערות - אופציונלי
+All	הכול
+By time horizon	לפי טווח זמן
+Average planned risk/reward	יחס סיכון/סיכוי מתוכנן ממוצע
+Based on %d trades with a plan	מבוסס על %d עסקאות עם תוכנית
+Too few trades to learn from yet.	עדיין מעט מדי עסקאות כדי ללמוד מהן.
+No trades in the journal yet. Record the first one or import from CSV, and statistics will start to appear. Write down why you entered, your stop and your target.	עדיין אין עסקאות ביומן. רשמו את הראשונה או ייבאו מ-CSV, ותתחילו לראות סטטיסטיקות. כתבו למה נכנסתם, מה הסטופ ומה היעד.
+Price alert - %s	התראת מחיר - %s
+Alert set	ההתראה נקבעה
+Delete alert	מחיקת ההתראה
+Active alerts	התראות פעילות
+No active alerts. Set a price target for a stock, and we will notify you when it gets there.	אין התראות פעילות. קבעו יעד מחיר למניה, ונתריע כשהיא תגיע אליו.
+This stock has a price alert. Keep the alert after removing the stock?	למניה הזו יש התראת מחיר. להשאיר את ההתראה אחרי הסרת המניה?
+Keep the alert	להשאיר את ההתראה
+Delete the alert too	למחוק גם את ההתראה
+About the company	על החברה
+Show as a list	תצוגת רשימה
+Show as tiles	תצוגת אריחים
+Alert lines	קווי התראה
+A dashed line at each price alert of the stock	קו מקווקו בכל התראת מחיר של המניה
+Pre-market and after-hours line	קו מסחר מוקדם ומאוחר
+Prices outside market hours, after the last candle	מחירים מחוץ לשעות המסחר, אחרי הנר האחרון
+Pre-market	מסחר מוקדם
+After-hours	מסחר מאוחר
+Updated	עודכן
+the source has nothing newer	למקור אין נתונים חדשים יותר
+MA 150 needs 150 days of prices, there are %d	ממוצע 150 דורש 150 ימי מחירים, ויש %d
+Chart picture with a new trade	תמונת גרף עם עסקה חדשה
+Saved in the app with a line at the buy price	נשמרת באפליקציה עם קו במחיר הקנייה
+150-day average on the picture	ממוצע 150 בתמונה
+Buy price	מחיר קנייה
+Above the 150-day average	מעל ממוצע 150
+Below the 150-day average	מתחת לממוצע 150
+Fewer than 150 days of prices	פחות מ-150 ימי מחירים
+Could not load the information. Check the connection and try again.	לא ניתן לטעון את המידע. בדקו את החיבור ונסו שוב.
+There is no information about this symbol yet.	עדיין אין מידע על הסימול הזה.
+There is no description of this company yet.	עדיין אין תיאור של החברה הזו.
+Source: Yahoo Finance	מקור: Yahoo Finance
+Source: Wikipedia, Yahoo Finance	מקור: ויקיפדיה, Yahoo Finance
+There is no Hebrew article, so the description is in English.	אין ערך בעברית, ולכן התיאור באנגלית.
+Preparing your summary	הסיכום בהכנה
+Sending on time	שליחה בזמן
+All set	הכול מוכן
+Can be improved	אפשר לשפר
+The summary is sent at the time you chose, also when the app is closed. Two phone settings help it leave on time:	הסיכום נשלח בשעה שבחרתם, גם כשהאפליקציה סגורה. שתי הגדרות בטלפון עוזרות לו לצאת בזמן:
+Exact alarms	תזמון מדויק
+No battery restriction for MogoMarket	בלי הגבלת סוללה ל-MogoMarket
+It needs an internet connection, and it cannot be sent while the phone is off or after a force stop. It is then sent within 12 hours, once that is possible.	צריך חיבור לאינטרנט, ואי אפשר לשלוח כשהטלפון כבוי או אחרי עצירה מאולצת של האפליקציה. במקרה כזה הסיכום יישלח תוך 12 שעות, כשזה יתאפשר.
+Battery settings	הגדרות סוללה
+This phone has no such settings page	אין בטלפון הזה עמוד הגדרות כזה
+Split since you bought	פיצול מאז הקנייה
+Entry price after the split	מחיר כניסה אחרי הפיצול
+Quote currency	מטבע הציטוט
+Agorot	אגורות
+Sign in with a code	כניסה עם קוד
+Email me a sign-in code	שלחו לי קוד כניסה למייל
+We will email you a 6 digit code. No password needed.	נשלח למייל קוד בן 6 ספרות. בלי סיסמה.
+Send me a code	שלחו לי קוד
+Send a new code	שליחת קוד חדש
+New code in %d seconds	קוד חדש בעוד %d שניות
+6 digit code	קוד בן 6 ספרות
+Enter the 6 digits from the email.	הקלידו את 6 הספרות מהמייל.
+If this address has an account, a code is on its way. It is valid for 10 minutes. Check the spam folder too.	אם יש חשבון עם הכתובת הזו, הקוד בדרך. הוא תקף ל-10 דקות. כדאי לבדוק גם בתיקיית הספאם.
+A code was just sent. Please wait a minute before asking for another.	קוד נשלח ממש עכשיו. חכו דקה לפני בקשת קוד נוסף.
+The email could not be sent. Please try again in a few minutes.	לא הצלחנו לשלוח את המייל. נסו שוב בעוד כמה דקות.
+That code is not right. Check the email and try again.	הקוד לא נכון. בדקו במייל ונסו שוב.
+Too many wrong codes. Ask for a new one.	יותר מדי קודים שגויים. בקשו קוד חדש.
+This code is no longer valid. Ask for a new one.	הקוד כבר לא תקף. בקשו קוד חדש.
+Sign-in by code is not available yet. Please sign in another way.	כניסה עם קוד עדיין לא זמינה. היכנסו בדרך אחרת.
+Something went wrong. Please try again.	משהו השתבש. נסו שוב.
+Sign in	כניסה
+Start it from the pencil button: choose Measure arrow, then mark the two points.	מתחילים מכפתור העיפרון: בוחרים חץ מדידה ומסמנים את שתי הנקודות.
+Candles or a line: the chart type is in this menu.	נרות או קו: סוג הגרף נמצא בתפריט הזה.
+And here you choose how long each candle is.	וכאן בוחרים כמה זמן מייצג כל נר.
+All your active alerts are listed here.	כאן נמצאת הרשימה של כל ההתראות הפעילות.
+One tap sorts, and another tap on the same button cancels.	לחיצה אחת ממיינת, ולחיצה נוספת על אותו כפתור מבטלת.
+This is the cash. Hold your finger on it to change the amount.	זה המזומן. השאירו עליו את האצבע כדי לשנות את הסכום.
+The chart shows how much of the portfolio each stock takes. A warning appears above it when one is over 25%.	התרשים מראה איזה חלק מהתיק תופסת כל מניה. כשמניה אחת עוברת 25% מופיעה מעליו אזהרה.
+Beta 1 moves like the market, 1.5 moves half as much again, and 0.5 moves half as much.	בטא 1 זז כמו השוק, 1.5 זז פי אחת וחצי, ו-0.5 זז בחצי.
+This is the setting. Tap it to change it: the choice is saved at once.	זו ההגדרה. לחצו עליה כדי לשנות: הבחירה נשמרת מיד.
+It appears here once you have a stock on this screen.	זה יופיע כאן אחרי שתהיה לכם מניה במסך הזה.
+Try it	נסו בעצמכם
+Got it	הבנתי
+Hold a finger on the home screen and choose Widgets	השאירו אצבע על מסך הבית ובחרו ווידג'טים
+S&P 500 stocks today	מניות S&P 500 היום
+The number of rising and falling stocks is not available right now.	מספר המניות העולות והיורדות לא זמין כרגע.
+Up: %d stocks (%d%%)	עולות: %d מניות (%d%%)
+Down: %d stocks (%d%%)	יורדות: %d מניות (%d%%)
+Unchanged: %d stocks (%d%%)	ללא שינוי: %d מניות (%d%%)
+Updated %s, %d of %d stocks	עודכן %s, %d מתוך %d מניות
+S&P 500 rising and falling stocks	מניות עולות ויורדות ב-S&P 500
+Shown at the top of the Sectors window	מוצג בראש חלון הסקטורים
+Counting total	סכום שסופר
+The portfolio total counts to its new amount, green up and red down	הסכום בתיק סופר עד הערך החדש, ירוק בעלייה ואדום בירידה
+Extreme fear	פחד קיצוני
+Neutral	ניטרלי
+Extreme greed	חמדנות קיצונית

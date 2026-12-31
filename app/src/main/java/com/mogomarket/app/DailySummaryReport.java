@@ -60,6 +60,9 @@ final class DailySummaryReport {
     private static final String RED = "#dc2626";
     private static final String GRAY = "#6b7280";
 
+    /** More than this would make the summary slow to build. */
+    private static final int MAX_WATCHLIST = 150;
+
     // Language of the report being built (set at the start of build()).
     private static boolean he;
     // Weekly report: changes are since the start of the week instead of the previous close.
@@ -90,6 +93,8 @@ final class DailySummaryReport {
         double changePercent = Double.NaN;
         /** 0 = daily change; otherwise change since the last close before this time (ms). */
         long changeSince;
+        /** When the price was set (ms), 0 when unknown. */
+        long time;
 
         Quote(String label, String symbol) {
             this.label = label;
@@ -137,6 +142,10 @@ final class DailySummaryReport {
     }
 
     static void loadQuote(Quote q) {
+        if (q.symbol.startsWith("BINANCE:")) {
+            loadCrypto(q);
+            return;
+        }
         try {
             String url = ApiConfig.YAHOO_CHART
                     + ApiConfig.encode(q.symbol).replace("+", "%20")
@@ -151,11 +160,41 @@ final class DailySummaryReport {
                 if (result == null || result.length() == 0) return;
                 YahooQuoteMath.Quote parsed = YahooQuoteMath.fromChartItem(result.get(0));
                 q.price = parsed.price > 0 ? parsed.price : Double.NaN;
+                q.time = parsed.marketTime * 1000L;
                 q.changePercent = q.changeSince > 0
                         ? YahooQuoteMath.changeSince(result.get(0), q.price, q.changeSince)
                         : parsed.changePercent;
             }
         } catch (Exception ignored) {
+        }
+    }
+
+    /** Crypto from Binance, the source the app's own screens use. */
+    private static void loadCrypto(Quote q) {
+        String pair = q.symbol.substring(q.symbol.indexOf(':') + 1);
+        try {
+            JSONObject now = new JSONObject(get(ApiConfig.BINANCE_24H + pair));
+            q.price = now.optDouble("lastPrice", Double.NaN);
+            q.time = now.optLong("closeTime", 0);
+            if (q.changeSince <= 0) {
+                q.changePercent = now.optDouble("priceChangePercent", Double.NaN);
+                return;
+            }
+            JSONArray days = new JSONArray(get(ApiConfig.BINANCE_KLINES + pair
+                    + "&interval=1h&startTime=" + q.changeSince + "&limit=1"));
+            if (days.length() > 0) {
+                q.changePercent = DailyQuoteMath.percentChange(q.price,
+                        days.getJSONArray(0).optDouble(1, Double.NaN));
+            }
+        } catch (Exception ignored) {
+            // Stays "not available".
+        }
+    }
+
+    private static String get(String url) throws Exception {
+        try (Response r = CLIENT.newCall(new Request.Builder().url(url).build()).execute()) {
+            if (!r.isSuccessful() || r.body() == null) throw new java.io.IOException("HTTP " + r.code());
+            return r.body().string();
         }
     }
 
@@ -174,7 +213,7 @@ final class DailySummaryReport {
             }
             for (Future<?> f : futures) {
                 try {
-                    f.get(40, TimeUnit.SECONDS);
+                    f.get(60, TimeUnit.SECONDS);
                 } catch (Exception ignored) {
                 }
             }
@@ -187,7 +226,8 @@ final class DailySummaryReport {
     // Rendering
     // -------------------------------------------------------------------------------------
 
-    static Rendered build(Input in) {
+    // One at a time: the texts depend on the static language and period above.
+    static synchronized Rendered build(Input in) {
         he = in.hebrew;
         weekly = in.weekly;
         customPeriod = in.customPeriod;
@@ -209,8 +249,9 @@ final class DailySummaryReport {
         List<Quote> watch = new ArrayList<>();
         if (in.enabledItems.contains(ITEM_WATCHLIST)) {
             for (String sym : in.watchlistSymbols) {
-                if (watch.size() >= 25) break;
-                watch.add(new Quote(sym, sym));
+                if (watch.size() >= MAX_WATCHLIST) break;
+                watch.add(new Quote(CryptoHelper.isCryptoSymbol(sym) ? CryptoHelper.getShortName(sym) : sym,
+                        PortfolioDailyPerformance.quoteSymbol(sym)));
             }
         }
 
@@ -356,10 +397,15 @@ final class DailySummaryReport {
                                         "רווח/הפסד יומי מהפוזיציות הפתוחות")).append("</div>")
                         .append("<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" ")
                         .append("style=\"border-collapse:collapse;margin-top:10px;\">");
-                kvRow(h, s("Portfolio value", "שווי התיק"), fmtMoney(p.marketValue), null);
+                kvRow(h, s("Portfolio value (stocks and cash)", "שווי התיק (מניות ומזומן)"),
+                        fmtMoney(p.accountValue()), null);
+                kvRow(h, s("Stocks", "מניות"), fmtMoney(p.marketValue), null);
+                kvRow(h, s("Cash", "מזומן"), fmtMoney(p.cash), null);
                 kvRow(h, s("Invested", "הושקע"), fmtMoney(p.invested), null);
-                kvRow(h, s("Total P&amp;L", "רווח/הפסד כולל"), fmtSignedMoney(p.totalPnl),
-                        totalColor);
+                kvRow(h, s("Open positions P&amp;L", "רווח/הפסד בפוזיציות פתוחות"),
+                        fmtSignedMoney(p.totalPnl), totalColor);
+                kvRow(h, s("Total return, with closed trades", "תשואה כוללת, עם עסקאות סגורות"),
+                        fmtSignedMoney(p.allTimePnl()), p.allTimePnl() >= 0 ? GREEN : RED);
                 kvRow(h, s("Open positions", "פוזיציות פתוחות"),
                         String.valueOf(in.openPositions), null);
                 h.append("</table>");
@@ -386,13 +432,24 @@ final class DailySummaryReport {
                             : s("Each position (today | since entry):",
                                     "כל פוזיציה (היום | מאז הכניסה):")).append('\n');
                     for (PortfolioDailyPerformance.Position pos : sorted) {
+                        String name = CryptoHelper.isCryptoSymbol(pos.symbol)
+                                ? CryptoHelper.getShortName(pos.symbol) : pos.symbol;
                         h.append("<tr><td style=\"padding:8px 0;border-top:1px solid #e5e7eb;")
                                 .append("font-weight:bold;font-size:14px;\">")
-                                .append(esc(pos.symbol)).append("</td>");
+                                .append(esc(name)).append("</td>");
+                        if (!pos.priced) {
+                            h.append("<td colspan=\"2\" align=\"").append(endAlign())
+                                    .append("\" style=\"padding:8px 0;border-top:1px solid #e5e7eb;")
+                                    .append("font-size:13px;color:").append(GRAY).append(";\">")
+                                    .append(s("No price right now", "אין מחיר כרגע")).append("</td></tr>");
+                            t.append(name).append(": ")
+                                    .append(s("No price right now", "אין מחיר כרגע")).append('\n');
+                            continue;
+                        }
                         moneyPctCell(h, pos.dailyPnl, pos.dailyPercent, "8px 0");
                         moneyPctCell(h, pos.totalPnl, pos.totalPercent, "8px 0 8px 14px");
                         h.append("</tr>");
-                        t.append(pos.symbol).append(": ").append(fmtSignedMoney(pos.dailyPnl))
+                        t.append(name).append(": ").append(fmtSignedMoney(pos.dailyPnl))
                                 .append(" (").append(fmtPct(pos.dailyPercent)).append(")  |  ")
                                 .append(fmtSignedMoney(pos.totalPnl)).append(" (")
                                 .append(fmtPct(pos.totalPercent)).append(")\n");
@@ -403,11 +460,21 @@ final class DailySummaryReport {
                 t.append(weekly ? s("This week's P&L: ", "רווח/הפסד שבועי: ")
                                 : s("Today's P&L: ", "רווח/הפסד יומי: ")).append(fmtSignedMoney(p.dailyPnl))
                         .append(" (").append(fmtPct(p.dailyReturnPercent)).append(")\n")
-                        .append(s("Portfolio value: ", "שווי התיק: ")).append(fmtMoney(p.marketValue))
-                        .append('\n').append(s("Total P&L: ", "רווח/הפסד כולל: "))
+                        .append(s("Portfolio value (stocks and cash): ", "שווי התיק (מניות ומזומן): "))
+                        .append(fmtMoney(p.accountValue())).append('\n')
+                        .append(s("Cash: ", "מזומן: ")).append(fmtMoney(p.cash)).append('\n')
+                        .append(s("Open positions P&L: ", "רווח/הפסד בפוזיציות פתוחות: "))
                         .append(fmtSignedMoney(p.totalPnl)).append('\n')
+                        .append(s("Total return, with closed trades: ", "תשואה כוללת, עם עסקאות סגורות: "))
+                        .append(fmtSignedMoney(p.allTimePnl())).append('\n')
                         .append(s("Open positions: ", "פוזיציות פתוחות: ")).append(in.openPositions)
                         .append('\n');
+                if (p.positionsWithoutPrice > 0) {
+                    String note = s("Positions without a price right now, counted at what they cost: ",
+                            "פוזיציות בלי מחיר כרגע, נספרו לפי העלות שלהן: ") + p.positionsWithoutPrice;
+                    h.append(muted(note));
+                    t.append(note).append('\n');
+                }
                 if (p.positionsWithoutAmount > 0) {
                     h.append(muted(s("Positions without an investment amount (not counted): ",
                             "פוזיציות ללא סכום השקעה (לא נספרו): ") + p.positionsWithoutAmount));
@@ -514,6 +581,15 @@ final class DailySummaryReport {
             }
         }
 
+        long newest = 0;
+        for (Quote q : all) if (q.ok()) newest = Math.max(newest, q.time);
+        if (newest > 0) {
+            java.text.SimpleDateFormat at = new java.text.SimpleDateFormat("d/M/yyyy HH:mm", Locale.US);
+            String asOf = s("Prices as of ", "המחירים נכונים ל-") + ltr(at.format(new java.util.Date(newest)));
+            h.append(muted(asOf));
+            t.append(asOf).append("\n\n");
+        }
+
         String footer = s("Generated automatically by MogoMarket. Market data may be delayed. "
                         + "Not investment advice.",
                 "נוצר אוטומטית על ידי MogoMarket. נתוני השוק עשויים להתעכב. "
@@ -558,7 +634,9 @@ final class DailySummaryReport {
     }
 
     private static double tradePercent(DailyTradeEvent tr) {
-        return tr.buyPrice > 0 ? (tr.sellPrice - tr.buyPrice) / tr.buyPrice * 100.0 : Double.NaN;
+        // After fees and taxes, like the amount next to it and like the journal.
+        if (tr.tradeAmount > 0) return tr.profitLoss / tr.tradeAmount * 100.0;
+        return PositionMath.gainPercent(tr.buyPrice, tr.sellPrice);
     }
 
     private static void moneyPctCell(StringBuilder h, double money, double pct, String padding) {

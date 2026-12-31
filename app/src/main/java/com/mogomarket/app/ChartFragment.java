@@ -228,6 +228,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
     private TextView timeFrameText, tickerText, priceText, changeText, currentPriceDisplay;
     private TextView tickerLabelTop;
     private TextView chartTickerTitle;
+    private LinearLayout chartHeader;
 
     private LinearLayout crosshairInfoBar;
     private TextView crosshairPrice;
@@ -301,6 +302,9 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
     private String lastAnimatedKey = "";
     /** True once the user has pinched or scrolled the chart; until then the chosen range is kept. */
     private boolean userMovedView = false;
+    /** The candles the untouched chart is held on, also when its size changes. */
+    private int shownCount, shownBars;
+    private com.github.mikephil.charting.charts.BarLineChartBase<?> rangeKeeper;
     /** The symbol, chart type, range and candle size last drawn in; a change plays the drawing-in animation. */
     private String lastDrawnKey = "";
     /** The range and candle size of the loaded data; the choices may already be newer. */
@@ -446,6 +450,10 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         lineChartColor = prefs.getInt("chart_line_color", 0);
         lineChartWidth = prefs.getFloat("chart_line_width", 2.5f);
         measureOverlay = v.findViewById(R.id.measureOverlay);
+        alertWatcher = new PriceAlerts.Watcher(alerts -> {
+            priceAlerts = alerts;
+            if (isAdded()) refreshCurrentChart();
+        });
 
         String mode = prefs.getString(KEY_SYMBOL_MODE, "last");
         if ("fixed".equals(mode)) {
@@ -475,6 +483,8 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         btnChartAi         = v.findViewById(R.id.btnChartAi);
         tickerLabelTop     = v.findViewById(R.id.tickerLabelTop);
         chartTickerTitle   = v.findViewById(R.id.chartTickerTitle);
+        setupCompanyInfo();
+        chartHeader        = v.findViewById(R.id.chartHeader);
 
         crosshairInfoBar   = v.findViewById(R.id.crosshairInfoBar);
         crosshairPrice     = v.findViewById(R.id.crosshairPrice);
@@ -510,6 +520,15 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         searchSection      = v.findViewById(R.id.searchSection);
         bottomBar          = v.findViewById(R.id.bottomBar);
         chartContainer     = v.findViewById(R.id.chartContainer);
+        chartContainer.addOnLayoutChangeListener((box, l, t, r, b, ol, ot, or, ob) -> {
+            if (r - l != or - ol || b - t != ob - ot) {
+                box.post(() -> {
+                    if (!isAdded() || getView() == null) return;
+                    layoutPanes();
+                    arrangeHeader();
+                });
+            }
+        });
 
         if (currentPriceDisplay != null) currentPriceDisplay.setVisibility(View.GONE);
 
@@ -937,7 +956,10 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
             }
             updateChartThemeToggleLabel();
         }
-        if (displayedChangeBasis >= 0 && changeBasis(prefs) != displayedChangeBasis) {
+        // The app can stay open for days: coming back to the chart brings the latest candle.
+        boolean old = chartLoadedAt > 0
+                && System.currentTimeMillis() - chartLoadedAt > REFRESH_AFTER_MS;
+        if (old || displayedChangeBasis >= 0 && changeBasis(prefs) != displayedChangeBasis) {
             fetchStockData(symbol, interval);
         }
     }
@@ -1669,7 +1691,8 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
     }
 
     private int dpToPx(int dp) {
-        return Math.round(dp * getResources().getDisplayMetrics().density);
+        return getContext() != null ? Ui.dp(getContext(), dp)
+                : Math.round(dp * getResources().getDisplayMetrics().density);
     }
 
     private void applyTheme() {
@@ -1727,6 +1750,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         candleStickChart.setDrawGridBackground(false);
         candleStickChart.getDescription().setEnabled(false);
         candleStickChart.getLegend().setEnabled(false);
+        candleStickChart.setNoDataText(AppLanguage.tr("Loading..."));
         candleStickChart.setTouchEnabled(true);
         candleStickChart.setDragEnabled(true);
         candleStickChart.setScaleEnabled(true);
@@ -1750,7 +1774,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         xAxis.setPosition(XAxis.XAxisPosition.BOTTOM);
         xAxis.setSpaceMin(0.5f);
         xAxis.setSpaceMax(0.5f);
-        xAxis.setLabelCount(5, false);
+        xAxis.setLabelCount(4, false);
         xAxis.setGranularityEnabled(true);
         xAxis.setGranularity(1f);
         xAxis.setAvoidFirstLastClipping(true);
@@ -1802,6 +1826,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         lineChart.setDrawGridBackground(false);
         lineChart.getDescription().setEnabled(false);
         lineChart.getLegend().setEnabled(false);
+        lineChart.setNoDataText(AppLanguage.tr("Loading..."));
         lineChart.setTouchEnabled(true);
         lineChart.setDragEnabled(true);
         lineChart.setScaleEnabled(true);
@@ -1825,7 +1850,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         xAxis.setPosition(XAxis.XAxisPosition.BOTTOM);
         xAxis.setSpaceMin(0.5f);
         xAxis.setSpaceMax(0.5f);
-        xAxis.setLabelCount(5, false);
+        xAxis.setLabelCount(4, false);
         xAxis.setGranularityEnabled(true);
         xAxis.setGranularity(1f);
         xAxis.setAvoidFirstLastClipping(true);
@@ -2053,7 +2078,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         content.addView(title);
 
         TextView subtitle = new TextView(context);
-        subtitle.setText("Choose an action");
+        subtitle.setText(ScreenInfo.CHART);
         subtitle.setTextColor(secondaryText);
         subtitle.setTextSize(13f);
         LinearLayout.LayoutParams subtitleParams = new LinearLayout.LayoutParams(
@@ -2096,12 +2121,11 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                         isCrosshairActive ? crosshairPriceValue : lastPrice)});
         tiles.add(new Object[]{"\u271B", "Crosshair magnet", magnetSummary(), magnetLevel != 0,
                 (Runnable) this::showMagnetSheet});
-        // With volume on, a double tap on its bars opens this same setting, so the tile is only
-        // needed to turn volume back on.
-        if (!showVolume) {
-            tiles.add(new Object[]{"\u25AE", "Volume", volumeSummary(), false,
-                    (Runnable) this::showVolumeDialog});
-        } else {
+        tiles.add(new Object[]{"\u2504", "Price line", priceLineEnabled() ? "Shown" : "Hidden",
+                priceLineEnabled(), (Runnable) this::showPriceLineSheet});
+        tiles.add(new Object[]{"\u25AE", "Volume", volumeSummary(), showVolume,
+                (Runnable) this::showVolumeDialog});
+        if (showVolume) {
             tiles.add(new Object[]{"\u25D0", "Volume colors",
                     volumeColorByOpen ? "By candle" : "By daily change", false,
                     (Runnable) this::toggleVolumeColorMode});
@@ -2224,6 +2248,40 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         ViewGroup.MarginLayoutParams p = (ViewGroup.MarginLayoutParams) chartCardInfo.getLayoutParams();
         p.setMarginEnd(dpToPx(isFullscreen ? 56 : 2));
         chartCardInfo.setLayoutParams(p);
+        if (chartHeader != null) chartHeader.post(this::arrangeHeader);
+    }
+
+    /**
+     * The symbol, price and change float over the chart. They stay in the middle unless the texts
+     * in the corner need that place; on a very low window they take one line instead of three.
+     */
+    private void arrangeHeader() {
+        if (chartHeader == null || getContext() == null || chartHeader.getWidth() == 0) return;
+        boolean low = chartContainer != null && chartContainer.getHeight() > 0
+                && chartContainer.getHeight() < dpToPx(260);
+        chartHeader.setOrientation(low ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        int between = low ? dpToPx(10) : 0;
+        for (TextView v : new TextView[]{chartTickerTitle, priceText, changeText}) {
+            if (v == null) return;
+            ((LinearLayout.LayoutParams) v.getLayoutParams()).rightMargin = between;
+            // A halo in the color of the card keeps the text readable over candles and lines.
+            v.setShadowLayer(dpToPx(4), 0, 0, isChartDark ? DARK_CARD : LIGHT_CARD);
+        }
+        priceText.setTextSize(low ? 18 : 30);
+        // Room above the highest candle, so the price is seldom drawn over the header.
+        for (com.github.mikephil.charting.charts.BarLineChartBase<?> c :
+                new com.github.mikephil.charting.charts.BarLineChartBase<?>[]{candleStickChart, lineChart}) {
+            if (c != null) c.getAxisLeft().setSpaceTop(low ? 10f : 28f);
+        }
+        float widest = chartTickerTitle.getPaint().measureText(chartTickerTitle.getText().toString());
+        widest += dpToPx(24 * 2); // the "i", and the same on the other side of the centered row
+        if (low) widest += priceText.getWidth() + changeText.getWidth() + 2 * between;
+        int corner = chartCardInfo != null && chartCardInfo.getVisibility() == View.VISIBLE
+                ? chartCardInfo.getWidth() : 0;
+        boolean room = chartHeader.getWidth() / 2f - widest / 2f > corner + dpToPx(6);
+        chartHeader.setGravity((room ? android.view.Gravity.CENTER_HORIZONTAL
+                : android.view.Gravity.LEFT) | android.view.Gravity.CENTER_VERTICAL);
+        chartHeader.setPadding(room ? 0 : dpToPx(18), chartHeader.getPaddingTop(), 0, 0);
     }
 
     /** What the ATR and the market cap look like at the top right of the chart. */
@@ -2501,15 +2559,9 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
             if (d.type != 2) continue;
             int i1 = timeToIndex(d.t1), i2 = timeToIndex(d.t2);
             if (i1 < 0 || i2 < 0 || i1 == i2) continue;
-            float pa = d.p1, pb = d.p2;
-            int ia = i1, ib = i2;
-            if (ia > ib) { ia = i2; ib = i1; pa = d.p2; pb = d.p1; }
-            float slope = (pb - pa) / (ib - ia);
-            // One point per candle (not just the two ends) so the auto-fitting price axis only
-            // counts the part of the line that is actually on screen.
-            List<Entry> pts = new ArrayList<>();
-            for (int i = ia; i < n; i++) pts.add(new Entry(i, pa + slope * (i - ia)));
-            LineDataSet t = new LineDataSet(pts, "");
+            // To both edges of the chart; only the part between the two points moves the prices.
+            LineDataSet t = new RayLineSet(RayLineSet.through(i1, d.p1, i2, d.p2, n, rightPadBars + 1),
+                    "", Math.min(i1, i2), Math.max(i1, i2), n - 1);
             t.setColor(d.color);
             t.setLineWidth(d.width);
             if (d.style == 1) t.enableDashedLine(14f, 8f, 0f);
@@ -2519,8 +2571,117 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
             t.setHighlightEnabled(false);
             out.add(t);
         }
+        if (extendedHours != null && symbol.equals(extendedSymbol)) {
+            List<Float> prices = ChartFeed.thin(extendedHours.prices, 80);
+            List<Entry> pts = new ArrayList<>();
+            pts.add(new Entry(n - 1, c[n - 1]));
+            for (int i = 0; i < prices.size(); i++) {
+                pts.add(new Entry(n - 1 + (rightPadBars - 0.5f) * (i + 1) / prices.size(),
+                        prices.get(i)));
+            }
+            LineDataSet t = new RayLineSet(pts, AppLanguage.tr(extendedHours.pre ? "Pre-market"
+                    : "After-hours") + " \u200E" + formatPrice(extendedHours.last(), symbol),
+                    n - 1, Float.MAX_VALUE, n - 1);
+            t.setColor(extendedHours.pre ? 0xFF26C6DA : 0xFFCE93D8);
+            t.setLineWidth(1.8f);
+            t.enableDashedLine(7f, 5f, 0f);
+            t.setDrawCircles(false);
+            t.setDrawValues(false);
+            t.setHighlightEnabled(false);
+            out.add(t);
+        }
         return out;
     }
+
+    // ---- trading outside market hours, alert lines and how fresh the prices are ----
+
+    /** Settings keys: false hides the line. */
+    static final String KEY_EXTENDED_LINE = "chart_extended_line";
+    static final String KEY_ALERT_LINES = "chart_alert_lines";
+    private static final long REFRESH_AFTER_MS = 60_000;
+
+    private ChartFeed.Extended extendedHours;
+    private String extendedSymbol;
+    private List<StockWatchData> priceAlerts = new ArrayList<>();
+    private PriceAlerts.Watcher alertWatcher;
+    /** Time of the newest price, as the source reports it. */
+    private volatile long pendingPriceTime;
+    private long chartLoadedAt;
+    /** Why there is no 150-day average, or null. */
+    private String averageNote;
+
+    /** The ticker with a small "i" opens what the company does; the touch area is 48dp high. */
+    private void setupCompanyInfo() {
+        android.graphics.drawable.Drawable icon = requireContext()
+                .getDrawable(R.drawable.ic_info_24).mutate();
+        icon.setTint(requireContext().getColor(R.color.pf_22d3ee));
+        icon.setBounds(0, 0, dpToPx(18), dpToPx(18));
+        chartTickerTitle.setCompoundDrawables(null, null, icon, null);
+        chartTickerTitle.setCompoundDrawablePadding(dpToPx(6));
+        chartTickerTitle.setContentDescription(AppLanguage.tr("About the company"));
+        chartTickerTitle.setOnClickListener(x -> CompanyInfo.show(getActivity(), symbol));
+        chartTickerTitle.addOnLayoutChangeListener((view, l, t, r, b, ol, ot, or, ob) -> {
+            android.graphics.Rect area = new android.graphics.Rect(l - dpToPx(16), t - dpToPx(14),
+                    r + dpToPx(16), Math.max(b, t - dpToPx(14) + dpToPx(48)));
+            ((View) view.getParent()).setTouchDelegate(new android.view.TouchDelegate(area, view));
+        });
+    }
+
+    private boolean chartOption(String key) {
+        return getContext() != null && getContext()
+                .getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
+                .getBoolean(key, true);
+    }
+
+    private void fetchExtendedHours(String sym, int requestGeneration) {
+        if (!chartOption(KEY_EXTENDED_LINE) || sym.contains(":") || sym.startsWith("^")
+                || sym.contains("=")) return;
+        client.newCall(new Request.Builder().url(ApiConfig.YAHOO_CHART
+                + ApiConfig.encode(sym).replace("+", "%20")
+                + "?interval=2m&range=1d&includePrePost=true")
+                .header("User-Agent", "Mozilla/5.0").build()).enqueue(new Callback() {
+            @Override public void onFailure(@NonNull Call call, @NonNull IOException e) { }
+
+            @Override public void onResponse(@NonNull Call call, @NonNull Response response)
+                    throws IOException {
+                try (Response r = response) {
+                    if (!r.isSuccessful() || r.body() == null) return;
+                    ChartFeed.Extended found = ChartFeed.extended(new JSONObject(r.body().string())
+                            .getJSONObject("chart").getJSONArray("result").getJSONObject(0),
+                            System.currentTimeMillis());
+                    if (getActivity() == null) return;
+                    getActivity().runOnUiThread(() -> {
+                        if (requestGeneration != chartRequestGeneration || !isAdded()) return;
+                        if (found == null && extendedHours == null) return;
+                        extendedHours = found;
+                        extendedSymbol = sym;
+                        refreshCurrentChart();
+                    });
+                } catch (org.json.JSONException e) {
+                    Log.w("ChartFragment", "No extended hours for " + sym, e);
+                }
+            }
+        });
+    }
+
+    /** The day of the newest price, in the corner of the chart; says so when the source is late. */
+    private void showFreshness(com.github.mikephil.charting.charts.BarLineChartBase<?> chart) {
+        com.github.mikephil.charting.components.Description d = chart.getDescription();
+        d.setEnabled(chartPriceTime > 0);
+        if (chartPriceTime <= 0) return;
+        String text = AppLanguage.tr("Updated") + " \u200E"
+                + new SimpleDateFormat("MM/dd/yy HH:mm", Locale.US).format(new Date(chartPriceTime))
+                + "\u200E";
+        // Longer than any weekend with a holiday.
+        if (System.currentTimeMillis() - chartPriceTime > 5 * 86_400_000L) {
+            text += " · " + AppLanguage.tr("the source has nothing newer");
+        }
+        d.setText(text);
+        d.setTextSize(9f);
+        d.setTextColor(isChartDark ? DARK_TEXT_SEC : LIGHT_TEXT_SEC);
+    }
+
+    private long chartPriceTime;
 
     /** Settings key: false hides the dashed line at the latest price. */
     static final String KEY_PRICE_LINE = "chart_price_line";
@@ -2567,6 +2728,13 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                 }
             }
         }
+        if (symbol != null && chartOption(KEY_ALERT_LINES)) {
+            for (StockWatchData alert : priceAlerts) {
+                if (!symbol.equals(alert.symbol)) continue;
+                addLimit(left, alert.alertTargetPrice, AppLanguage.tr("Alert") + " \u200E"
+                        + formatPrice(alert.alertTargetPrice, symbol), 0xFFFF8A65, 1.4f, 1);
+            }
+        }
         // A dashed line at the latest price, green when the last candle is up and red when down.
         if (!entries.isEmpty() && priceLineEnabled()) {
             CandleEntry last = entries.get(entries.size() - 1);
@@ -2589,12 +2757,19 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                 }
             }
         }
+        if (showMa150 && averageNote != null) {
+            items.add(new com.github.mikephil.charting.components.LegendEntry(averageNote,
+                    com.github.mikephil.charting.components.Legend.LegendForm.NONE,
+                    0f, 0f, null, 0));
+        }
         com.github.mikephil.charting.components.Legend legend = chart.getLegend();
         if (items.isEmpty()) {
             legend.setEnabled(false);
         } else {
             legend.setEnabled(true);
-            legend.setVerticalAlignment(com.github.mikephil.charting.components.Legend.LegendVerticalAlignment.TOP);
+            // At the bottom: the symbol and the price are written over the top of the chart.
+            legend.setVerticalAlignment(com.github.mikephil.charting.components.Legend.LegendVerticalAlignment.BOTTOM);
+            legend.setYOffset(18f);
             legend.setHorizontalAlignment(com.github.mikephil.charting.components.Legend.LegendHorizontalAlignment.LEFT);
             legend.setOrientation(com.github.mikephil.charting.components.Legend.LegendOrientation.HORIZONTAL);
             legend.setDrawInside(true);
@@ -2649,15 +2824,25 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
      */
     private void layoutPanes() {
         int gap = dpToPx(4);
-        int indH = dpToPx(110);
-        int volH = dpToPx(80);
-        int volumeBottom = gap + (paneShown ? indH + gap : 0);
-        int priceBottom = volumeBottom + (volumePaneShown ? volH + gap : 0);
+        // On a low window (a phone on its side) the price chart always keeps at least half.
+        int all = chartContainer == null ? 0 : chartContainer.getHeight();
+        // On a phone on its side there is only room for the price; the panes return in portrait.
+        boolean low = all > 0 && all < dpToPx(220);
+        boolean indicator = paneShown && !low, volume = volumePaneShown && !low;
+        int panes = (indicator ? 110 : 0) + (volume ? 80 : 0);
+        float fit = all <= 0 || panes == 0 ? 1f
+                : Math.min(1f, (all / 2f - 2 * gap) / dpToPx(panes));
+        int indH = Math.round(dpToPx(110) * fit);
+        int volH = Math.round(dpToPx(80) * fit);
+        setHeight(indicatorChart, indH);
+        setHeight(volumeChart, volH);
+        int volumeBottom = gap + (indicator ? indH + gap : 0);
+        int priceBottom = volumeBottom + (volume ? volH + gap : 0);
         setBottomMargin(candleStickChart, priceBottom);
         setBottomMargin(lineChart, priceBottom);
         setBottomMargin(volumeChart, volumeBottom);
-        if (indicatorChart != null) indicatorChart.setVisibility(paneShown ? View.VISIBLE : View.GONE);
-        if (volumeChart != null) volumeChart.setVisibility(volumePaneShown ? View.VISIBLE : View.GONE);
+        if (indicatorChart != null) indicatorChart.setVisibility(indicator ? View.VISIBLE : View.GONE);
+        if (volumeChart != null) volumeChart.setVisibility(volume ? View.VISIBLE : View.GONE);
         // Fixed offsets always: auto offsets are recomputed whenever the price labels change
         // width (every frame while panning with an auto-fitting axis), which shook the chart.
         float l = priceAxisWidth(), r = dpToPx(8);
@@ -2677,6 +2862,12 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         Paint p = new Paint();
         p.setTextSize(10f * getResources().getDisplayMetrics().density);
         return Math.max(dpToPx(36), p.measureText(sample) + dpToPx(12));
+    }
+
+    private void setHeight(View view, int height) {
+        if (view == null || view.getLayoutParams().height == height) return;
+        view.getLayoutParams().height = height;
+        view.requestLayout();
     }
 
     private void setBottomMargin(View view, int bottom) {
@@ -3308,13 +3499,12 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
             } else if (d.type == 2) {
                 int i1 = timeToIndex(d.t1), i2 = timeToIndex(d.t2);
                 if (i1 < 0 || i2 < 0 || i1 == i2) continue;
-                float pa = d.p1, pb = d.p2;
-                int ia = i1, ib = i2;
-                if (ia > ib) { ia = i2; ib = i1; pa = d.p2; pb = d.p1; }
-                float slope = (pb - pa) / (ib - ia);
-                com.github.mikephil.charting.utils.MPPointD a = tr.getPixelForValues(ia, pa);
+                float slope = (d.p2 - d.p1) / (i2 - i1);
+                int end = n + rightPadBars;
+                com.github.mikephil.charting.utils.MPPointD a =
+                        tr.getPixelForValues(0, d.p1 - slope * i1);
                 com.github.mikephil.charting.utils.MPPointD b =
-                        tr.getPixelForValues(n - 1, pa + slope * (n - 1 - ia));
+                        tr.getPixelForValues(end, d.p1 + slope * (end - i1));
                 dist = distToSegment(tx, ty, (float) a.x, (float) a.y, (float) b.x, (float) b.y);
                 com.github.mikephil.charting.utils.MPPointD.recycleInstance(a);
                 com.github.mikephil.charting.utils.MPPointD.recycleInstance(b);
@@ -3382,8 +3572,14 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                 .setSingleChoiceItems(names, current, (dlg, which) -> {
                     List<Drawing> list = loadDrawings();
                     if (index < list.size()) {
-                        edit.apply(list.get(index), which);
+                        Drawing d = list.get(index);
+                        edit.apply(d, which);
                         saveDrawings(list);
+                        // The next line of this kind starts the same way.
+                        requireContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                                .edit().putInt("chart_draw_color_" + d.type, d.color)
+                                .putFloat("chart_draw_width_" + d.type, d.width)
+                                .putInt("chart_draw_style_" + d.type, d.style).apply();
                         refreshCurrentChart();
                     }
                     dlg.dismiss();
@@ -3435,9 +3631,11 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         List<Drawing> list = loadDrawings();
         Drawing d = new Drawing();
         d.type = type; d.t1 = t1; d.p1 = p1; d.t2 = t2; d.p2 = p2;
-        d.color = defaultDrawingColor(type);
-        d.width = defaultDrawingWidth(type);
-        d.style = 0;
+        SharedPreferences prefs = requireContext()
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        d.color = prefs.getInt("chart_draw_color_" + type, defaultDrawingColor(type));
+        d.width = prefs.getFloat("chart_draw_width_" + type, defaultDrawingWidth(type));
+        d.style = prefs.getInt("chart_draw_style_" + type, 0);
         list.add(d);
         saveDrawings(list);
         drawMode = 0;
@@ -3476,84 +3674,18 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
 
     private void showChartAlertDialog(float price) {
         if (!isAdded() || getContext() == null) return;
-        com.google.firebase.auth.FirebaseUser user =
-                com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
-        if (user == null) {
-            AppLanguage.toast(requireContext(), "Sign in to set price alerts", Toast.LENGTH_SHORT).show();
-            return;
+        StockWatchData saved = null;
+        for (StockWatchData alert : priceAlerts) {
+            if (symbol.equals(alert.symbol)) saved = alert;
         }
-        final android.widget.EditText input = new android.widget.EditText(requireContext());
-        input.setHint("Target price");
-        input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER
-                | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        if (price > 0f) input.setText(String.format(Locale.US, "%.4f", price).replaceAll("0+$", "")
-                .replaceAll("\\.$", ""));
-        final android.widget.RadioButton above = new android.widget.RadioButton(requireContext());
-        above.setText("Alert when the price rises to or above");
-        final android.widget.RadioButton below = new android.widget.RadioButton(requireContext());
-        below.setText("Alert when the price falls to or below");
-        android.widget.RadioGroup group = new android.widget.RadioGroup(requireContext());
-        above.setId(View.generateViewId());
-        below.setId(View.generateViewId());
-        group.addView(above);
-        group.addView(below);
-        if (price > 0f && lastPrice > 0f && price < lastPrice) below.setChecked(true);
-        else above.setChecked(true);
-        LinearLayout box = new LinearLayout(requireContext());
-        box.setOrientation(LinearLayout.VERTICAL);
-        int pad = dpToPx(20);
-        box.setPadding(pad, pad / 2, pad, 0);
-        box.addView(input);
-        box.addView(group);
-        new LAlertDialogBuilder(requireContext())
-                .setTitle("Price alert - " + cleanDisplaySymbol(symbol))
-                .setView(box)
-                .setPositiveButton("Set alert", (dlg, w) -> {
-                    float target;
-                    try {
-                        target = Float.parseFloat(input.getText().toString().trim());
-                    } catch (NumberFormatException e) {
-                        target = 0f;
-                    }
-                    if (!Float.isFinite(target) || target <= 0f) {
-                        AppLanguage.toast(requireContext(), "Enter a price greater than 0",
-                                Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    Map<String, Object> update = new HashMap<>();
-                    update.put("symbol", symbol);
-                    update.put("alertTargetPrice", target);
-                    update.put("alertDirection", below.isChecked() ? "BELOW" : "ABOVE");
-                    update.put("alertEnabled", true);
-                    update.put("alertTriggered", false);
-                    com.google.firebase.database.FirebaseDatabase.getInstance()
-                            .getReference("users").child(user.getUid())
-                            .child("watchlist-stocks").child(symbol.replace(":", "_"))
-                            .updateChildren(update)
-                            .addOnSuccessListener(unused -> {
-                                if (!isAdded()) return;
-                                SharedPreferences prefs = requireContext()
-                                        .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-                                if (!prefs.getBoolean(PriceAlertScheduler.KEY_ENABLED, false)) {
-                                    prefs.edit().putBoolean(PriceAlertScheduler.KEY_ENABLED, true).apply();
-                                    PriceAlertScheduler.schedule(requireContext());
-                                }
-                                AppLanguage.toast(requireContext(), "Alert set (the stock is also on your watchlist)",
-                                        Toast.LENGTH_LONG).show();
-                            })
-                            .addOnFailureListener(e -> {
-                                if (isAdded()) AppLanguage.toast(requireContext(),
-                                        "Could not save alert: " + e.getMessage(),
-                                        Toast.LENGTH_LONG).show();
-                            });
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+        PriceAlerts.edit(requireActivity(), symbol, price, lastPrice, saved);
     }
 
     @Override
     public void onDestroyView() {
         SettingsLinks.chartListener = null;
+        if (alertWatcher != null) alertWatcher.stop();
+        alertWatcher = null;
         if (candleStickChart != null && syncListener != null) {
             android.view.ViewTreeObserver vto = candleStickChart.getViewTreeObserver();
             if (vto.isAlive()) vto.removeOnDrawListener(syncListener);
@@ -3881,6 +4013,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         int count = entries.size();
         int shown = Math.max(count - rangeStartIndex, Math.min(5, count));
         chart.getXAxis().setSpaceMax(rightPadBars);
+        showFreshness(chart);
         chart.notifyDataSetChanged();
         chart.setVisibleXRangeMinimum(Math.min(5f, Math.max(1f, count)));
         String key = ChartWindow.viewKey(symbol, isCandleStick, loadedRange, loadedCandleMinutes,
@@ -3921,9 +4054,36 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                                   int count, int shown) {
         chart.fitScreen();
         float total = count - 0.5f + rightPadBars;
-        float window = shown + Math.min(rightPadBars, 3);
+        boolean lineAfterCandles = extendedHours != null && symbol.equals(extendedSymbol);
+        float window = shown + (lineAfterCandles ? rightPadBars : Math.min(rightPadBars, 3));
         chart.zoom(Math.max(1f, total / window), 1f, 0f, 0f);
-        chart.moveViewToX(count - shown - 0.5f);
+        float from = count - shown - 0.5f;
+        if (chart.getViewPortHandler().hasChartDimens()) {
+            // At once: the library's own move waits in a queue, where a change of layout in the
+            // meantime left the chart at the beginning of its history.
+            float[] left = {from, 0f};
+            chart.getTransformer(com.github.mikephil.charting.components.YAxis.AxisDependency.LEFT)
+                    .pointValuesToPixel(left);
+            left[1] = chart.getViewPortHandler().contentTop();
+            chart.getViewPortHandler().centerViewPort(left, chart);
+        } else {
+            chart.moveViewToX(from);
+        }
+        shownCount = count;
+        shownBars = shown;
+        if (rangeKeeper != chart) {
+            rangeKeeper = chart;
+            chart.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+                if (v != rangeKeeper || userMovedView || shownCount == 0) return;
+                if (r - l == or - ol && b - t == ob - ot) return;
+                v.post(() -> {
+                    if (!isAdded() || userMovedView || v != rangeKeeper) return;
+                    applyRangeWindow(chart, shownCount, shownBars);
+                    chart.invalidate();
+                    syncIndicatorViewport();
+                });
+            });
+        }
         lastSyncScale = Float.NaN;
     }
 
@@ -4021,6 +4181,22 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                         b.v = vols != null && !vols.isNull(i) ? (float) vols.getDouble(i) : 0f;
                         raw.add(b);
                     }
+                    JSONObject meta = item.optJSONObject("meta");
+                    if (candleMinutes == 0 && !raw.isEmpty()) {
+                        Bar last = raw.get(raw.size() - 1);
+                        double[] day = ChartFeed.missingDay(last.t, last.c, meta);
+                        if (day != null) {
+                            Bar b = new Bar();
+                            b.t = (long) day[0];
+                            b.o = (float) day[1]; b.h = (float) day[2];
+                            b.l = (float) day[3]; b.c = (float) day[4];
+                            b.v = (float) day[5];
+                            raw.add(b);
+                        }
+                    }
+                    // A daily or weekly candle carries the date of the exchange, not of the phone.
+                    if (candleMinutes <= 0) sdf.setTimeZone(ChartFeed.zone(meta));
+                    pendingPriceTime = meta == null ? 0 : meta.optLong("regularMarketTime", 0) * 1000L;
                     if (candleMinutes > 0 && candleMinutes != baseMinutes()) {
                         long off = item.optJSONObject("meta") != null
                                 ? item.getJSONObject("meta").optLong("gmtoffset", 0) : 0;
@@ -4160,6 +4336,8 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                         b.v = (float) Double.parseDouble(bar.getString(5));
                         raw.add(b);
                     }
+                    if (candleMinutes <= 0) sdf.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+                    pendingPriceTime = System.currentTimeMillis(); // the last candle is still open
                     if (candleMinutes > 0 && candleMinutes != baseMinutes()) {
                         raw = aggregateBars(raw, candleMinutes, 0);
                     }
@@ -4257,6 +4435,10 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                 currentVolumes.clear();
                 currentVolumes.addAll(pendingVolumes);
                 lastPrice = lastClose;
+                chartLoadedAt = System.currentTimeMillis();
+                chartPriceTime = pendingPriceTime;
+                if (!sym.equals(extendedSymbol)) extendedHours = null;
+                averageNote = null;
                 updateChartCardInfo();
                 boolean crypto = sym.contains(":");
                 rangeStartIndex = ChartWindow.startIndex(timestamps,
@@ -4313,6 +4495,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                 } else {
                     updateLineChart(entries);
                 }
+                fetchExtendedHours(sym, requestGeneration);
                 if (showMa150) {
                     fetchMovingAverage(sym, entries, timestamps, requestGeneration);
                 } else {
@@ -4324,17 +4507,14 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
 
     private void fetchMovingAverage(String sym, List<CandleEntry> chartEntries,
                                     List<Long> timestamps, int requestGeneration) {
-        if (sym == null || sym.contains(":") || timestamps.isEmpty()) {
-            movingAverageEntries.clear();
-            if (isCandleStick) updateCandleChart(chartEntries);
-            else updateLineChart(chartEntries);
-            return;
-        }
-        String encoded = ApiConfig.encode(sym)
-                .replace("+", "%20");
-        String url = ApiConfig.YAHOO_CHART + encoded
-                + "?interval=1d&period1=0&period2=" + (System.currentTimeMillis() / 1000L)
-                + "&includePrePost=false";
+        if (sym == null || timestamps.isEmpty()) return;
+        boolean crypto = isCryptoSymbol(sym);
+        String url = crypto
+                ? ApiConfig.BINANCE_KLINES + sym.substring(sym.indexOf(':') + 1)
+                        + "&interval=1d&limit=1000"
+                : ApiConfig.YAHOO_CHART + ApiConfig.encode(sym).replace("+", "%20")
+                        + "?interval=1d&period1=0&period2=" + (System.currentTimeMillis() / 1000L)
+                        + "&includePrePost=false";
         Request request = new Request.Builder().url(url)
                 .header("User-Agent", "Mozilla/5.0").build();
         client.newCall(request).enqueue(new Callback() {
@@ -4353,26 +4533,32 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                     return;
                 }
                 try {
-                    JSONObject result = new JSONObject(response.body().string())
-                            .getJSONObject("chart").getJSONArray("result").getJSONObject(0);
-                    JSONArray dailyTimes = result.getJSONArray("timestamp");
-                    JSONArray dailyCloses = result.getJSONObject("indicators")
-                            .getJSONArray("quote").getJSONObject(0).getJSONArray("close");
-                    TreeMap<Long, Float> averagesByTime = new TreeMap<>();
-                    ArrayList<Float> window = new ArrayList<>();
-                    double sum = 0;
-                    for (int i = 0; i < dailyTimes.length(); i++) {
-                        if (dailyCloses.isNull(i)) continue;
-                        float close = (float) dailyCloses.optDouble(i, Double.NaN);
-                        if (!Float.isFinite(close) || close <= 0f) continue;
-                        window.add(close);
-                        sum += close;
-                        if (window.size() > 150) sum -= window.remove(0);
-                        if (window.size() == 150) {
-                            averagesByTime.put(dailyTimes.getLong(i) * 1000L,
-                                    (float) (sum / 150.0));
+                    List<Long> dailyTimes = new ArrayList<>();
+                    List<Float> dailyCloses = new ArrayList<>();
+                    String answer = response.body().string();
+                    if (crypto) {
+                        JSONArray days = withOlderCandles(url, new JSONArray(answer),
+                                requestGeneration);
+                        for (int i = 0; i < days.length(); i++) {
+                            dailyTimes.add(days.getJSONArray(i).getLong(0));
+                            dailyCloses.add(Float.parseFloat(days.getJSONArray(i).getString(4)));
+                        }
+                    } else {
+                        JSONObject result = new JSONObject(answer)
+                                .getJSONObject("chart").getJSONArray("result").getJSONObject(0);
+                        JSONArray times = result.getJSONArray("timestamp");
+                        JSONArray closes = result.getJSONObject("indicators")
+                                .getJSONArray("quote").getJSONObject(0).getJSONArray("close");
+                        for (int i = 0; i < times.length(); i++) {
+                            if (closes.isNull(i)) continue;
+                            dailyTimes.add(times.getLong(i) * 1000L);
+                            dailyCloses.add((float) closes.getDouble(i));
                         }
                     }
+                    TreeMap<Long, Float> averagesByTime = ChartFeed.average(dailyTimes,
+                            dailyCloses, ChartFeed.MA_DAYS);
+                    String note = averagesByTime.isEmpty() ? AppLanguage.tr(String.format(Locale.US,
+                            "MA 150 needs 150 days of prices, there are %d", dailyCloses.size())) : null;
                     ArrayList<Entry> mappedEntries = new ArrayList<>();
                     for (int i = 0; i < timestamps.size(); i++) {
                         Map.Entry<Long, Float> average =
@@ -4386,6 +4572,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                         if (requestGeneration != chartRequestGeneration || !showMa150) return;
                         movingAverageEntries.clear();
                         movingAverageEntries.addAll(mappedEntries);
+                        averageNote = note;
                         if (isCandleStick) updateCandleChart(chartEntries);
                         else updateLineChart(chartEntries);
                     });

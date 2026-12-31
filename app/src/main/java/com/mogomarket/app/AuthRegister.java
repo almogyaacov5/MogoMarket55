@@ -36,6 +36,7 @@ public class AuthRegister extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         EdgeToEdgeHelper.enable(this); // תצוגה מקצה לקצה
         setContentView(R.layout.activity_auth_register);
+        Ui.makeScrollable(this);
         AppLanguage.applyDirection(findViewById(android.R.id.content));
 
         // ריפוד נכון לפי גודל סרגלי המערכת

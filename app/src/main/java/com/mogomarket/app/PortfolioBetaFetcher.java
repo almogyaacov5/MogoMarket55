@@ -128,8 +128,7 @@ public class PortfolioBetaFetcher {
         double invested = 0;
         for (StockData stock : positions) {
             if (stock == null || stock.buyPrice <= 0 || stock.tradeAmount <= 0) continue;
-            double price = stock.currentPrice > 0 ? stock.currentPrice : stock.buyPrice;
-            double value = stock.tradeAmount * price / stock.buyPrice;
+            double value = stock.valueNow();
             String symbol = historySymbol(stock.symbol);
             if (symbol == null) {
                 missingSymbol = true;

@@ -96,6 +96,7 @@ public class FundsFragment extends Fragment {
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_funds, container, false);
+        Ui.capContent(((ViewGroup) view).getChildAt(0), 12);
         AppLanguage.applyDirection(view);
         return view;
     }

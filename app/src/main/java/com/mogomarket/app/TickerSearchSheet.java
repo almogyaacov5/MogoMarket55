@@ -132,6 +132,7 @@ public class TickerSearchSheet extends BottomSheetDialogFragment {
     @Override
     public android.app.Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
         BottomSheetDialog dialog = (BottomSheetDialog) super.onCreateDialog(savedInstanceState);
+        dialog.getBehavior().setMaxWidth(Ui.dp(requireContext(), Ui.MAX_CONTENT_DP));
         dialog.setOnShowListener(d -> {
             BottomSheetDialog d1 = (BottomSheetDialog) d;
             View sheet = d1.findViewById(com.google.android.material.R.id.design_bottom_sheet);
@@ -523,6 +524,16 @@ public class TickerSearchSheet extends BottomSheetDialogFragment {
             }
             stocks = removeDuplicateSuggestions(stocks);
 
+            View sheet = getView();
+            if (sheet != null) {
+                // The typed text itself is always offered as a ticker; that is not a result.
+                boolean found = !accumulator.stocks.isEmpty() || !accumulator.crypto.isEmpty()
+                        || !accumulator.forex.isEmpty();
+                TextView label = sheet.findViewById(R.id.labelResults);
+                label.setText(found ? "Results" : "We couldn't find that. Try a symbol in English, "
+                        + "for example NVDA, or a company name.");
+            }
+
             List<ChartFragment.StockSuggestion> merged = new ArrayList<>();
             if (!stocks.isEmpty()) {
                 merged.add(ChartFragment.StockSuggestion.section("Stocks"));
@@ -706,7 +717,7 @@ public class TickerSearchSheet extends BottomSheetDialogFragment {
     }
 
     private int dpToPx(int dp) {
-        return Math.round(dp * requireContext().getResources().getDisplayMetrics().density);
+        return Ui.dp(requireContext(), dp);
     }
 
     private void fetchDailyChanges(List<ChartFragment.StockSuggestion> items,

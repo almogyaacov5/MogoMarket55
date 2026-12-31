@@ -92,6 +92,10 @@
             android:name=".ForgotPasswordActivity"
             android:exported="false"
             android:windowSoftInputMode="stateHidden|adjustResize" />
+        <activity
+            android:name=".EmailCodeActivity"
+            android:exported="false"
+            android:windowSoftInputMode="stateHidden|adjustResize" />
 
         <!-- הוסרה uiMode מג-configChanges כדי לאפשר Recreation תקין -->
         <activity

@@ -6,4 +6,7 @@
     <item name="nav_closed_trades" type="id" />
     <item name="nav_simulator"     type="id" />
     <item name="nav_settings"      type="id" />
+    <item name="simTicker"         type="id" />
+    <item name="stackedParams" type="id" />
+    <item name="fitMaxSp" type="id" />
 </resources>

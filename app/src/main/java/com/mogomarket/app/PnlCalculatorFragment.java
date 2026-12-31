@@ -26,7 +26,9 @@ public class PnlCalculatorFragment extends Fragment {
     public View onCreateView(@NonNull LayoutInflater inflater,
                              @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
-        return inflater.inflate(R.layout.fragment_pnl_calculator, container, false);
+        View page = inflater.inflate(R.layout.fragment_pnl_calculator, container, false);
+        Ui.capContent(((ViewGroup) page).getChildAt(0), 16);
+        return page;
     }
 
     @Override

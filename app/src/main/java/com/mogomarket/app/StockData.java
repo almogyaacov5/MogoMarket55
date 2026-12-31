@@ -28,6 +28,17 @@ public class StockData {
     public String exitReason;
     /** Journal: emotional state when the trade was taken (FOMO, Disciplined...). */
     public String moodTag;
+    // Trade plan. All optional; empty on every trade saved before it existed. The stop loss and
+    // the target price above are part of the plan too.
+    /** Why the user entered: the setup they saw. Next to strategyTag, which is a fixed list. */
+    public String setupReason;
+    /** The price the user planned to enter at. Never mixed with the real buyPrice. */
+    public Double plannedEntryPrice;
+    public String targetReason;
+    /** DAY_TRADE, SWING or INVESTMENT. */
+    public String timeHorizon;
+    /** The entry strategy in the user's own words. */
+    public String entryStrategy;
     public java.util.List<String> screenshotPaths;
     public java.util.List<String> screenshotUrls;
     public Double missedProfitLoss;
@@ -41,6 +52,12 @@ public class StockData {
     public String closedTradeId;
     public String tradeNumber;
     public transient String firebaseKey;
+    /** Today's shares per share bought; see {@link PositionMath#splitFactor}. Not saved. */
+    public transient double splitFactor = 1;
+    /** Currency of the quotes, when known ("USD", "ILA"...). Not saved. */
+    public transient String quoteCurrency;
+    /** The buy price as typed, when the closed trade was converted because of a split. */
+    public Double buyPriceBeforeSplit;
 
     public StockData() {}
 
@@ -102,6 +119,8 @@ public class StockData {
         combined.targetPrice = second.targetPrice > 0 ? second.targetPrice : first.targetPrice;
         combined.stopLossPrice = second.stopLossPrice > 0
                 ? second.stopLossPrice : first.stopLossPrice;
+        combined.buyPriceBeforeSplit = first.buyPriceBeforeSplit != null
+                ? first.buyPriceBeforeSplit : second.buyPriceBeforeSplit;
         combined.openedAt = first.openedAt > 0 && second.openedAt > 0
                 ? Math.min(first.openedAt, second.openedAt)
                 : first.openedAt > 0 ? first.openedAt : second.openedAt;
@@ -111,6 +130,13 @@ public class StockData {
                 ? second.strategyTag : first.strategyTag;
         combined.sector = second.sector != null && !second.sector.trim().isEmpty()
                 ? second.sector : first.sector;
+        combined.moodTag = later(first.moodTag, second.moodTag);
+        combined.setupReason = later(first.setupReason, second.setupReason);
+        combined.plannedEntryPrice = second.plannedEntryPrice != null
+                ? second.plannedEntryPrice : first.plannedEntryPrice;
+        combined.targetReason = later(first.targetReason, second.targetReason);
+        combined.timeHorizon = later(first.timeHorizon, second.timeHorizon);
+        combined.entryStrategy = later(first.entryStrategy, second.entryStrategy);
         combined.screenshotPaths = combineList(first.screenshotPaths, second.screenshotPaths);
         combined.screenshotUrls = combineList(first.screenshotUrls, second.screenshotUrls);
         combined.sellPrice = includeSellPrice
@@ -122,12 +148,75 @@ public class StockData {
         return combined;
     }
 
+    private static String later(String first, String second) {
+        return second != null && !second.trim().isEmpty() ? second : first;
+    }
+
+    /** Only the filled plan fields, for a record that is not a trade of its own. */
+    java.util.Map<String, Object> planMap() {
+        java.util.Map<String, Object> map = new java.util.HashMap<>();
+        if (setupReason != null) map.put("setupReason", setupReason);
+        if (plannedEntryPrice != null) map.put("plannedEntryPrice", plannedEntryPrice);
+        if (stopLossPrice > 0) map.put("stopLossPrice", stopLossPrice);
+        if (targetPrice > 0) map.put("targetPrice", targetPrice);
+        if (targetReason != null) map.put("targetReason", targetReason);
+        if (timeHorizon != null) map.put("timeHorizon", timeHorizon);
+        if (entryStrategy != null) map.put("entryStrategy", entryStrategy);
+        return map;
+    }
+
+    void copyPlanFrom(StockData other) {
+        stopLossPrice = other.stopLossPrice;
+        targetPrice = other.targetPrice;
+        setupReason = other.setupReason;
+        plannedEntryPrice = other.plannedEntryPrice;
+        targetReason = other.targetReason;
+        timeHorizon = other.timeHorizon;
+        entryStrategy = other.entryStrategy;
+    }
+
     static double calculateRiskRewardRatio(StockData trade) {
         if (trade == null || trade.buyPrice <= 0 || trade.targetPrice <= trade.buyPrice
                 || trade.stopLossPrice <= 0 || trade.stopLossPrice >= trade.buyPrice) {
             return Double.NaN;
         }
         return (trade.targetPrice - trade.buyPrice) / (trade.buyPrice - trade.stopLossPrice);
+    }
+
+    /**
+     * Turns the prices of a position that went through a split into post-split ones, before it is
+     * closed or merged with a new purchase, so old and new prices are never mixed. The price the
+     * user typed is kept in {@link #buyPriceBeforeSplit}.
+     */
+    void toTodaysUnits(double split) {
+        if (!(split > 0) || split == 1) return;
+        buyPriceBeforeSplit = (double) buyPrice;
+        buyPrice = (float) (buyPrice / split);
+        stopLossPrice = (float) (stopLossPrice / split);
+        targetPrice = (float) (targetPrice / split);
+        if (plannedEntryPrice != null) plannedEntryPrice = plannedEntryPrice / split;
+        shares = shares * split;
+    }
+
+    /** Turns a quote of today into the units of the buy price (splits, agorot). */
+    double priceFactor() {
+        return (splitFactor > 0 ? splitFactor : 1)
+                * PositionMath.unitFactor(quoteCurrency, buyPrice, currentPrice);
+    }
+
+    /** The latest price in the units of the buy price, or the buy price while there is no quote. */
+    double comparablePrice() {
+        return currentPrice > 0 ? currentPrice * priceFactor() : buyPrice;
+    }
+
+    /** What the invested amount is worth now; 0 when the amount or the buy price is missing. */
+    double valueNow() {
+        return tradeAmount > 0 && buyPrice > 0 ? tradeAmount * comparablePrice() / buyPrice : 0;
+    }
+
+    /** The buy price in the units of today's quote. */
+    double adjustedBuyPrice() {
+        return buyPrice / priceFactor();
     }
 
     static double calculateProfitLoss(StockData trade) {

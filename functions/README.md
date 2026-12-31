@@ -94,6 +94,21 @@ Bituah-Net; no key needed) and Yahoo month-end closes of TA-125 and S&P 500.
 
 Deploy with the same `firebase deploy --only functions`. Tests: `cd functions && npm test`.
 
+## Daily summary at the chosen hour
+
+`summary.js` wakes the phone with a push message at the hour the user picked (Tuesday to Saturday, in
+the user's time zone), and the app then builds and sends the summary. It backs up the phone's own alarm.
+
+## Sign-in with a code by email
+
+`emailCode.js`: `requestEmailCode` mails a 6 digit code and `verifyEmailCode` exchanges it for a
+sign-in token. Only a salted hash of the code is stored (under `email-codes/`, closed to the app). A code
+lives 10 minutes, works once and dies after 5 wrong tries. It uses the same `SMTP_*` secrets.
+
+It needs one extra permission, once: Google Cloud console > IAM > the service account the functions
+run as (`<project number>-compute@developer.gserviceaccount.com`) > Edit > Add role >
+**Service Account Token Creator**. Without it the code is accepted but the sign-in fails.
+
 ## Password reset
 
 The forgot-password screen uses Firebase Auth's built-in reset email (no SMTP involved).

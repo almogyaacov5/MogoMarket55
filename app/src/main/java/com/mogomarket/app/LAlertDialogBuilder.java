@@ -16,7 +16,10 @@ class LAlertDialogBuilder extends AlertDialog.Builder {
     @Override
     public AlertDialog create() {
         AlertDialog dialog = super.create();
-        dialog.setOnShowListener(d -> AppLanguage.attach(dialog.getWindow().getDecorView()));
+        dialog.setOnShowListener(d -> {
+            AppLanguage.attach(dialog.getWindow().getDecorView());
+            Ui.fitDialog(dialog);
+        });
         return dialog;
     }
 }

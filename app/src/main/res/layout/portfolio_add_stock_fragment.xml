@@ -69,42 +69,6 @@
                 android:textSize="20sp" />
 
             <EditText
-                android:id="@+id/editTargetPrice"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="14dp"
-                android:background="#F3F7FE"
-                android:hint="Target Price ($) - optional"
-                android:inputType="numberDecimal"
-                android:padding="16dp"
-                android:textColor="#1E293B"
-                android:textSize="20sp" />
-
-            <EditText
-                android:id="@+id/editStopLoss"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="14dp"
-                android:background="#F3F7FE"
-                android:hint="Stop Loss ($) - optional"
-                android:inputType="numberDecimal"
-                android:padding="16dp"
-                android:textColor="#1E293B"
-                android:textSize="20sp" />
-
-            <TextView
-                android:id="@+id/stopLossHint"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="-8dp"
-                android:layout_marginBottom="14dp"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
-                android:textColor="#64748B"
-                android:textSize="15sp"
-                android:visibility="gone" />
-
-            <EditText
                 android:id="@+id/editTradeAmount"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -157,13 +121,20 @@
                 android:layout_height="wrap_content"
                 android:background="#F3F7FE"
                 android:gravity="top"
-                android:hint="Notes / Buy Reason - optional"
+                android:hint="Notes - optional"
                 android:inputType="textMultiLine"
                 android:maxLines="4"
                 android:minLines="2"
                 android:padding="16dp"
                 android:textColor="#1E293B"
                 android:textSize="18sp" />
+
+            <!-- The trade plan (TradePlanForm), folded until tapped. -->
+            <FrameLayout
+                android:id="@+id/tradePlanContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp" />
 
             <Button
                 android:id="@+id/btnEntryScreenshot"

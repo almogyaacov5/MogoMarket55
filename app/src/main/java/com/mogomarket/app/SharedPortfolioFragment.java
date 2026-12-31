@@ -63,6 +63,7 @@ public class SharedPortfolioFragment extends Fragment implements StocksAdapter.O
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_shared_portfolio, container, false);
+        Ui.capContent(view, 12);
         tvOwner = view.findViewById(R.id.tvSharedOwner);
         tvLive = view.findViewById(R.id.tvSharedLive);
         tvValue = view.findViewById(R.id.tvSharedValue);
@@ -129,6 +130,12 @@ public class SharedPortfolioFragment extends Fragment implements StocksAdapter.O
                         stock.firebaseKey = child.getKey();
                         openStocks.add(stock);
                     }
+                }
+                if (getContext() != null) {
+                    PositionFactors.load(getContext(), openStocks, () -> {
+                        openAdapter.notifyDataSetChanged();
+                        openAdapter.updatePortfolioSummary();
+                    });
                 }
                 StockListDiff.dispatch(before, openStocks, openAdapter);
                 if (recyclerView != null) {

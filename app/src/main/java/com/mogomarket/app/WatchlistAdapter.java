@@ -297,8 +297,9 @@ public class WatchlistAdapter extends RecyclerView.Adapter<WatchlistAdapter.View
         if (forex != null) return forex;
         if ("SPX".equals(normalized) || "^SPX".equals(normalized)
                 || "GSPC".equals(normalized)) return "^GSPC";
-
-        return normalized;
+        // A share class such as BRK-B is written with its dash.
+        String typed = raw.trim().toUpperCase(Locale.US);
+        return typed.matches("[A-Z]{1,5}-[A-Z]{1,2}") ? typed : normalized;
     }
 
     private String formatPrice(String symbol, float price) {
@@ -318,7 +319,8 @@ public class WatchlistAdapter extends RecyclerView.Adapter<WatchlistAdapter.View
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         View v = LayoutInflater.from(parent.getContext())
-                .inflate(R.layout.item_watchlist_stock, parent, false);
+                .inflate(viewType == 1 ? R.layout.item_watchlist_row
+                        : R.layout.item_watchlist_stock, parent, false);
         return new ViewHolder(v);
     }
 
@@ -371,8 +373,17 @@ public class WatchlistAdapter extends RecyclerView.Adapter<WatchlistAdapter.View
             ));
             holder.alertText.setTextColor(colorPrimary);
         } else {
-            holder.alertText.setText("No alert");
+            holder.alertText.setText("Alert"); // short: the tile is narrow
             holder.alertText.setTextColor(textSecondary);
+            // On a narrow tile the bell alone says it, rather than half a word.
+            holder.alertText.post(() -> {
+                TextView label = holder.alertText;
+                if (label.getLayout() != null && label.getLayout().getLineCount() > 0
+                        && label.getLayout().getEllipsisCount(0) > 0) {
+                    label.setContentDescription(label.getText());
+                    label.setText("");
+                }
+            });
         }
 
         holder.itemView.setOnClickListener(v -> {
@@ -385,6 +396,9 @@ public class WatchlistAdapter extends RecyclerView.Adapter<WatchlistAdapter.View
             });
         }
 
+        View info = holder.itemView.findViewById(R.id.btnStockInfo);
+        info.setOnClickListener(v -> CompanyInfo.show(activityOf(ctx), stock.symbol));
+
         holder.alertText.setOnClickListener(v -> {
             if (listener != null) listener.onSetPriceAlert(stock);
         });
@@ -393,6 +407,32 @@ public class WatchlistAdapter extends RecyclerView.Adapter<WatchlistAdapter.View
     @Override
     public int getItemCount() {
         return displayList.size();
+    }
+
+    /** One stock per row instead of tiles. */
+    private boolean rows;
+
+    void setRows(boolean rows) {
+        if (this.rows == rows) return;
+        this.rows = rows;
+        notifyDataSetChanged();
+    }
+
+    @Override
+    public int getItemViewType(int position) {
+        return rows ? 1 : 0;
+    }
+
+    StockWatchData item(int position) {
+        return position >= 0 && position < displayList.size() ? displayList.get(position) : null;
+    }
+
+    private static android.app.Activity activityOf(Context context) {
+        while (context instanceof android.content.ContextWrapper) {
+            if (context instanceof android.app.Activity) return (android.app.Activity) context;
+            context = ((android.content.ContextWrapper) context).getBaseContext();
+        }
+        return null;
     }
 
     private boolean supportsExtendedHours(String symbol) {
@@ -535,7 +575,8 @@ public class WatchlistAdapter extends RecyclerView.Adapter<WatchlistAdapter.View
                     ? requestSymbol.substring(requestSymbol.indexOf(':') + 1)
                     : requestSymbol;
 
-            String url = ApiConfig.BINANCE_KLINES + pair + "&interval=1d&limit=2";
+            // The last 24 hours, like the portfolio and the summary.
+            String url = ApiConfig.BINANCE_24H + pair;
 
             Request request = new Request.Builder()
                     .url(url)
@@ -569,20 +610,8 @@ public class WatchlistAdapter extends RecyclerView.Adapter<WatchlistAdapter.View
                     }
 
                     try {
-                        JSONArray arr = new JSONArray(body);
-
-                        if (arr.length() < 2) {
-                            if (targetSymbol.equals(holder.itemView.getTag())) {
-                                showDash(holder, textSecondary);
-                            }
-                            return;
-                        }
-
-                        JSONArray prevBar = arr.getJSONArray(arr.length() - 2);
-                        JSONArray lastBar = arr.getJSONArray(arr.length() - 1);
-
-                        float prevClose = Float.parseFloat(prevBar.getString(4));
-                        float lastClose = Float.parseFloat(lastBar.getString(4));
+                        JSONObject day = new JSONObject(body);
+                        float lastClose = (float) day.getDouble("lastPrice");
 
                         if (lastClose <= 0f) {
                             if (targetSymbol.equals(holder.itemView.getTag())) {
@@ -591,9 +620,7 @@ public class WatchlistAdapter extends RecyclerView.Adapter<WatchlistAdapter.View
                             return;
                         }
 
-                        float computedDayChange = prevClose > 0f
-                                ? ((lastClose - prevClose) / prevClose) * 100f
-                                : 0f;
+                        float computedDayChange = (float) day.getDouble("priceChangePercent");
 
                         final float finalPrice = lastClose;
                         final float finalDayChange = computedDayChange;

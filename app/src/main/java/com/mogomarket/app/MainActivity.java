@@ -8,10 +8,7 @@ import android.os.Bundle;
 import android.view.MotionEvent;
 import android.view.View;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
-import android.widget.TextView;
 
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.app.ActivityCompat;
@@ -35,12 +32,11 @@ public class MainActivity extends AppCompatActivity {
     public static final String KEY_LAST_SYMBOL    = "last_chart_symbol";
     public static final String KEY_DEFAULT_SYMBOL = "default_chart_symbol";
     public static final String KEY_START_PAGE     = "start_page_nav_id";
-    private static final String KEY_FIRST_RUN_GUIDE_SHOWN = "first_run_guide_shown";
-    private static final String KEY_GUIDE_PENDING = "first_run_guide_pending";
 
     private static final int RC_NOTIF = 1002;
 
     private NavController navController;
+    private boolean newUser;
     private com.google.firebase.auth.FirebaseAuth.AuthStateListener emailIndexListener;
 
     @Override
@@ -58,6 +54,14 @@ public class MainActivity extends AppCompatActivity {
                 isDarkMode ? AppCompatDelegate.MODE_NIGHT_YES
                         : AppCompatDelegate.MODE_NIGHT_NO);
 
+        newUser = Onboarding.isNewUser(this);
+        String phoneLanguage = java.util.Locale.getDefault().getLanguage();
+        if (newUser && !prefs.contains(AppLanguage.KEY)
+                && ("he".equals(phoneLanguage) || "iw".equals(phoneLanguage))) {
+            // A phone in Hebrew meets the app in Hebrew; the welcome screen can switch it.
+            AppLanguage.set(getApplicationContext(), true);
+        }
+
         super.onCreate(savedInstanceState);
         EdgeToEdgeHelper.enable(this);
         setContentView(R.layout.activity_main);
@@ -72,7 +76,6 @@ public class MainActivity extends AppCompatActivity {
             getSupportActionBar().hide();
         }
 
-        requestNotificationPermission();
         // Runs now and again whenever someone signs in, so a user who logs in during this
         // session can be found by email right away (trade sharing needs it).
         emailIndexListener = auth -> {
@@ -98,25 +101,22 @@ public class MainActivity extends AppCompatActivity {
 
         // The chosen start page becomes the graph's real start destination, so the dock's
         // popUpTo(startDestination) logic never sends the user back to the wrong screen.
-        int startPageId = prefs.getInt(KEY_START_PAGE, R.id.nav_chart);
+        int startPageId = StartPage.read(prefs);
         androidx.navigation.NavGraph graph = navController.getNavInflater()
                 .inflate(R.navigation.nav_graph);
         if (graph.findNode(startPageId) == null) {
-            prefs.edit().remove(KEY_START_PAGE).apply();
             startPageId = R.id.nav_chart;
         }
         graph.setStartDestination(startPageId);
         navController.setGraph(graph, null);
 
-        if (prefs.getBoolean(KEY_GUIDE_PENDING, false)) {
-            prefs.edit().remove(KEY_GUIDE_PENDING).apply();
-            getWindow().getDecorView().post(() -> startGuide(prefs, AppLanguage.isHebrew()));
-        } else if (savedInstanceState == null) {
-            if (!prefs.getBoolean(KEY_FIRST_RUN_GUIDE_SHOWN, false)) {
-                showFirstRunGuide(prefs);
-            } else {
-                DidYouKnow.showOnLaunch(this);
-            }
+        if (Onboarding.resumeIfNeeded(this)) {
+            newUser = false;
+        } else if (newUser) {
+            Onboarding.startForNewUser(this, this::onOnboardingFinished);
+        } else {
+            requestNotificationPermission();
+            if (savedInstanceState == null) DidYouKnow.showOnLaunch(this);
         }
 
         // שירותי רקע קיימים
@@ -131,6 +131,8 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onStart() {
         super.onStart();
+        // Nothing may cover the welcome screen on the very first launch.
+        if (newUser || Onboarding.isShowing()) return;
         DailySummaryInAppPresenter.showIfDue(this);
         AppUpdateNotice.check(this);
     }
@@ -152,7 +154,7 @@ public class MainActivity extends AppCompatActivity {
                 R.id.nav_simulator,
                 R.id.nav_settings
         };
-        View[] buttons = new View[buttonIds.length];
+        LinearLayout[] buttons = new LinearLayout[buttonIds.length];
         for (int i = 0; i < buttonIds.length; i++) {
             buttons[i] = findViewById(buttonIds[i]);
             final int destinationId = destinationIds[i];
@@ -173,6 +175,8 @@ public class MainActivity extends AppCompatActivity {
             for (int i = 0; i < buttons.length; i++) {
                 boolean selected = destination.getId() == destinationIds[i];
                 buttons[i].setSelected(selected);
+                buttons[i].getChildAt(1).setVisibility(
+                        dockLabelsFit ? View.VISIBLE : View.GONE);
                 float scale = 1f; // no enlargement: the selection must stay inside the dock
                 buttons[i].animate()
                         .scaleX(scale)
@@ -183,28 +187,6 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    private static final String[][] GUIDE_STEPS = {
-            {"Chart", "Live prices as candles or a line, with volume and timeframes."},
-            {"Portfolio", "Your open positions with profit/loss. Tap + to add a trade."},
-            {"Watchlist", "Follow stocks with a mini chart and price alerts."},
-            {"Trades", "Your closed trades and their results."},
-            {"Simulator", "Practice trading with no real money."},
-            {"Settings", "Theme, chart defaults and notifications. Long-press a bottom icon to move it."}
-    };
-    private static final String[][] GUIDE_STEPS_HE = {
-            {"גרף", "מחירים חיים בנרות או בקו, עם ווליום וטווחי זמן."},
-            {"פורטפוליו", "הפוזיציות הפתוחות שלך עם רווח/הפסד. לחץ על + כדי להוסיף עסקה."},
-            {"רשימת מעקב", "עקוב אחרי מניות עם גרף קטן והתראות מחיר."},
-            {"עסקאות", "העסקאות הסגורות שלך והתוצאות שלהן."},
-            {"סימולטור", "תרגל מסחר בלי כסף אמיתי."},
-            {"הגדרות", "ערכת נושא, ברירות מחדל לגרף והתראות. לחיצה ארוכה על אייקון בסרגל התחתון מזיזה אותו."}
-    };
-    private static final int[] GUIDE_BUTTON_IDS = {
-            R.id.nav_chart_button, R.id.nav_portfolio_button, R.id.nav_watchlist_button,
-            R.id.nav_trades_button, R.id.nav_simulator_button, R.id.nav_settings_button
-    };
-
-    /** Walks through every page of the app, explaining each one while it is on screen. */
     private static final String KEY_DOCK_ORDER = "dock_order";
 
     /** Lets the user long-press a dock icon and drag it to a new place; the order is saved. */
@@ -238,6 +220,7 @@ public class MainActivity extends AppCompatActivity {
             }
         }
         updateDockEdgeBackgrounds(row);
+        layoutDock();
 
         final float[] dragState = new float[3]; // startRawX, grabOffset (px from item left), active
         for (View button : buttons) {
@@ -301,6 +284,66 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    /** False when a name has no room (narrow window, large font): icons only, never half a word. */
+    private boolean dockLabelsFit = true;
+
+    /**
+     * Fits the bottom bar to the window: at most {@link Ui#MAX_DIALOG_DP} wide and centered on a
+     * tablet, narrower margins on a small phone, and lower on a phone lying on its side.
+     */
+    private void layoutDock() {
+        LinearLayout row = findViewById(R.id.navigation_dock_row);
+        View background = findViewById(R.id.navigation_dock_background);
+        if (row == null || background == null) return;
+        android.content.res.Configuration config = getResources().getConfiguration();
+        int side = Ui.sideMarginDp(config.screenWidthDp, Ui.MAX_DIALOG_DP,
+                config.screenWidthDp < 360 ? 12 : 24);
+        boolean low = config.screenHeightDp < 480;
+        int bar = low ? 52 : 64;
+        ((View) row.getParent()).getLayoutParams().height = Ui.dp(this, low ? 58 : 84);
+        for (View view : new View[]{row, background}) {
+            android.view.ViewGroup.MarginLayoutParams p =
+                    (android.view.ViewGroup.MarginLayoutParams) view.getLayoutParams();
+            p.leftMargin = p.rightMargin = Ui.dp(this, side);
+            p.height = Ui.dp(this, bar);
+            view.setLayoutParams(p);
+        }
+        int itemWidth = Ui.dp(this, config.screenWidthDp - 2 * side) / row.getChildCount();
+        // 8dp stay free for the frame of the open page; a name may shrink a little before it goes.
+        int room = itemWidth - Ui.dp(this, 8);
+        float textPx = android.util.TypedValue.applyDimension(
+                android.util.TypedValue.COMPLEX_UNIT_SP, 10, getResources().getDisplayMetrics());
+        float widest = 0;
+        for (int i = 0; i < row.getChildCount(); i++) {
+            LinearLayout item = (LinearLayout) row.getChildAt(i);
+            item.getLayoutParams().height = Ui.dp(this, bar);
+            android.widget.TextView label = (android.widget.TextView) item.getChildAt(1);
+            label.setMaxLines(2);
+            label.setGravity(android.view.Gravity.CENTER);
+            android.text.TextPaint paint = new android.text.TextPaint(label.getPaint());
+            paint.setTextSize(textPx);
+            for (String word : AppLanguage.tr(label.getText().toString()).split(" ")) {
+                widest = Math.max(widest, paint.measureText(word));
+            }
+        }
+        float shrink = Math.min(1f, room / Math.max(1f, widest));
+        dockLabelsFit = shrink >= 0.85f && textPx * 2.6f < Ui.dp(this, bar - 34);
+        for (int i = 0; i < row.getChildCount(); i++) {
+            LinearLayout item = (LinearLayout) row.getChildAt(i);
+            android.widget.TextView label = (android.widget.TextView) item.getChildAt(1);
+            label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, textPx * shrink);
+            label.setVisibility(dockLabelsFit ? View.VISIBLE : View.GONE);
+        }
+        row.requestLayout();
+    }
+
+    @Override
+    public void onConfigurationChanged(@androidx.annotation.NonNull
+                                       android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        layoutDock();
+    }
+
     /** The outer items follow the rounded ends of the dock so the selection never leaves it. */
     private void updateDockEdgeBackgrounds(LinearLayout row) {
         int count = row.getChildCount();
@@ -312,144 +355,20 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    /** Switches the app to the chosen language, then starts the tour in it. */
-    private void chooseFirstLanguage(SharedPreferences preferences, boolean hebrew) {
-        if (hebrew == AppLanguage.isHebrew()) {
-            startGuide(preferences, hebrew);
-            return;
-        }
-        AppLanguage.set(getApplicationContext(), hebrew);
-        preferences.edit().putBoolean(KEY_GUIDE_PENDING, true).apply();
-        recreate();
+    /** Opens a page exactly as a tap on its button in the bottom bar does. */
+    void openTab(int buttonId) {
+        View button = findViewById(buttonId);
+        if (button != null && !button.isSelected()) button.performClick();
     }
 
-    private void showFirstRunGuide(SharedPreferences preferences) {
-        new LCompatDialogBuilder(this)
-                .setTitle("Language / שפה")
-                .setMessage("Choose the app language / בחרו את שפת האפליקציה")
-                .setPositiveButton("English", (d, w) -> chooseFirstLanguage(preferences, false))
-                .setNegativeButton("עברית", (d, w) -> chooseFirstLanguage(preferences, true))
-                .setCancelable(false)
-                .show();
+    void openStartPage() {
+        navController.popBackStack(navController.getGraph().getStartDestinationId(), false);
     }
 
-    /**
-     * The tour uses ONE dialog that stays on screen for the whole walkthrough. Only its text
-     * fades while the page behind it switches, so there is no dialog close/open flash and the
-     * next page gets a moment to finish loading before the explanation appears.
-     */
-    private void startGuide(SharedPreferences preferences, boolean hebrew) {
-        final String[][] steps = hebrew ? GUIDE_STEPS_HE : GUIDE_STEPS;
-        final float density = getResources().getDisplayMetrics().density;
-        int padding = Math.round(20 * density);
-
-        final LinearLayout content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(padding, padding, padding, Math.round(8 * density));
-
-        final TextView counter = new TextView(this);
-        counter.setTextSize(12f);
-        counter.setTextColor(0xFFFFB84D);
-        content.addView(counter);
-
-        final TextView title = new TextView(this);
-        title.setTextSize(22f);
-        title.setTypeface(null, android.graphics.Typeface.BOLD);
-        content.addView(title);
-
-        final TextView body = new TextView(this);
-        body.setTextSize(15f);
-        LinearLayout.LayoutParams bodyParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        bodyParams.topMargin = Math.round(8 * density);
-        content.addView(body, bodyParams);
-
-        if (hebrew) {
-            for (TextView t : new TextView[]{counter, title, body}) {
-                t.setTextDirection(View.TEXT_DIRECTION_RTL);
-                t.setGravity(android.view.Gravity.RIGHT);
-            }
-        }
-
-        final AlertDialog dialog = new LCompatDialogBuilder(this)
-                .setView(content)
-                .setPositiveButton(hebrew ? "הבא" : "Next", null)
-                .setNegativeButton(hebrew ? "דלג" : "Skip", null)
-                .setCancelable(false)
-                .create();
-
-        dialog.setOnShowListener(ignored -> {
-            android.view.Window window = dialog.getWindow();
-            if (window != null) {
-                // Keep the page itself visible: card at the top, light dim.
-                window.setGravity(android.view.Gravity.TOP);
-                window.setDimAmount(0.2f);
-                android.view.WindowManager.LayoutParams lp = window.getAttributes();
-                lp.y = Math.round(40 * density);
-                window.setAttributes(lp);
-            }
-
-            final android.widget.Button next = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-            final android.widget.Button skip = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
-            final int[] step = {0};
-            final boolean[] busy = {false};
-
-            final Runnable applyText = () -> {
-                boolean last = step[0] == steps.length - 1;
-                counter.setText(hebrew ? "שלב " + (step[0] + 1) + " מתוך " + steps.length
-                        : "Step " + (step[0] + 1) + " of " + steps.length);
-                title.setText(steps[step[0]][0]);
-                body.setText(steps[step[0]][1]);
-                next.setText(last ? (hebrew ? "בואו נתחיל" : "Get started")
-                        : (hebrew ? "הבא" : "Next"));
-                skip.setVisibility(last ? View.GONE : View.VISIBLE);
-            };
-
-            // Switch the page, fade the card out, swap its text, wait for the page, fade in.
-            final Runnable transition = () -> {
-                busy[0] = true;
-                next.setEnabled(false);
-                skip.setEnabled(false);
-                View navButton = findViewById(GUIDE_BUTTON_IDS[step[0]]);
-                if (navButton != null) navButton.performClick();
-                content.animate().alpha(0f).setDuration(110).withEndAction(() -> {
-                    applyText.run();
-                    content.postDelayed(() -> content.animate().alpha(1f).setDuration(180)
-                            .withEndAction(() -> {
-                                busy[0] = false;
-                                next.setEnabled(true);
-                                skip.setEnabled(true);
-                            }).start(), 200);
-                }).start();
-            };
-
-            next.setOnClickListener(v -> {
-                if (busy[0]) return;
-                if (step[0] >= steps.length - 1) {
-                    dialog.dismiss();
-                    finishFirstRunGuide(preferences);
-                    return;
-                }
-                step[0]++;
-                transition.run();
-            });
-            skip.setOnClickListener(v -> {
-                if (busy[0]) return;
-                dialog.dismiss();
-                finishFirstRunGuide(preferences);
-            });
-
-            applyText.run();
-            View first = findViewById(GUIDE_BUTTON_IDS[0]);
-            if (first != null) first.performClick();
-        });
-        dialog.show();
-    }
-
-    private void finishFirstRunGuide(SharedPreferences preferences) {
-        preferences.edit().putBoolean(KEY_FIRST_RUN_GUIDE_SHOWN, true).apply();
-        View first = findViewById(GUIDE_BUTTON_IDS[0]);
-        if (first != null) first.performClick();
+    /** The first launch is over: now the things that waited for it may appear. */
+    void onOnboardingFinished() {
+        newUser = false;
+        requestNotificationPermission();
     }
 
     private void requestNotificationPermission() {
@@ -514,6 +433,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        Onboarding.onActivityDestroyed(isChangingConfigurations());
         if (emailIndexListener != null) {
             com.google.firebase.auth.FirebaseAuth.getInstance().removeAuthStateListener(emailIndexListener);
         }

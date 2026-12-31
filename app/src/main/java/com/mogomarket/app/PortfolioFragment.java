@@ -75,8 +75,12 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
     private TextView tvHeroTitle, tvHeroProfitLabel;
     private View heroProfitPill;
     private AssetsCardAdapter assetsCard;
+    private EmptyState.Row emptyState;
+    private ScrollHeader scrollHeader;
+    private static final String PREF_HERO_TIP_SEEN = "hero_tap_tip_seen";
     private ValueEventListener fundsListener;
     private AssetsOverview assets; // null until loaded
+    private CountingText heroAmount;
     private double heroStocksUsd, heroDailyPnl, heroDailyPct, heroUsdIls;
     private String pendingScreenshotPath;
     private final ActivityResultLauncher<String> screenshotPicker =
@@ -102,6 +106,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         tvTotalInvested = view.findViewById(R.id.tvTotalInvested);
         tvCash = view.findViewById(R.id.tvCash);
         tvPortfolioValue = view.findViewById(R.id.tvPortfolioValue);
+        heroAmount = new CountingText(tvPortfolioValue);
         tvConcentrationAlert = view.findViewById(R.id.tvConcentrationAlert);
         concentrationRiskCard = view.findViewById(R.id.concentrationRiskCard);
         tvPortfolioBeta = view.findViewById(R.id.tvPortfolioBeta);
@@ -126,13 +131,50 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         adapter.setPortfolioSummaryListener(this::showPortfolioSummary);
         assets = null;
         assetsCard = new AssetsCardAdapter(() -> openAssets(view));
-        recyclerView.setAdapter(new ConcatAdapter(adapter, assetsCard));
+        emptyState = new EmptyState.Row(R.drawable.ic_nav_portfolio,
+                "Your portfolio is empty. Add your first holding, or import from Har HaKesef.",
+                new EmptyState.Action("Add a holding", () -> view.findViewById(
+                        R.id.btnAddStockToPortfolio).performClick()),
+                new EmptyState.Action("Import from Har HaKesef", () -> openAssets(view)));
+        scrollHeader = new ScrollHeader((android.widget.LinearLayout) recyclerView.getParent(),
+                java.util.Arrays.asList(view.findViewById(R.id.portfolioHeroCard),
+                        view.findViewById(R.id.positionsHeader), portfolioDetailsContainer),
+                Ui.SHORT_SCREEN_DP);
+        recyclerView.setAdapter(new ConcatAdapter(scrollHeader, adapter, emptyState, assetsCard));
+        GridLayoutManager grid = (GridLayoutManager) recyclerView.getLayoutManager();
+        grid.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
+            @Override
+            public int getSpanSize(int position) {
+                int stocksStart = scrollHeader.getItemCount();
+                if (position < stocksStart) return grid.getSpanCount();
+                // The empty state comes right after the stocks and takes the whole row.
+                return emptyState.isVisible() && position == stocksStart + adapter.getItemCount()
+                        ? grid.getSpanCount() : 1;
+            }
+        });
+        Ui.stackIfTight(view.findViewById(R.id.positionsHeader));
 
         tvHeroTitle = view.findViewById(R.id.tvHeroTitle);
         tvHeroProfitLabel = view.findViewById(R.id.tvHeroProfitLabel);
         heroProfitPill = view.findViewById(R.id.heroProfitPill);
-        heroProfitPill.setOnClickListener(v -> chooseReturnPeriod());
+        // The label opens the list of periods; the numbers themselves swap which one is big.
+        ((View) tvHeroProfitLabel.getParent()).setOnClickListener(v -> chooseReturnPeriod());
+        heroProfitPill.setOnClickListener(v -> {
+            prefs().edit().putBoolean(PREF_RETURN_AMOUNT_BIG,
+                    !prefs().getBoolean(PREF_RETURN_AMOUNT_BIG, true)).apply();
+            applyReturnEmphasis();
+        });
         tvHeroTitle.setOnClickListener(v -> showHeroChooser());
+        ScreenInfo.setup(view.findViewById(R.id.btnPortfolioInfo), "Portfolio", ScreenInfo.PORTFOLIO);
+        setupHeroSizes(view);
+        tvPortfolioValue.setOnClickListener(v -> {
+            AssetsOverview.HeroMode[] modes = AssetsOverview.HeroMode.values();
+            int now = AssetsOverview.parseMode(
+                    prefs().getString(AssetsOverview.PREF_HERO_MODE, "")).ordinal();
+            prefs().edit().putString(AssetsOverview.PREF_HERO_MODE,
+                    modes[(now + 1) % modes.length].name()).apply();
+            renderHero();
+        });
         heroUsdIls = prefs().getFloat(FundsFragment.PREF_USD_ILS, 0f);
         loadUsdIls();
 
@@ -163,6 +205,12 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
             return true;
         });
 
+        if (!prefs().getBoolean(PREF_HERO_TIP_SEEN, false) && !Onboarding.isShowing()) {
+            prefs().edit().putBoolean(PREF_HERO_TIP_SEEN, true).apply();
+            AppLanguage.toast(getContext(), "Tap the total to change what it adds up.",
+                    Toast.LENGTH_LONG).show();
+        }
+
         FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
         if (currentUser != null) {
             userRef = FirebaseDatabase.getInstance().getReference("users").child(currentUser.getUid());
@@ -173,7 +221,57 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
             AppLanguage.toast(getContext(), "Sign in to view your portfolio", Toast.LENGTH_SHORT).show();
         }
 
+        scrollHeader.update();
         return view;
+    }
+
+    private Runnable placeHeroTexts;
+
+    /** The top card never cuts a number and never draws the texts under the return box. */
+    private void setupHeroSizes(View view) {
+        View card = view.findViewById(R.id.portfolioHeroCard);
+        View texts = view.findViewById(R.id.heroTexts);
+        Ui.fitText(tvPortfolioValue, 36f, 20f,
+                () -> texts.getWidth() - texts.getPaddingLeft() - texts.getPaddingRight());
+        Runnable place = () -> {
+            if (getContext() == null || card.getWidth() == 0) return;
+            float lines = 0;
+            for (TextView line : new TextView[]{tvHeroDaily, tvFearGreed}) {
+                lines = Math.max(lines, line.getPaint().measureText(line.getText().toString()));
+            }
+            boolean shown = heroProfitPill.getVisibility() == View.VISIBLE;
+            int gap = Ui.dp(requireContext(), 42);
+            boolean tight = shown && lines + heroProfitPill.getWidth() + gap > card.getWidth();
+            int pill = tight ? heroProfitPill.getHeight() : 0;
+            int bottom = Ui.dp(requireContext(), 20) + pill;
+            int height = Ui.dp(requireContext(), 190) + pill;
+            if (texts.getPaddingBottom() != bottom) {
+                texts.setPadding(texts.getPaddingLeft(), texts.getPaddingTop(),
+                        texts.getPaddingRight(), bottom);
+            }
+            if (card.getLayoutParams().height != height) {
+                card.getLayoutParams().height = height;
+                card.requestLayout();
+            }
+        };
+        placeHeroTexts = place;
+        View.OnLayoutChangeListener watch = (v, l, t, r, b, ol, ot, or, ob) -> {
+            if (r - l != or - ol) v.post(place);
+        };
+        card.addOnLayoutChangeListener(watch);
+        heroProfitPill.addOnLayoutChangeListener(watch);
+        tvHeroDaily.addOnLayoutChangeListener(watch);
+        tvFearGreed.addOnLayoutChangeListener(watch);
+    }
+
+    @Override
+    public void onConfigurationChanged(@NonNull android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        if (scrollHeader != null) scrollHeader.update();
+        if (recyclerView != null && recyclerView.getLayoutManager() != null) {
+            ((GridLayoutManager) recyclerView.getLayoutManager()).setSpanCount(
+                    PortfolioNumberSize.columns(requireContext()));
+        }
     }
 
     // ---- long-term assets and the top total -------------------------------------------------
@@ -269,8 +367,12 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         AssetsOverview.HeroMode mode = AssetsOverview.parseMode(
                 prefs().getString(AssetsOverview.PREF_HERO_MODE, ""));
         String title = "Portfolio Value";
-        String amount = String.format(Locale.US, "$%,.2f", heroStocksUsd);
-        String daily = String.format(Locale.US, "Today: %s$%,.2f (%s%.2f%%)",
+        // What the number is, in dollars or shekels; NaN when it is not known yet.
+        double amount = heroStocksUsd;
+        java.util.function.DoubleFunction<String> dollars = v -> String.format(Locale.US, "$%,.2f", v);
+        java.util.function.DoubleFunction<String> format = dollars;
+        String daily = String.format(Locale.US, AppLanguage.isHebrew()
+                        ? "Today: \u200E%s$%,.2f (%s%.2f%%)\u200E" : "Today: %s$%,.2f (%s%.2f%%)",
                 heroDailyPnl >= 0 ? "+" : "-", Math.abs(heroDailyPnl),
                 heroDailyPct >= 0 ? "+" : "-", Math.abs(heroDailyPct));
         int dailyColor = heroDailyPnl >= 0 ? R.color.gain : R.color.loss;
@@ -291,12 +393,13 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                 dailyColor = R.color.pf_8fdff0;
             } else {
                 title = "Total Value";
-                amount = String.format(Locale.US, "$%,.2f", total);
+                amount = total;
             }
         } else if (mode == AssetsOverview.HeroMode.ASSETS) {
             title = "Assets Value";
             showProfit = false;
-            amount = assets == null ? "…" : FundsFragment.ils(assets.totalIls);
+            amount = assets == null ? Double.NaN : assets.totalIls;
+            format = FundsFragment::ils;
             double yearly = assets == null ? Double.NaN : assets.yearlyReturn;
             daily = Double.isNaN(yearly) ? "" : String.format(Locale.US, "12M (estimate): %s%.2f%%",
                     yearly >= 0 ? "+" : "-", Math.abs(yearly));
@@ -304,13 +407,18 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         }
 
         tvHeroTitle.setText(title + "  ▾");
-        tvPortfolioValue.setText(amount);
+        if (Double.isNaN(amount)) heroAmount.setText("…");
+        else heroAmount.show(title, amount, format);
         if (tvHeroDaily != null) {
             tvHeroDaily.setText(daily);
             tvHeroDaily.setTextColor(getResources().getColor(dailyColor, requireContext().getTheme()));
         }
         tvHeroProfitLabel.setText(profitLabel);
         heroProfitPill.setVisibility(showProfit ? View.VISIBLE : View.GONE);
+        if (placeHeroTexts != null) {
+            // After the new texts got their size.
+            heroProfitPill.postDelayed(placeHeroTexts, 60);
+        }
     }
 
     /** Posted, so the cards on screen are laid out first and load their own quotes. */
@@ -334,7 +442,15 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                         stocks.add(stock);
                     }
                 }
+                if (getContext() != null) {
+                    PositionFactors.load(getContext(), stocks, () -> {
+                        if (adapter == null || getView() == null) return;
+                        adapter.notifyDataSetChanged();
+                        updateSummary();
+                    });
+                }
                 if (adapter != null) StockListDiff.dispatch(before, stocks, adapter);
+                if (emptyState != null) emptyState.setVisible(stocks.isEmpty());
                 loadHiddenQuotes();
                 updateSummary();
             }
@@ -532,8 +648,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         Map<String, Double> allocation = new LinkedHashMap<>();
         for (StockData stock : stocks) {
             if (stock == null || stock.buyPrice <= 0 || stock.tradeAmount <= 0) continue;
-            double price = stock.currentPrice > 0 ? stock.currentPrice : stock.buyPrice;
-            double value = stock.tradeAmount * price / stock.buyPrice;
+            double value = stock.valueNow();
             String positionName = stock.symbol == null || stock.symbol.trim().isEmpty()
                     ? "Position" : stock.symbol.trim();
             if (CryptoHelper.isCryptoSymbol(positionName)) {
@@ -594,7 +709,8 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                     tvFearGreed.setText("Fear & Greed (CNN): unavailable");
                     return;
                 }
-                String label = rating.isEmpty() ? "" : " – " + rating;
+                String label = rating.isEmpty() ? "" : " – " + AppLanguage.tr(
+                        Character.toUpperCase(rating.charAt(0)) + rating.substring(1).toLowerCase(Locale.US));
                 tvFearGreed.setText("Fear & Greed (CNN): " + score + label);
             });
         });
@@ -832,20 +948,22 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         for (StockData stock : trades) {
             if (stock == null || stock.symbol == null || stock.buyPrice <= 0) continue;
             double current = stock.currentPrice > 0 ? stock.currentPrice : stock.buyPrice;
-            double shares = stock.shares > 0 ? stock.shares : stock.tradeAmount / stock.buyPrice;
+            // In today's units, so entry, price and shares agree after a split.
+            double entry = stock.currentPrice > 0 ? stock.adjustedBuyPrice() : stock.buyPrice;
+            double shares = PositionMath.quantity(entry, stock.tradeAmount, stock.shares);
             // Firebase rejects NaN and Infinity, which would fail the whole share.
             if (Double.isNaN(current) || Double.isInfinite(current)
                     || Double.isNaN(shares) || Double.isInfinite(shares)) continue;
             double pnl = stock.tradeAmount > 0
-                    ? (current - stock.buyPrice) * shares : 0;
+                    ? (current - entry) * shares : 0;
             Map<String, Object> trade = new LinkedHashMap<>();
             trade.put("symbol", stock.symbol);
             trade.put("name", stock.name == null ? "" : stock.name);
             trade.put("shares", shares);
-            trade.put("entryPrice", stock.buyPrice);
+            trade.put("entryPrice", entry);
             trade.put("currentPrice", current);
             trade.put("pnlAmount", pnl);
-            trade.put("pnlPercent", (current - stock.buyPrice) / stock.buyPrice * 100.0);
+            trade.put("pnlPercent", PositionMath.gainPercent(entry, current));
             sharedTrades.add(trade);
         }
         if (sharedTrades.isEmpty()) {
@@ -1187,7 +1305,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
     }
 
     @Override
-    public void onStockDelete(String symbol, double sellPrice, String exitReason,
+    public void onStockDelete(String symbol, double soldAt, String exitReason,
                               double exitFees, double taxes) {
         if (userRef == null || symbol == null) return;
         String key = symbol.replace(":", "_");
@@ -1204,6 +1322,19 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
             return;
         }
         String closingSymbol = symbol;
+        double split = 1;
+        String currency = null;
+        double quote = 0;
+        for (StockData stock : stocks) {
+            if (stock != null && symbol.equals(stock.symbol)) {
+                split = stock.splitFactor;
+                currency = stock.quoteCurrency;
+                quote = stock.currentPrice;
+            }
+        }
+        double splitAtSale = split;
+        String currencyAtSale = currency;
+        double quoteAtSale = quote;
         long closedAt = System.currentTimeMillis();
         userRef.runTransaction(new Transaction.Handler() {
             @NonNull
@@ -1213,12 +1344,17 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                 if (currentData.getValue() == null) return Transaction.success(currentData);
                 MutableData openTradeData = currentData.child("portfolio-stocks").child(key);
                 StockData openTrade = openTradeData.getValue(StockData.class);
-                if (openTrade == null || openTrade.buyPrice <= 0 || sellPrice <= 0
-                        || !Double.isFinite(sellPrice)) return Transaction.abort();
+                if (openTrade == null || openTrade.buyPrice <= 0 || soldAt <= 0
+                        || !Double.isFinite(soldAt)) return Transaction.abort();
                 if (openTrade.symbol == null || openTrade.symbol.trim().isEmpty()) {
                     openTrade.symbol = closingSymbol;
                 }
 
+                if (!PositionMath.typedBeforeSplit(soldAt, quoteAtSale, splitAtSale)) {
+                    openTrade.toTodaysUnits(splitAtSale);
+                }
+                double sellPrice = soldAt * PositionMath.unitFactor(currencyAtSale,
+                        openTrade.buyPrice, soldAt);
                 double saleProceeds = openTrade.tradeAmount > 0
                         ? openTrade.tradeAmount * sellPrice / openTrade.buyPrice
                         : 0;

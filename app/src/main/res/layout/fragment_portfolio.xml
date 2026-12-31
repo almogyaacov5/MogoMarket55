@@ -14,9 +14,10 @@
         android:paddingTop="10dp">
 
         <com.google.android.material.card.MaterialCardView
+            android:id="@+id/portfolioHeroCard"
             android:layout_width="match_parent"
             android:layout_height="190dp"
-            android:layout_marginBottom="12dp"
+            android:layout_marginBottom="4dp"
             app:cardBackgroundColor="@color/pf_0c1018"
             app:cardCornerRadius="22dp"
             app:cardElevation="0dp"
@@ -33,6 +34,7 @@
                     android:alpha="1" />
 
                 <LinearLayout
+                    android:id="@+id/heroTexts"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:background="@drawable/bg_portfolio_hero_overlay"
@@ -56,7 +58,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:ellipsize="end"
+                        android:contentDescription="Tap to change what the total includes"
                         android:maxLines="1"
                         android:text="$0.00"
                         android:textColor="@color/pf_ffffff"
@@ -90,6 +92,13 @@
                         android:textSize="13sp" />
 
                 </LinearLayout>
+                <TextView
+                    android:id="@+id/btnPortfolioInfo"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_gravity="top|end"
+                    android:layout_margin="4dp" />
+
                 <LinearLayout
                     android:id="@+id/heroProfitPill"
                     android:layout_width="wrap_content"
@@ -158,9 +167,10 @@
         </com.google.android.material.card.MaterialCardView>
 
         <LinearLayout
+            android:id="@+id/positionsHeader"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="5dp"
+            android:layout_marginBottom="0dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -173,11 +183,22 @@
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
+            <HorizontalScrollView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnFunds"
                 style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="wrap_content"
-                android:layout_height="32dp"
+                android:layout_height="48dp"
                 android:minWidth="0dp"
                 android:minHeight="0dp"
                 android:insetTop="0dp"
@@ -194,7 +215,7 @@
                 android:id="@+id/btnIncomingShares"
                 style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="wrap_content"
-                android:layout_height="32dp"
+                android:layout_height="48dp"
                 android:minWidth="0dp"
                 android:minHeight="0dp"
                 android:paddingHorizontal="8dp"
@@ -206,7 +227,7 @@
                 android:id="@+id/btnPortfolioCustomize"
                 style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="wrap_content"
-                android:layout_height="32dp"
+                android:layout_height="48dp"
                 android:minWidth="0dp"
                 android:minHeight="0dp"
                 android:insetTop="0dp"
@@ -222,7 +243,7 @@
             <LinearLayout
                 android:id="@+id/assetAllocationToggle"
                 android:layout_width="wrap_content"
-                android:layout_height="32dp"
+                android:layout_height="48dp"
                 android:background="?attr/selectableItemBackground"
                 android:clickable="true"
                 android:focusable="true"
@@ -246,6 +267,8 @@
                     android:src="@drawable/ic_arrow_drop_down_24"
                     android:tint="@color/pf_8d9aae" />
             </LinearLayout>
+                </LinearLayout>
+            </HorizontalScrollView>
         </LinearLayout>
 
         <LinearLayout
@@ -503,8 +526,8 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnSharePortfolio"
                     style="@style/Widget.Material3.Button.IconButton.Filled"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
                     android:layout_marginStart="6dp"
                     android:contentDescription="Share portfolio or trade"
                     android:insetLeft="0dp"
@@ -550,7 +573,7 @@
                     android:id="@+id/btnPortfolioRules"
                     style="@style/Widget.Material3.Button.TextButton"
                     android:layout_width="wrap_content"
-                    android:layout_height="36dp"
+                    android:layout_height="48dp"
                     android:layout_marginEnd="6dp"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"

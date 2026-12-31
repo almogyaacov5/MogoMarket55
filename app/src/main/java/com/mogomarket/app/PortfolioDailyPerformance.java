@@ -14,6 +14,8 @@ public class PortfolioDailyPerformance {
         public double dailyPercent;
         public double totalPnl;
         public double totalPercent;
+        /** False when no price could be loaded: its figures are not shown. */
+        public boolean priced = true;
     }
 
     public static class Result {
@@ -26,6 +28,20 @@ public class PortfolioDailyPerformance {
         public double invested;            // amount put into counted positions
         public int valuedPositions;
         public int positionsWithoutAmount;
+        public double cash;                // cash balance of the portfolio
+        public double realizedPnl;         // profit of every closed trade, after fees and taxes
+        /** Positions whose price could not be loaded just now. */
+        public int positionsWithoutPrice;
+
+        /** The figure at the top of the Portfolio screen. */
+        public double accountValue() {
+            return marketValue + cash;
+        }
+
+        /** Open and closed trades together, like Total Return on the Portfolio screen. */
+        public double allTimePnl() {
+            return totalPnl + realizedPnl;
+        }
 
         public Result() {}
     }
@@ -68,10 +84,9 @@ public class PortfolioDailyPerformance {
                 continue;
             }
             counted.add(stock);
-            String symbol = quoteSymbol(stock.symbol);
-            // Crypto pairs (BINANCE:XXX) are not on Yahoo: those fall back to stored values.
+            // Crypto pairs (BINANCE:XXX) come from Binance, everything else from Yahoo.
             DailySummaryReport.Quote quote = new DailySummaryReport.Quote(
-                    stock.symbol == null ? "" : stock.symbol, symbol.contains(":") ? "" : symbol);
+                    stock.symbol == null ? "" : stock.symbol, quoteSymbol(stock.symbol));
             if (weekly) quote.changeSince = startTimestamp;
             quotes.add(quote);
         }
@@ -84,30 +99,25 @@ public class PortfolioDailyPerformance {
             StockData stock = counted.get(i);
             DailySummaryReport.Quote q = quotes.get(i);
 
-            double price = q.ok() ? q.price
-                    : (stock.currentPrice > 0 ? stock.currentPrice : stock.buyPrice);
-            double value = stock.tradeAmount * price / stock.buyPrice;
-            double dayPercent;
-            double previousValue;
-            if (weekly && stock.openedAt > 0 && stock.openedAt >= startTimestamp) {
+            // Never the price saved with the trade: that is the one it was added with.
+            stock.currentPrice = q.ok() ? (float) q.price : 0;
+            double value = stock.valueNow();
+            double dayPercent = 0;
+            double previousValue = value;
+            if (!q.ok()) {
+                result.positionsWithoutPrice++;
+            } else if (weekly && stock.openedAt > 0 && stock.openedAt >= startTimestamp) {
                 // Bought this week: the whole move since entry belongs to this week.
                 previousValue = stock.tradeAmount;
                 dayPercent = (value / stock.tradeAmount - 1.0) * 100.0;
             } else {
-                if (q.ok()) {
-                    dayPercent = q.changePercent;
-                } else if (weekly) {
-                    dayPercent = 0; // no weekly history (e.g. crypto): counted as unchanged
-                } else {
-                    dayPercent = Double.isNaN(stock.dailyProfitLossPercent)
-                            ? 0 : stock.dailyProfitLossPercent;
-                }
-                double factor = 1.0 + dayPercent / 100.0;
-                previousValue = factor > 0 ? value / factor : value;
+                dayPercent = q.changePercent;
+                previousValue = value - DailyQuoteMath.dailyChange(value, dayPercent);
             }
 
             Position position = new Position();
             position.symbol = stock.symbol == null ? "N/A" : stock.symbol;
+            position.priced = q.ok();
             position.value = value;
             position.dailyPnl = value - previousValue;
             position.dailyPercent = dayPercent;
@@ -122,17 +132,28 @@ public class PortfolioDailyPerformance {
             previousValueSum += previousValue;
             result.valuedPositions++;
         }
+        if (closedTrades != null) {
+            for (StockData trade : closedTrades) {
+                if (trade != null) result.realizedPnl += StockData.calculateProfitLoss(trade);
+            }
+        }
         result.profitLoss = result.dailyPnl;
         result.dailyReturnPercent = previousValueSum > 0
                 ? result.dailyPnl / previousValueSum * 100.0 : 0.0;
         return result;
     }
 
-    private static String quoteSymbol(String raw) {
+    /** The symbol to ask Yahoo for, or a "BINANCE:PAIR". */
+    static String quoteSymbol(String raw) {
         if (raw == null) return "";
         String s = raw.trim().toUpperCase(Locale.US);
         if ("SPX".equals(s) || "^SPX".equals(s) || "GSPC".equals(s)) return "^GSPC";
         String mapped = ChartFragment.FOREX_MAP.get(s);
-        return mapped != null ? mapped : s;
+        if (mapped != null) return mapped;
+        String crypto = ChartFragment.CRYPTO_MAP.get(s);
+        if (crypto != null) return crypto;
+        if (s.contains(":")) return s;
+        String yahoo = YahooQuoteFallback.toYahooSymbol(s);
+        return yahoo != null ? yahoo : s;
     }
 }

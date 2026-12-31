@@ -41,25 +41,10 @@
                     android:textStyle="bold"
                     android:letterSpacing="0.05" />
 
-                <TextView
-                    android:id="@+id/tvBestStrategy"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_pill_glow_gold"
-                    android:ellipsize="end"
-                    android:maxWidth="150dp"
-                    android:maxLines="1"
-                    android:paddingHorizontal="9dp"
-                    android:paddingVertical="5dp"
-                    android:text="Best setup: —"
-                    android:textColor="#FFD64A"
-                    android:textSize="10sp"
-                    android:textStyle="bold" />
-
                 <LinearLayout
                     android:id="@+id/closedDetailsToggle"
                     android:layout_width="wrap_content"
-                    android:layout_height="32dp"
+                    android:layout_height="48dp"
                     android:background="?attr/selectableItemBackground"
                     android:clickable="true"
                     android:focusable="true"
@@ -85,11 +70,34 @@
                 </LinearLayout>
             </LinearLayout>
 
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Your trades and their statistics. This is how you learn what really works."
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/tvBestStrategy"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_pill_glow_gold"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:paddingHorizontal="9dp"
+                android:paddingVertical="5dp"
+                android:text="Best setup: —"
+                android:textColor="@color/pf_ffb84d"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
-                android:layout_marginTop="12dp">
+                android:layout_marginTop="10dp">
 
                 <!-- Total P&L -->
                 <LinearLayout
@@ -345,6 +353,23 @@
 
             </LinearLayout>
 
+            <!-- Shown once a trade has a time horizon. -->
+            <HorizontalScrollView
+                android:id="@+id/horizonFilterScroll"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:scrollbars="none"
+                android:visibility="gone">
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/horizonFilter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:selectionRequired="true"
+                    app:singleLine="true"
+                    app:singleSelection="true" />
+            </HorizontalScrollView>
         </LinearLayout>
 
         <!-- RecyclerView -->

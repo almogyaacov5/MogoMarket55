@@ -78,6 +78,30 @@ final class JournalInsightsDialog {
         StringBuilder aiContext = new StringBuilder("Closed trades: " + closed.size());
 
         section(ctx, box, "By setup", bySetup, text, sub, gain, loss, d, aiContext);
+        Map<String, Group> byHorizon = new LinkedHashMap<>();
+        for (TradePlan.HorizonStats s : TradePlan.byHorizon(closed)) {
+            Group g = new Group();
+            g.trades = s.trades;
+            g.wins = s.wins;
+            g.pnl = s.totalPnl;
+            byHorizon.put(TradePlan.horizonLabel(s.horizon), g);
+        }
+        section(ctx, box, "By time horizon", byHorizon, text, sub, gain, loss, d, aiContext);
+        double[] ratio = TradePlan.averageRatio(closed);
+        if (ratio[1] > 0) {
+            TextView planned = new TextView(ctx);
+            planned.setText(AppLanguage.tr("Average planned risk/reward") + ": \u200E"
+                    + TradePlan.ratioText(ratio[0]) + "\u200E\n"
+                    + AppLanguage.tr(String.format(Locale.US, "Based on %d trades with a plan",
+                    (int) ratio[1])) + (ratio[1] < 5 ? ". "
+                    + AppLanguage.tr("Too few trades to learn from yet.") : ""));
+            planned.setTextSize(13);
+            planned.setTextColor(text);
+            planned.setPadding(0, (int) (14 * d), 0, 0);
+            box.addView(planned);
+            aiContext.append("\n\nAverage planned risk/reward 1:")
+                    .append(String.format(Locale.US, "%.2f (%d trades)", ratio[0], (int) ratio[1]));
+        }
         section(ctx, box, "By mood (tag it when editing a trade)", byMood, text, sub, gain, loss,
                 d, aiContext);
         section(ctx, box, "By exit reason", byExit, text, sub, gain, loss, d, aiContext);

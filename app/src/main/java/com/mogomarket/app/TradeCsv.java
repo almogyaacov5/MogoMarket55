@@ -7,7 +7,10 @@ public class TradeCsv {
 
     public static String exportTrades(List<StockData> trades) {
         StringBuilder sb = new StringBuilder();
-        sb.append("\"id\",\"symbol\",\"buy_price\",\"sell_price\",\"amount\",\"entry_fees\",\"exit_fees\",\"taxes\",\"exit_reason\",\"strategy\",\"notes\",\"opened_at\",\"closed_at\",\"missed_pnl\",\"sector\",\"mood\"\n");
+        sb.append("\"id\",\"symbol\",\"buy_price\",\"sell_price\",\"amount\",\"entry_fees\",\"exit_fees\",\"taxes\",\"exit_reason\",\"strategy\",\"notes\",\"opened_at\",\"closed_at\",\"missed_pnl\",\"sector\",\"mood\","
+                // Added later, always at the end, so older files and other tools keep working.
+                + "\"setup_reason\",\"planned_entry\",\"stop_loss\",\"target\",\"target_reason\","
+                + "\"time_horizon\",\"risk_reward\",\"entry_strategy\"\n");
         if (trades != null) {
             for (StockData t : trades) {
                 sb.append("\"").append(escape(t.closedTradeId)).append("\",");
@@ -25,7 +28,18 @@ public class TradeCsv {
                 sb.append("\"").append(t.closedAt).append("\",");
                 sb.append("\"").append(t.missedProfitLoss).append("\",");
                 sb.append("\"").append(escape(t.sector)).append("\",");
-                sb.append("\"").append(escape(t.moodTag)).append("\"\n");
+                sb.append("\"").append(escape(t.moodTag)).append("\"");
+                double ratio = TradePlan.numbers(t).ratio();
+                for (String value : new String[]{t.setupReason,
+                        t.plannedEntryPrice == null ? "" : String.valueOf(t.plannedEntryPrice),
+                        t.stopLossPrice > 0 ? String.valueOf(t.stopLossPrice) : "",
+                        t.targetPrice > 0 ? String.valueOf(t.targetPrice) : "",
+                        t.targetReason, t.timeHorizon,
+                        Double.isNaN(ratio) ? "" : String.format(java.util.Locale.US, "%.2f", ratio),
+                        t.entryStrategy}) {
+                    sb.append(",\"").append(escape(value)).append("\"");
+                }
+                sb.append("\n");
             }
         }
         return sb.toString();
@@ -60,9 +74,24 @@ public class TradeCsv {
                 trade.sector = "Other";
             }
             if (cols.size() > 15) trade.moodTag = cols.get(15);
+            // Columns 16-23 are the trade plan; a missing or bad value leaves the field empty.
+            // Column 22 (risk_reward) is calculated, never read.
+            trade.setupReason = TradePlan.clean(column(cols, 16));
+            double planned = TradePlan.price(column(cols, 17));
+            trade.plannedEntryPrice = planned > 0 ? (Double) planned : null;
+            trade.stopLossPrice = (float) Math.max(0, parseDouble(column(cols, 18)));
+            trade.targetPrice = (float) Math.max(0, parseDouble(column(cols, 19)));
+            trade.targetReason = TradePlan.clean(column(cols, 20));
+            String horizon = column(cols, 21).trim();
+            trade.timeHorizon = TradePlan.horizonLabel(horizon) == null ? null : horizon;
+            trade.entryStrategy = TradePlan.clean(column(cols, 23));
             list.add(trade);
         }
         return list;
+    }
+
+    private static String column(List<String> cols, int index) {
+        return cols.size() > index ? cols.get(index) : "";
     }
 
     private static String escape(String s) {

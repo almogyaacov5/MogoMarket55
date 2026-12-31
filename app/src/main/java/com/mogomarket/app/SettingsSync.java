@@ -44,8 +44,11 @@ import java.util.regex.Pattern;
  */
 final class SettingsSync {
 
+    /** The lines drawn on the charts, by symbol. */
+    private static final String DRAWINGS = "chart_drawings";
     /** The preference files that hold settings. */
-    private static final String[] FILES = {"app_prefs", StockMetrics.PREFS_NAME, "position_size_prefs"};
+    private static final String[] FILES = {"app_prefs", StockMetrics.PREFS_NAME, "position_size_prefs",
+            DRAWINGS};
     /** Remembers (on this phone only, outside the cloud backup) which account was synced. */
     private static final String STATE_PREFS = "settings_sync_state";
     private static final String KEY_UID = "uid";
@@ -81,7 +84,7 @@ final class SettingsSync {
         });
         for (String file : FILES) {
             SharedPreferences.OnSharedPreferenceChangeListener listener = (prefs, key) -> {
-                if (key != null && included(key) && !applying) scheduleUpload();
+                if (key != null && (DRAWINGS.equals(file) || included(key)) && !applying) scheduleUpload();
             };
             application.getSharedPreferences(file, Context.MODE_PRIVATE)
                     .registerOnSharedPreferenceChangeListener(listener);
@@ -98,6 +101,7 @@ final class SettingsSync {
                 || k.equals("portfolio_value_usd") || k.equals("usd_ils_rate")
                 || k.equals("funds_total_ils")
                 || k.startsWith("fund_update_seen_")
+                || k.startsWith("onboarding_") // about this phone, not the account
                 || k.startsWith("daily_email_last_")
                 || k.startsWith("daily_summary_last_")
                 || k.contains("token") || k.contains("password") || k.contains("secret"));
@@ -160,12 +164,29 @@ final class SettingsSync {
             for (Map.Entry<String, ?> e : app.getSharedPreferences(file, Context.MODE_PRIVATE)
                     .getAll().entrySet()) {
                 String encoded = encode(e.getValue());
-                if (encoded != null && included(e.getKey())) values.put(e.getKey(), encoded);
+                if (encoded == null) continue;
+                // A symbol such as BINANCE:BTCUSDT or BRK.B is not a legal database key.
+                if (DRAWINGS.equals(file)) values.put(symbolKey(e.getKey()), encoded);
+                else if (included(e.getKey())) values.put(e.getKey(), encoded);
             }
             if (!values.isEmpty()) all.put(file, values);
         }
         if (all.isEmpty()) return;
         settingsRef(uid).setValue(all);
+    }
+
+    static String symbolKey(String symbol) {
+        return java.util.Base64.getUrlEncoder().withoutPadding()
+                .encodeToString(symbol.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    static String symbolFrom(String key) {
+        try {
+            return new String(java.util.Base64.getUrlDecoder().decode(key),
+                    java.nio.charset.StandardCharsets.UTF_8);
+        } catch (IllegalArgumentException e) {
+            return key;
+        }
     }
 
     /** Copies the saved settings onto the phone; true when anything was written. */
@@ -181,7 +202,9 @@ final class SettingsSync {
                 for (DataSnapshot item : saved.getChildren()) {
                     String key = item.getKey();
                     String value = item.getValue(String.class);
-                    if (key == null || value == null || !included(key)) continue;
+                    if (key == null || value == null) continue;
+                    if (DRAWINGS.equals(file)) key = symbolFrom(key);
+                    else if (!included(key)) continue;
                     if (decode(editor, key, value)) wrote = true;
                 }
                 editor.commit();
