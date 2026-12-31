@@ -74,6 +74,7 @@ public class PortfolioAddStockFragment extends Fragment {
         }
     }
 
+    private TradePlanForm plan;
     private EditText editBuyPrice, editTargetPrice, editStopLoss, editTradeAmount,
             editShares, editEntryFees, editNotes;
     private Button btnAddStock;
@@ -126,9 +127,10 @@ public class PortfolioAddStockFragment extends Fragment {
         spinnerStrategy = v.findViewById(R.id.spinnerStrategy);
         spinnerSector = v.findViewById(R.id.spinnerSector);
         editBuyPrice    = v.findViewById(R.id.editBuyPrice);
-        editTargetPrice = v.findViewById(R.id.editTargetPrice);
-        editStopLoss    = v.findViewById(R.id.editStopLoss);
-        StopLossHint.attach(editBuyPrice, editStopLoss, v.findViewById(R.id.stopLossHint));
+        plan = new TradePlanForm(requireContext(), null, editBuyPrice, false);
+        ((ViewGroup) v.findViewById(R.id.tradePlanContainer)).addView(plan.view);
+        editTargetPrice = plan.target;
+        editStopLoss    = plan.stop;
         editTradeAmount = v.findViewById(R.id.editTradeAmount);
         editShares      = v.findViewById(R.id.editShares);
         editEntryFees = v.findViewById(R.id.editEntryFees);
@@ -212,6 +214,7 @@ public class PortfolioAddStockFragment extends Fragment {
         spinnerStrategy = null;
         spinnerSector = null;
         editBuyPrice = null;
+        plan = null;
         editTargetPrice = null;
         editStopLoss = null;
         editTradeAmount = null;
@@ -244,7 +247,7 @@ public class PortfolioAddStockFragment extends Fragment {
                 dark ? 0xFF263247 : 0xFFE2E8F0);
         cardView.setBackground(cardBackground);
         for (EditText input : new EditText[]{
-                editTicker, editBuyPrice, editTargetPrice, editStopLoss, editTradeAmount, editShares,
+                editTicker, editBuyPrice, editTradeAmount, editShares,
                 editEntryFees, editNotes
         }) {
             GradientDrawable fieldBackground = new GradientDrawable();
@@ -598,8 +601,6 @@ public class PortfolioAddStockFragment extends Fragment {
     private void addStock() {
         String ticker  = editTicker.getText().toString().trim();
         String priceStr  = editBuyPrice.getText().toString().trim();
-        String targetStr = editTargetPrice.getText().toString().trim();
-        String stopLossStr = editStopLoss.getText().toString().trim();
         String amountStr = editTradeAmount.getText().toString().trim();
         String sharesStr = editShares.getText().toString().trim();
         String feesStr = editEntryFees.getText().toString().trim();
@@ -630,36 +631,8 @@ public class PortfolioAddStockFragment extends Fragment {
             return;
         }
 
-        float targetPrice = 0;
-        if (!targetStr.isEmpty()) {
-            try { targetPrice = Float.parseFloat(targetStr); }
-            catch (NumberFormatException e) {
-                AppLanguage.toast(getContext(), "Invalid target price", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            if (!Float.isFinite(targetPrice) || targetPrice < 0) {
-                AppLanguage.toast(getContext(), "Enter a valid target price", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            if (targetPrice > 0 && targetPrice <= price) {
-                AppLanguage.toast(getContext(), "Target price must be above entry price", Toast.LENGTH_SHORT).show();
-                return;
-            }
-        }
-
-        float stopLossPrice = 0;
-        if (!stopLossStr.isEmpty()) {
-            try { stopLossPrice = Float.parseFloat(stopLossStr); }
-            catch (NumberFormatException e) {
-                AppLanguage.toast(getContext(), "Invalid stop loss price", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            if (!Float.isFinite(stopLossPrice) || stopLossPrice <= 0 || stopLossPrice >= price) {
-                AppLanguage.toast(getContext(), "Stop loss must be above 0 and below entry price",
-                        Toast.LENGTH_SHORT).show();
-                return;
-            }
-        }
+        // Prices that do not add up only show a warning in the plan; the trade can still be saved.
+        if (!plan.validate()) return;
 
         double tradeAmount = 0;
         double shares = 0;
@@ -747,8 +720,7 @@ public class PortfolioAddStockFragment extends Fragment {
         data.tradeAmount = tradeAmount;
         data.shares = shares;
         data.entryFees = entryFees;
-        data.targetPrice = targetPrice;
-        data.stopLossPrice = stopLossPrice;
+        plan.saveTo(data);
         data.openedAt = selectedOpenedAt;
         data.notes       = entryRulesSummary.isEmpty() ? notes
                 : (notes.isEmpty() ? entryRulesSummary : notes + "\n" + entryRulesSummary);

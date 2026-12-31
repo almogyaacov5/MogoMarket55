@@ -32,6 +32,10 @@ public class ClosedTradesAdapter extends RecyclerView.Adapter<ClosedTradesAdapte
     }
 
     private final List<StockData> closedTrades;
+    /** Null shows every trade. The statistics always cover all of them. */
+    private String horizonFilter;
+    private List<StockData> filtered;
+    private OnTradeEditListener detailsListener;
     private final OnTradeEditListener editListener;
     private OnTradeDeleteListener deleteListener;
     private OnTradeScreenshotsListener screenshotsListener;
@@ -48,6 +52,27 @@ public class ClosedTradesAdapter extends RecyclerView.Adapter<ClosedTradesAdapte
     // ⭐ חדש — setter לשווי תיק כולל
     public void setPortfolioValue(double value) {
         this.totalPortfolioValue = value;
+        notifyDataSetChanged();
+    }
+
+    void setDetailsListener(OnTradeEditListener listener) {
+        detailsListener = listener;
+    }
+
+    void setHorizonFilter(String horizon) {
+        horizonFilter = horizon;
+        refresh();
+    }
+
+    /** Call after the list of trades changed. */
+    void refresh() {
+        filtered = null;
+        if (horizonFilter != null) {
+            filtered = new java.util.ArrayList<>();
+            for (StockData t : closedTrades) {
+                if (horizonFilter.equals(t.timeHorizon)) filtered.add(t);
+            }
+        }
         notifyDataSetChanged();
     }
 
@@ -99,7 +124,7 @@ public class ClosedTradesAdapter extends RecyclerView.Adapter<ClosedTradesAdapte
 
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-        StockData trade = closedTrades.get(position);
+        StockData trade = (filtered != null ? filtered : closedTrades).get(position);
         Context ctx = holder.itemView.getContext();
 
         int bgCard        = ctx.getColor(R.color.bg_card);
@@ -172,6 +197,10 @@ public class ClosedTradesAdapter extends RecyclerView.Adapter<ClosedTradesAdapte
         } else {
             holder.strategyTagText.setVisibility(View.GONE);
         }
+        bindPlanChips(holder.planChips, trade);
+        holder.itemView.setOnClickListener(detailsListener == null ? null
+                : v -> detailsListener.onEditTrade(trade));
+        holder.itemView.setClickable(detailsListener != null);
         holder.sectorText.setText("Sector: "
                 + (trade.sector == null || trade.sector.trim().isEmpty()
                 ? "Other" : trade.sector.trim()));
@@ -248,6 +277,8 @@ public class ClosedTradesAdapter extends RecyclerView.Adapter<ClosedTradesAdapte
             holder.percentOfPortfolioText.setVisibility(View.GONE);
         }
 
+        AppLanguage.translateTree(holder.itemView);
+
         int actionVisibility = readOnly ? View.GONE : View.VISIBLE;
         holder.editButton.setVisibility(actionVisibility);
         holder.screenshotsButton.setVisibility(actionVisibility);
@@ -268,6 +299,45 @@ public class ClosedTradesAdapter extends RecyclerView.Adapter<ClosedTradesAdapte
         });
     }
 
+    private static void bindPlanChips(com.google.android.material.chip.ChipGroup group,
+                                      StockData trade) {
+        group.removeAllViews();
+        String horizon = TradePlan.horizonLabel(trade.timeHorizon);
+        if (horizon != null) chip(group, AppLanguage.tr(horizon), AppLanguage.tr("Time horizon"));
+        // Only a plan that says where to enter, stop and take profit has a ratio.
+        double ratio = TradePlan.numbers(trade).ratio();
+        if (!Double.isNaN(ratio)) {
+            chip(group, "\u200ER:R " + TradePlan.ratioText(ratio).replace(" ", ""),
+                    AppLanguage.tr("Risk/Reward"));
+        }
+        if (trade.stopLossPrice > 0) price(group, "Stop", trade.stopLossPrice);
+        if (trade.targetPrice > 0) price(group, "Target", trade.targetPrice);
+        group.setVisibility(group.getChildCount() == 0 ? View.GONE : View.VISIBLE);
+    }
+
+    private static void price(com.google.android.material.chip.ChipGroup group, String name,
+                              double value) {
+        chip(group, AppLanguage.tr(name) + " \u200E" + String.format(Locale.US, "%.2f", value)
+                + "\u200E", AppLanguage.tr(name));
+    }
+
+    private static void chip(com.google.android.material.chip.ChipGroup group, String text,
+                             String description) {
+        Context ctx = group.getContext();
+        TextView chip = new TextView(ctx);
+        chip.setText(text);
+        chip.setContentDescription(description + " " + text);
+        chip.setTextSize(12);
+        chip.setMaxLines(1);
+        chip.setTextColor(ctx.getColor(R.color.text_primary));
+        chip.setPadding(Ui.dp(ctx, 10), Ui.dp(ctx, 4), Ui.dp(ctx, 10), Ui.dp(ctx, 4));
+        GradientDrawable pill = new GradientDrawable();
+        pill.setCornerRadius(Ui.dp(ctx, 100));
+        pill.setStroke(Ui.dp(ctx, 1), ctx.getColor(R.color.colorBorder));
+        chip.setBackground(pill);
+        group.addView(chip);
+    }
+
     private String formatExitReason(String reason) {
         if ("HIT_TP".equals(reason)) return "Hit TP";
         if ("HIT_SL".equals(reason)) return "Hit SL";
@@ -278,6 +348,7 @@ public class ClosedTradesAdapter extends RecyclerView.Adapter<ClosedTradesAdapte
 
     @Override
     public int getItemCount() {
+        if (filtered != null) return filtered.size();
         return closedTrades != null ? closedTrades.size() : 0;
     }
 
@@ -285,6 +356,7 @@ public class ClosedTradesAdapter extends RecyclerView.Adapter<ClosedTradesAdapte
         TextView symbolInitial, symbolText, tradeDateText;
         TextView exitReasonText, holdingDurationText;
         TextView strategyTagText;
+        com.google.android.material.chip.ChipGroup planChips;
         TextView sectorText;
         TextView missedPnlText;
         TextView pnlView, percentText;
@@ -306,6 +378,7 @@ public class ClosedTradesAdapter extends RecyclerView.Adapter<ClosedTradesAdapte
             tradeDateText = itemView.findViewById(R.id.tradeDateText);
             exitReasonText = itemView.findViewById(R.id.tradeExitReason);
             holdingDurationText = itemView.findViewById(R.id.tradeHoldingDuration);
+            planChips = itemView.findViewById(R.id.tradePlanChips);
             strategyTagText = itemView.findViewById(R.id.tradeStrategyTag);
             sectorText = itemView.findViewById(R.id.tradeSector);
             missedPnlText = itemView.findViewById(R.id.tradeMissedPnl);

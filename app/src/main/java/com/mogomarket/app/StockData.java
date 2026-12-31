@@ -28,6 +28,17 @@ public class StockData {
     public String exitReason;
     /** Journal: emotional state when the trade was taken (FOMO, Disciplined...). */
     public String moodTag;
+    // Trade plan. All optional; empty on every trade saved before it existed. The stop loss and
+    // the target price above are part of the plan too.
+    /** Why the user entered: the setup they saw. Next to strategyTag, which is a fixed list. */
+    public String setupReason;
+    /** The price the user planned to enter at. Never mixed with the real buyPrice. */
+    public Double plannedEntryPrice;
+    public String targetReason;
+    /** DAY_TRADE, SWING or INVESTMENT. */
+    public String timeHorizon;
+    /** The entry strategy in the user's own words. */
+    public String entryStrategy;
     public java.util.List<String> screenshotPaths;
     public java.util.List<String> screenshotUrls;
     public Double missedProfitLoss;
@@ -111,6 +122,13 @@ public class StockData {
                 ? second.strategyTag : first.strategyTag;
         combined.sector = second.sector != null && !second.sector.trim().isEmpty()
                 ? second.sector : first.sector;
+        combined.moodTag = later(first.moodTag, second.moodTag);
+        combined.setupReason = later(first.setupReason, second.setupReason);
+        combined.plannedEntryPrice = second.plannedEntryPrice != null
+                ? second.plannedEntryPrice : first.plannedEntryPrice;
+        combined.targetReason = later(first.targetReason, second.targetReason);
+        combined.timeHorizon = later(first.timeHorizon, second.timeHorizon);
+        combined.entryStrategy = later(first.entryStrategy, second.entryStrategy);
         combined.screenshotPaths = combineList(first.screenshotPaths, second.screenshotPaths);
         combined.screenshotUrls = combineList(first.screenshotUrls, second.screenshotUrls);
         combined.sellPrice = includeSellPrice
@@ -120,6 +138,33 @@ public class StockData {
         combined.dailyProfitLoss = first.dailyProfitLoss;
         combined.dailyProfitLossPercent = first.dailyProfitLossPercent;
         return combined;
+    }
+
+    private static String later(String first, String second) {
+        return second != null && !second.trim().isEmpty() ? second : first;
+    }
+
+    /** Only the filled plan fields, for a record that is not a trade of its own. */
+    java.util.Map<String, Object> planMap() {
+        java.util.Map<String, Object> map = new java.util.HashMap<>();
+        if (setupReason != null) map.put("setupReason", setupReason);
+        if (plannedEntryPrice != null) map.put("plannedEntryPrice", plannedEntryPrice);
+        if (stopLossPrice > 0) map.put("stopLossPrice", stopLossPrice);
+        if (targetPrice > 0) map.put("targetPrice", targetPrice);
+        if (targetReason != null) map.put("targetReason", targetReason);
+        if (timeHorizon != null) map.put("timeHorizon", timeHorizon);
+        if (entryStrategy != null) map.put("entryStrategy", entryStrategy);
+        return map;
+    }
+
+    void copyPlanFrom(StockData other) {
+        stopLossPrice = other.stopLossPrice;
+        targetPrice = other.targetPrice;
+        setupReason = other.setupReason;
+        plannedEntryPrice = other.plannedEntryPrice;
+        targetReason = other.targetReason;
+        timeHorizon = other.timeHorizon;
+        entryStrategy = other.entryStrategy;
     }
 
     static double calculateRiskRewardRatio(StockData trade) {

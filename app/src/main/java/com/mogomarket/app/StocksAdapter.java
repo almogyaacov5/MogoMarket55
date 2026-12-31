@@ -466,7 +466,6 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
                 ? stock.tradeAmount * currentPrice / stock.buyPrice : 0;
         double shareCount = stock.shares > 0 ? stock.shares
                 : stock.buyPrice > 0 ? stock.tradeAmount / stock.buyPrice : 0;
-        double riskReward = StockData.calculateRiskRewardRatio(stock);
         String openedDate = stock.openedAt > 0
                 ? android.text.format.DateFormat.getDateFormat(context)
                         .format(new Date(stock.openedAt)) : "Not set";
@@ -499,14 +498,6 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
                 String.format(Locale.US, "%+.2f%%", changePercent));
         addTradeDetailRow(context, details, "Entry price",
                 String.format(Locale.US, "$%.2f", stock.buyPrice));
-        addTradeDetailRow(context, details, "Target price",
-                stock.targetPrice > 0 ? String.format(Locale.US, "$%.2f", stock.targetPrice) : "—");
-        double stopPercent = StockData.stopLossPercent(stock.buyPrice, stock.stopLossPrice);
-        addTradeDetailRow(context, details, "Stop loss",
-                stock.stopLossPrice <= 0 ? "—"
-                        : String.format(Locale.US, "$%.2f", stock.stopLossPrice)
-                        + (Double.isNaN(stopPercent) ? ""
-                        : String.format(Locale.US, " (%+.2f%%)", stopPercent)));
         addTradeDetailRow(context, details, "Shares",
                 shareCount > 0 ? String.format(Locale.US, "%.4f", shareCount) : "—");
         addTradeDetailRow(context, details, "Invested",
@@ -525,9 +516,6 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
                 String.format(Locale.US, "$%.2f", stock.entryFees));
         addTradeDetailRow(context, details, "Exit fees / taxes",
                 String.format(Locale.US, "$%.2f / $%.2f", stock.exitFees, stock.taxes));
-        addTradeDetailRow(context, details, "Risk / reward",
-                Double.isFinite(riskReward)
-                        ? String.format(Locale.US, "1:%.2f", riskReward) : "—");
         addTradeDetailRow(context, details, "Sector",
                 stock.sector == null || stock.sector.trim().isEmpty()
                         ? "Other" : stock.sector.trim());
@@ -548,12 +536,17 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
             screenshotCount = Math.max(screenshotCount, stock.screenshotUrls.size());
         }
         addTradeDetailRow(context, details, "Screenshots", String.valueOf(screenshotCount));
+        AlertDialog[] shown = new AlertDialog[1];
+        details.addView(TradePlanForm.details(context, stock, () -> {
+            if (shown[0] != null) shown[0].dismiss();
+            showEditDialog(context, stock, true);
+        }));
 
         ScrollView scrollView = new ScrollView(context);
         scrollView.setFillViewport(false);
         scrollView.addView(details);
 
-        new LAlertDialogBuilder(context)
+        shown[0] = new LAlertDialogBuilder(context)
                 .setTitle(displaySymbol + " · Trade details")
                 .setView(scrollView)
                 .setPositiveButton("View chart",
@@ -968,6 +961,10 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
     // ========================= EDIT DIALOG =========================
 
     private void showEditDialog(Context context, StockData stock) {
+        showEditDialog(context, stock, false);
+    }
+
+    private void showEditDialog(Context context, StockData stock, boolean openPlan) {
         AlertDialog.Builder builder = new LAlertDialogBuilder(context);
         boolean isCrypto = CryptoHelper.isCryptoSymbol(stock.symbol);
         builder.setTitle("\u270f\ufe0f Edit " + (isCrypto ? CryptoHelper.getShortName(stock.symbol) : stock.symbol));
@@ -996,20 +993,6 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
         EditText etAmount = makeEditText(context, InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         etAmount.setText(stock.tradeAmount > 0 ? String.format(Locale.US, "%.2f", stock.tradeAmount) : "");
         layout.addView(etAmount);
-
-        layout.addView(makeLabel(context, "Target Price ($) - optional"));
-        EditText etTarget = makeEditText(context, InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        etTarget.setText(stock.targetPrice > 0 ? String.format(Locale.US, "%.2f", stock.targetPrice) : "");
-        layout.addView(etTarget);
-
-        layout.addView(makeLabel(context, "Stop Loss ($) - optional"));
-        EditText etStopLoss = makeEditText(context, InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        etStopLoss.setText(stock.stopLossPrice > 0 ? String.format(Locale.US, "%.2f", stock.stopLossPrice) : "");
-        layout.addView(etStopLoss);
-        TextView stopLossHint = new TextView(context);
-        stopLossHint.setTextColor(context.getColor(R.color.text_secondary));
-        layout.addView(stopLossHint);
-        StopLossHint.attach(etBuyPrice, etStopLoss, stopLossHint);
 
         layout.addView(makeLabel(context, "Entry Fees ($)"));
         EditText etEntryFees = makeEditText(context,
@@ -1057,7 +1040,7 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
         strategySpinner.setSelection(Math.max(0, strategyPosition));
         layout.addView(strategySpinner);
 
-        layout.addView(makeLabel(context, "Notes / Trade Reason - optional"));
+        layout.addView(makeLabel(context, "Notes - optional"));
         EditText etNotes = makeEditText(context, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         etNotes.setLines(2);
         etNotes.setMaxLines(3);
@@ -1078,9 +1061,14 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
         sectorSpinner.setSelection(Math.max(0, sectorPosition));
         layout.addView(sectorSpinner);
 
-        builder.setView(layout);
+        TradePlanForm plan = new TradePlanForm(context, stock, etBuyPrice, openPlan);
+        layout.addView(plan.view);
 
-        builder.setPositiveButton("Save", (dialog, which) -> {
+        ScrollView scroll = new ScrollView(context);
+        scroll.addView(layout);
+        builder.setView(scroll);
+
+        android.content.DialogInterface.OnClickListener save = (dialog, which) -> {
             String rawSym = etSymbol.getText().toString().trim();
             String newSymbol = CryptoHelper.isCryptoSymbol(rawSym)
                     ? rawSym.trim()
@@ -1092,19 +1080,13 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
 
             float buyPrice;
             double tradeAmount;
-            float targetPrice;
-            float stopLossPrice;
             double entryFees;
             try {
                 String buyStr = etBuyPrice.getText().toString().trim();
                 String amountStr = etAmount.getText().toString().trim();
-                String targetStr = etTarget.getText().toString().trim();
-                String stopLossStr = etStopLoss.getText().toString().trim();
                 String entryFeesStr = etEntryFees.getText().toString().trim();
                 buyPrice = buyStr.isEmpty() ? 0f : Float.parseFloat(buyStr);
                 tradeAmount = amountStr.isEmpty() ? 0 : Double.parseDouble(amountStr);
-                targetPrice = targetStr.isEmpty() ? 0f : Float.parseFloat(targetStr);
-                stopLossPrice = stopLossStr.isEmpty() ? 0f : Float.parseFloat(stopLossStr);
                 entryFees = entryFeesStr.isEmpty() ? 0 : Double.parseDouble(entryFeesStr);
             } catch (NumberFormatException e) {
                 AppLanguage.toast(context, "Enter valid numeric trade values", Toast.LENGTH_SHORT).show();
@@ -1116,18 +1098,8 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
             if (Math.abs(buyPrice - stock.buyPrice) < 0.005f) buyPrice = stock.buyPrice;
             if (!Float.isFinite(buyPrice) || buyPrice <= 0
                     || !Double.isFinite(tradeAmount) || tradeAmount < 0
-                    || !Float.isFinite(targetPrice) || targetPrice < 0
-                    || !Float.isFinite(stopLossPrice) || stopLossPrice < 0
                     || !Double.isFinite(entryFees) || entryFees < 0) {
                 AppLanguage.toast(context, "Enter valid non-negative trade values", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            if (targetPrice > 0 && targetPrice <= buyPrice) {
-                AppLanguage.toast(context, "Target price must be above entry price", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            if (stopLossPrice > 0 && stopLossPrice >= buyPrice) {
-                AppLanguage.toast(context, "Stop loss must be below entry price", Toast.LENGTH_SHORT).show();
                 return;
             }
             if (selectedOpenDate.getTimeInMillis() > System.currentTimeMillis()) {
@@ -1140,8 +1112,7 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
             stock.name        = etName.getText().toString().trim();
             stock.buyPrice    = buyPrice;
             stock.tradeAmount = tradeAmount;
-            stock.targetPrice = targetPrice;
-            stock.stopLossPrice = stopLossPrice;
+            plan.saveTo(stock);
             stock.entryFees = entryFees;
             stock.openedAt = selectedOpenDate.getTimeInMillis();
             String selectedStrategy = strategySpinner.getSelectedItem().toString();
@@ -1153,10 +1124,11 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
             listener.onStockEdit(stock, oldSymbol);
             notifyDataSetChanged();
             notifyTotalInvested();
-        });
+        };
 
+        builder.setPositiveButton("Save", null);
         builder.setNegativeButton("Cancel", (dialog, which) -> dialog.cancel());
-        builder.show();
+        plan.saveButton(builder.show(), save);
     }
 
     // ========================= HELPERS =========================

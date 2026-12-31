@@ -366,6 +366,12 @@ final class AppLanguage {
         ViewTreeObserver observer = root.getViewTreeObserver();
         if (observer.isAlive()) {
             observer.addOnGlobalLayoutListener(() -> translateTree(root));
+            // Rows that scroll into a list are laid out by the list alone, without the event above.
+            Runnable afterScroll = () -> translateTree(root);
+            observer.addOnScrollChangedListener(() -> {
+                root.removeCallbacks(afterScroll);
+                root.postDelayed(afterScroll, 40);
+            });
         }
     }
 

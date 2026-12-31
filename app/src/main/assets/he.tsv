@@ -1467,3 +1467,44 @@ A live chart with drawing tools, indicators and price alerts from the menu.	גר
 About this screen	על המסך הזה
 Tap to change what the total includes	לחיצה משנה מה הסכום כולל
 Held: %d days	החזקה: %d ימים
+Trade plan	תוכנית מסחר
+Trade plan (optional)	תוכנית מסחר (אופציונלי)
+Why am I entering?	למה אני נכנס?
+The setup I identify	הסט אפ שאני מזהה
+At what price am I entering?	באיזה מחיר אני נכנס?
+Planned entry point	נקודת הכניסה המתוכננת
+Where do I understand I was wrong?	איפה אני מבין שטעיתי?
+What potential do I see?	מה הפוטנציאל שאני רואה?
+Why this target?	מדוע דווקא היעד הזה?
+What is the risk/reward ratio?	מה היחס בין הסיכון לסיכוי?
+Risk/Reward	יחס סיכון/סיכוי
+What is my time horizon?	מהו טווח הזמן שלי?
+Time horizon	טווח זמן
+Day trade	יומי
+Swing	סווינג
+Investment	השקעה
+Plan: %d/6	תוכנית: %d/6
+Fill entry, stop and target to see the ratio	מלאו כניסה, סטופ ויעד כדי לראות את היחס
+Stop loss is above the entry price	הסטופ גבוה ממחיר הכניסה
+Stop loss equals the entry price	הסטופ שווה למחיר הכניסה
+Target is below the entry price	היעד נמוך ממחיר הכניסה
+Target equals the entry price	היעד שווה למחיר הכניסה
+The potential reward is smaller than the risk, based on the numbers you entered	הסיכוי קטן מהסיכון לפי המספרים שהזנת
+Risk	סיכון
+Reward	סיכוי
+based on the buy price	לפי מחיר הקנייה
+My entry strategy, in my own words	אסטרטגיית הכניסה שלי, במילים שלי
+What has to happen before I enter, and how I enter	מה צריך לקרות לפני שנכנסים, ואיך נכנסים
+Enter a price above 0, or leave it empty	הזינו מחיר גדול מ-0, או השאירו ריק
+Please fill in:	נא למלא:
+No plan recorded for this trade yet	עדיין לא הוזנה תוכנית לעסקה זו
+Add a plan	הוספת תוכנית
+Edit plan	עריכת התוכנית
+Target	יעד
+Notes - optional	הערות - אופציונלי
+All	הכול
+By time horizon	לפי טווח זמן
+Average planned risk/reward	יחס סיכון/סיכוי מתוכנן ממוצע
+Based on %d trades with a plan	מבוסס על %d עסקאות עם תוכנית
+Too few trades to learn from yet.	עדיין מעט מדי עסקאות כדי ללמוד מהן.
+No trades in the journal yet. Record the first one or import from CSV, and statistics will start to appear. Write down why you entered, your stop and your target.	עדיין אין עסקאות ביומן. רשמו את הראשונה או ייבאו מ-CSV, ותתחילו לראות סטטיסטיקות. כתבו למה נכנסתם, מה הסטופ ומה היעד.
