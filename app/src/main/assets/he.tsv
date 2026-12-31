@@ -1412,3 +1412,50 @@ Start practicing	התחלת תרגול
 We couldn't find that. Try a symbol in English, for example NVDA, or a company name.	לא מצאנו את זה. נסו סימול באנגלית, למשל NVDA, או שם חברה.
 Replay the tour	הצגת סיור מחדש
 The welcome screen and a short tour of the main screens.	מסך הפתיחה וסיור קצר במסכים הראשיים.
+General	כללי
+English	English
+Expanded	פתוח
+Collapsed	סגור
+Opens on %s	נפתח ב: %s
+Theme	ערכת נושא
+Soft fades between screens	מעבר עדין בין מסכים
+ATR hidden	ATR מוסתר
+Volume: own pane	נפח: חלונית נפרדת
+Volume: on chart	נפח: על הגרף
+Last viewed	האחרון שנצפה
+Fixed: %s	קבוע: %s
+Always the same symbol	תמיד אותו סימול
+Symbol, for example SPY	סימול, למשל SPY
+A dashed line at the latest price	קו מקווקו במחיר האחרון
+Stocks only	מניות בלבד
+Stocks + long-term	מניות + טווח ארוך
+Long-term only	טווח ארוך בלבד
+Return: amount	תשואה: סכום
+Return: percent	תשואה: אחוז
+Watchlist & navigation	רשימת מעקב וניווט
+Tap opens Chart	לחיצה פותחת גרף
+Tap stays on the watchlist	לחיצה נשארת ברשימת המעקב
+Alerts & summaries	התראות וסיכומים
+Price alerts on	התראות מחיר פעילות
+Daily %d:%d	יומי %d:%d
+Weekly %s %d:%d	שבועי %s %d:%d
+All off	הכול כבוי
+Daily summary	סיכום יומי
+Tuesday through Saturday, after each US trading day	שלישי עד שבת, אחרי כל יום מסחר בארה"ב
+Daily summary enabled Tuesday through Saturday	הסיכום היומי הופעל, שלישי עד שבת
+Daily summary time	שעת הסיכום היומי
+Weekly summary	סיכום שבועי
+Uses the same content, language and recipient as the daily summary	משתמש באותם תוכן, שפה ונמען כמו הסיכום היומי
+Weekly summary day	יום הסיכום השבועי
+Weekly summary time	שעת הסיכום השבועי
+Summary content	תוכן הסיכום
+%d of %d	%d מתוך %d
+Send to	נשלח אל
+My account email	המייל של החשבון
+Send a summary now	שליחת סיכום עכשיו
+Account & about	חשבון ואודות
+Logged in as	מחוברים בתור
+Developer: MogoMarket Team  ·  Built with Firebase and Gemini AI	מפתח: צוות MogoMarket  ·  נבנה עם Firebase ו-Gemini AI
+Allow MogoMarket to schedule exact alarms so the email can be sent at %s.	אפשרו ל-MogoMarket לתזמן התראות מדויקות כדי שהמייל יישלח ב-%s.
+Shown	מוצג
+Tap the total to change what it adds up.	לחיצה על הסכום הכולל משנה מה הוא כולל.

@@ -76,6 +76,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
     private View heroProfitPill;
     private AssetsCardAdapter assetsCard;
     private EmptyState.Row emptyState;
+    private static final String PREF_HERO_TIP_SEEN = "hero_tap_tip_seen";
     private ValueEventListener fundsListener;
     private AssetsOverview assets; // null until loaded
     private double heroStocksUsd, heroDailyPnl, heroDailyPct, heroUsdIls;
@@ -146,8 +147,22 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         tvHeroTitle = view.findViewById(R.id.tvHeroTitle);
         tvHeroProfitLabel = view.findViewById(R.id.tvHeroProfitLabel);
         heroProfitPill = view.findViewById(R.id.heroProfitPill);
-        heroProfitPill.setOnClickListener(v -> chooseReturnPeriod());
+        // The label opens the list of periods; the numbers themselves swap which one is big.
+        ((View) tvHeroProfitLabel.getParent()).setOnClickListener(v -> chooseReturnPeriod());
+        heroProfitPill.setOnClickListener(v -> {
+            prefs().edit().putBoolean(PREF_RETURN_AMOUNT_BIG,
+                    !prefs().getBoolean(PREF_RETURN_AMOUNT_BIG, true)).apply();
+            applyReturnEmphasis();
+        });
         tvHeroTitle.setOnClickListener(v -> showHeroChooser());
+        tvPortfolioValue.setOnClickListener(v -> {
+            AssetsOverview.HeroMode[] modes = AssetsOverview.HeroMode.values();
+            int now = AssetsOverview.parseMode(
+                    prefs().getString(AssetsOverview.PREF_HERO_MODE, "")).ordinal();
+            prefs().edit().putString(AssetsOverview.PREF_HERO_MODE,
+                    modes[(now + 1) % modes.length].name()).apply();
+            renderHero();
+        });
         heroUsdIls = prefs().getFloat(FundsFragment.PREF_USD_ILS, 0f);
         loadUsdIls();
 
@@ -177,6 +192,12 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
             showCashDialog();
             return true;
         });
+
+        if (!prefs().getBoolean(PREF_HERO_TIP_SEEN, false) && !Onboarding.isShowing()) {
+            prefs().edit().putBoolean(PREF_HERO_TIP_SEEN, true).apply();
+            AppLanguage.toast(getContext(), "Tap the total to change what it adds up.",
+                    Toast.LENGTH_LONG).show();
+        }
 
         FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
         if (currentUser != null) {

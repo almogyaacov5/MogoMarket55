@@ -1,6 +1,5 @@
 package com.mogomarket.app;
 
-import android.app.AlertDialog;
 import android.widget.EditText;
 import android.app.ProgressDialog;
 import android.app.TimePickerDialog;
@@ -22,8 +21,6 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.fragment.app.Fragment;
 
-import com.google.android.material.button.MaterialButton;
-import com.google.android.material.switchmaterial.SwitchMaterial;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.database.FirebaseDatabase;
@@ -47,311 +44,54 @@ public class SettingsFragment extends Fragment {
                                 Toast.LENGTH_LONG).show();
                     });
 
-    private MaterialButton btnThemeToggle;
-    private TextView tvThemeStatus;
     private static final String PREFS_NAME       = PriceAlertScheduler.PREFS_NAME;
     private static final String KEY_THEME        = "dark_mode";
     private static final String KEY_PRICE_ALERTS = PriceAlertScheduler.KEY_ENABLED;
     private static final String KEY_DAILY_EMAIL  = DailySummaryEmailService.KEY_ENABLED;
-    private boolean isDark;
     private SharedPreferences prefs;
 
+    private SettingsRows rows;
+
+    /** Any change, here or in another screen, updates every value and summary on this one. */
     private final SharedPreferences.OnSharedPreferenceChangeListener prefListener =
             (sharedPreferences, key) -> {
-                if (KEY_THEME.equals(key)) {
-                    isDark = sharedPreferences.getBoolean(KEY_THEME, true);
-                    updateThemeUI(isDark);
-                }
+                if (rows != null) rows.refresh();
             };
+
+    // ─── The page ─────────────────────────────────────────────────────────────
 
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater,
                              @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
-
         View v = inflater.inflate(R.layout.fragment_settings, container, false);
-        // ❌ הוסר: v.setBackgroundColor(...)
-
         prefs = requireActivity().getSharedPreferences(PREFS_NAME, 0);
+        scrollView = v.findViewById(R.id.settingsScroll);
+        rows = new SettingsRows(requireContext());
 
-        btnThemeToggle = v.findViewById(R.id.btnThemeToggle);
-        tvThemeStatus  = v.findViewById(R.id.tvThemeStatus);
-
-        isDark = prefs.getBoolean(KEY_THEME, true);
-        updateThemeUI(isDark);
-
-        if (btnThemeToggle != null) {
-            btnThemeToggle.setOnClickListener(view -> {
-                isDark = !isDark;
-                prefs.edit().putBoolean(KEY_THEME, isDark).apply();
-                AppCompatDelegate.setDefaultNightMode(
-                        isDark ? AppCompatDelegate.MODE_NIGHT_YES
-                                : AppCompatDelegate.MODE_NIGHT_NO);
-                updateThemeUI(isDark);
-                applyThemeToView(requireView(), isDark);  // ✅ צבעים בלי recreate
-            });
-        }
-
-        // Screen transitions and entrance animations
-        SwitchMaterial switchPriceLine = v.findViewById(R.id.switchPriceLine);
-        if (switchPriceLine != null) {
-            android.content.SharedPreferences appPrefs = requireContext()
-                    .getSharedPreferences(MainActivity.PREFS_NAME, android.content.Context.MODE_PRIVATE);
-            switchPriceLine.setChecked(appPrefs.getBoolean(ChartFragment.KEY_PRICE_LINE, true));
-            switchPriceLine.setOnCheckedChangeListener((btn, isChecked) ->
-                    appPrefs.edit().putBoolean(ChartFragment.KEY_PRICE_LINE, isChecked).apply());
-        }
-        SwitchMaterial switchTips = v.findViewById(R.id.switchTips);
-        if (switchTips != null) {
-            switchTips.setChecked(DidYouKnow.enabled(requireContext()));
-            switchTips.setOnCheckedChangeListener((btn, isChecked) ->
-                    DidYouKnow.setEnabled(requireContext(), isChecked));
-        }
-        SwitchMaterial switchScreenMotion = v.findViewById(R.id.switchScreenMotion);
-        if (switchScreenMotion != null) {
-            switchScreenMotion.setChecked(ScreenTransitions.enabled());
-            switchScreenMotion.setOnCheckedChangeListener((btn, isChecked) ->
-                    ScreenTransitions.setEnabled(requireContext(), isChecked));
-        }
-
-        // Watchlist navigation
-        SwitchMaterial switchWatchlistNav = v.findViewById(R.id.switchWatchlistNav);
-        if (switchWatchlistNav != null) {
-            switchWatchlistNav.setChecked(prefs.getBoolean(WatchlistFragment.KEY_WATCHLIST_NAV, true));
-            switchWatchlistNav.setOnCheckedChangeListener((btn, isChecked) ->
-                    prefs.edit().putBoolean(WatchlistFragment.KEY_WATCHLIST_NAV, isChecked).apply());
-        }
-
-        // Hide keyboard on add
-        SwitchMaterial switchHideKeyboard = v.findViewById(R.id.switchHideKeyboardOnAdd);
-        if (switchHideKeyboard != null) {
-            switchHideKeyboard.setChecked(prefs.getBoolean(WatchlistFragment.KEY_WATCHLIST_HIDE_KB, true));
-            switchHideKeyboard.setOnCheckedChangeListener((btn, isChecked) ->
-                    prefs.edit().putBoolean(WatchlistFragment.KEY_WATCHLIST_HIDE_KB, isChecked).apply());
-        }
-
-        // Price target alerts
-        SwitchMaterial switchPriceAlerts = v.findViewById(R.id.switchPriceAlerts);
-        if (switchPriceAlerts != null) {
-            boolean alertsEnabled = prefs.getBoolean(KEY_PRICE_ALERTS, false);
-            switchPriceAlerts.setChecked(alertsEnabled);
-            if (alertsEnabled) PriceAlertScheduler.schedule(requireContext());
-
-            switchPriceAlerts.setOnCheckedChangeListener((btn, isChecked) -> {
-                prefs.edit().putBoolean(KEY_PRICE_ALERTS, isChecked).apply();
-                ServerAlerts.refresh(requireContext());
-                if (isChecked) {
-                    PriceAlertScheduler.schedule(requireContext());
-                    AppLanguage.toast(requireContext(), "Price target alerts enabled", Toast.LENGTH_SHORT).show();
-                } else {
-                    PriceAlertScheduler.cancel(requireContext());
-                    AppLanguage.toast(requireContext(), "Price target alerts disabled", Toast.LENGTH_SHORT).show();
-                }
-            });
-        }
-
-        // Daily summary email
-        SwitchMaterial switchDailyEmail = v.findViewById(R.id.switchDailyEmail);
-        MaterialButton btnDailySummaryTime = v.findViewById(R.id.btnDailySummaryTime);
-        if (btnDailySummaryTime != null) {
-            updateDailySummaryTimeButton(btnDailySummaryTime);
-            btnDailySummaryTime.setOnClickListener(view -> {
-                int hour = prefs.getInt(DailySummaryEmailService.KEY_HOUR, 8);
-                int minute = prefs.getInt(DailySummaryEmailService.KEY_MINUTE, 0);
-                new TimePickerDialog(requireContext(), (picker, selectedHour, selectedMinute) -> {
-                    prefs.edit()
-                            .putInt(DailySummaryEmailService.KEY_HOUR, selectedHour)
-                            .putInt(DailySummaryEmailService.KEY_MINUTE, selectedMinute)
-                            .apply();
-                    updateDailySummaryTimeButton(btnDailySummaryTime);
-                    if (prefs.getBoolean(KEY_DAILY_EMAIL, false)) {
-                        DailySummaryEmailService.scheduleDailySummary(requireContext());
-                    }
-                }, hour, minute, true).show();
-            });
-        }
-        if (switchDailyEmail != null) {
-            boolean dailyEnabled = prefs.getBoolean(KEY_DAILY_EMAIL, false);
-            switchDailyEmail.setChecked(dailyEnabled);
-            if (dailyEnabled) DailySummaryEmailService.scheduleDailySummary(requireContext());
-
-            switchDailyEmail.setOnCheckedChangeListener((btn, isChecked) -> {
-                prefs.edit().putBoolean(KEY_DAILY_EMAIL, isChecked).apply();
-                if (isChecked) {
-                    DailySummaryEmailService.scheduleDailySummary(requireContext());
-                    AppLanguage.toast(requireContext(),
-                            "Daily summary enabled Monday through Saturday", Toast.LENGTH_LONG).show();
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        android.app.AlarmManager alarmManager =
-                                requireContext().getSystemService(android.app.AlarmManager.class);
-                        if (alarmManager != null && !alarmManager.canScheduleExactAlarms()) {
-                            int hour = prefs.getInt(DailySummaryEmailService.KEY_HOUR, 8);
-                            int minute = prefs.getInt(DailySummaryEmailService.KEY_MINUTE, 0);
-                            new LAlertDialogBuilder(requireContext())
-                                    .setTitle("Allow exact alarms")
-                                    .setMessage(String.format(Locale.getDefault(),
-                                            "Allow MogoMarket to schedule exact alarms so the email can be sent at %02d:%02d.",
-                                            hour, minute))
-                                    .setPositiveButton("Open settings", (dialog, which) -> {
-                                        Intent settingsIntent = new Intent(
-                                                Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-                                                Uri.parse("package:" + requireContext().getPackageName()));
-                                        startActivity(settingsIntent);
-                                    })
-                                    .setNegativeButton("Not now", null)
-                                    .show();
-                        }
-                    }
-                } else {
-                    DailySummaryEmailService.cancelDailySummary(requireContext());
-                    AppLanguage.toast(requireContext(), "Daily summary email disabled", Toast.LENGTH_SHORT).show();
-                }
-            });
-        }
-
-        // Daily summary: choose content + recipient
-        MaterialButton btnSummaryContent = v.findViewById(R.id.btnDailySummaryContent);
-        if (btnSummaryContent != null) {
-            btnSummaryContent.setOnClickListener(view -> showSummaryContentDialog());
-        }
-        MaterialButton btnSummaryLanguage = v.findViewById(R.id.btnDailySummaryLanguage);
-        if (btnSummaryLanguage != null) {
-            updateSummaryLanguageButton(btnSummaryLanguage);
-            btnSummaryLanguage.setOnClickListener(view -> {
-                boolean hebrew = "he".equals(
-                        DailySummaryEmailService.language(prefs));
-                new LAlertDialogBuilder(requireContext())
-                        .setTitle("Email language")
-                        .setSingleChoiceItems(new String[]{"English", "עברית"}, hebrew ? 1 : 0,
-                                (dialog, which) -> {
-                                    prefs.edit().putString(DailySummaryEmailService.KEY_LANGUAGE,
-                                            which == 1 ? "he" : "en").apply();
-                                    updateSummaryLanguageButton(btnSummaryLanguage);
-                                    dialog.dismiss();
-                                })
-                        .setNegativeButton("Cancel", null)
-                        .show();
-            });
-        }
-        MaterialButton btnSummaryDelivery = v.findViewById(R.id.btnDailySummaryDelivery);
-        if (btnSummaryDelivery != null) {
-            updateSummaryDeliveryButton(btnSummaryDelivery);
-            btnSummaryDelivery.setOnClickListener(view -> {
-                final String[] values = {"email", "app", "both"};
-                String current = DailySummaryEmailService.delivery(prefs);
-                int checked = 0;
-                for (int i = 0; i < values.length; i++) if (values[i].equals(current)) checked = i;
-                new LAlertDialogBuilder(requireContext())
-                        .setTitle("Deliver the summary")
-                        .setSingleChoiceItems(new String[]{"By email",
-                                        "In the app", "Both"}, checked,
-                                (dialog, which) -> {
-                                    prefs.edit().putString(
-                                            DailySummaryEmailService.KEY_DELIVERY,
-                                            values[which]).apply();
-                                    updateSummaryDeliveryButton(btnSummaryDelivery);
-                                    dialog.dismiss();
-                                })
-                        .setNegativeButton("Cancel", null)
-                        .show();
-            });
-        }
-        MaterialButton btnSummaryRecipient = v.findViewById(R.id.btnDailySummaryRecipient);
-        if (btnSummaryRecipient != null) {
-            updateSummaryRecipientButton(btnSummaryRecipient);
-            btnSummaryRecipient.setOnClickListener(view ->
-                    showSummaryRecipientDialog(btnSummaryRecipient));
-        }
-
-        // Button: send daily summary now
-        MaterialButton btnSendEmailNow = v.findViewById(R.id.btnSendDailyEmailNow);
-        if (btnSendEmailNow != null) {
-            btnSendEmailNow.setOnClickListener(view -> {
-                FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-                if (user == null || user.isAnonymous() || user.getEmail() == null || user.getEmail().trim().isEmpty()) {
-                    AppLanguage.toast(requireContext(), "No valid user email found", Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                AppLanguage.toast(requireContext(), "Sending daily summary email...", Toast.LENGTH_SHORT).show();
-                DailySummaryEmailService.sendNow(requireContext(), true);
-            });
-        }
-
-        setupWeeklySummarySection(v);
-        setupPeriodSummaryButton(v);
-        setupAppLanguageButton(v);
-
-        setupDefaultSymbolSection(v);
-        setupDefaultChartTimeframe(v);
-        setupChartChangePercentage(v);
-        setupStartPageSelector(v);
-
-        // Account email
-        TextView tvEmail = v.findViewById(R.id.tvUserEmail);
-        if (tvEmail != null) {
-            // ❌ הוסר: tvEmail.setTextColor(...)
-            FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-            if (user != null && user.isAnonymous()) {
-                tvEmail.setText("Guest");
-            } else {
-                tvEmail.setText(user != null && user.getEmail() != null ? user.getEmail() : "Guest");
-            }
-
-        }
-
-        // App version
-        TextView tvVersion = v.findViewById(R.id.tvAppVersion);
-        if (tvVersion != null) {
-            // ❌ הוסר: tvVersion.setTextColor(...)
-            try {
-                String ver = requireContext().getPackageManager()
-                        .getPackageInfo(requireContext().getPackageName(), 0).versionName;
-                tvVersion.setText("v" + ver);
-            } catch (Exception e) {
-                tvVersion.setText("v1.0");
-            }
-        }
-
-        // Logout
-        MaterialButton btnLogout = v.findViewById(R.id.btnSettingsLogout);
-        if (btnLogout != null) {
-            // ❌ הוסרו: setBackgroundTintList + setTextColor
-            btnLogout.setOnClickListener(view -> {
-                android.app.Activity activity = requireActivity();
-                // This phone stops getting the user's price alerts, then the user signs out.
-                ServerAlerts.unregister(activity, () -> {
-                    FirebaseAuth.getInstance().signOut();
-                    Intent intent = new Intent(activity, AuthLogin.class);
-                    intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                    activity.startActivity(intent);
-                });
-            });
-        }
-
-        // Export my data (CSV / Excel)
-        MaterialButton btnExportData = v.findViewById(R.id.btnExportData);
-        if (btnExportData != null) {
-            btnExportData.setOnClickListener(view -> showExportDialog());
-        }
-
-        // Delete Account
-        MaterialButton btnDeleteAccount = v.findViewById(R.id.btnDeleteAccount);
-        if (btnDeleteAccount != null) {
-            btnDeleteAccount.setOnClickListener(view -> showDeleteAccountDialog());
-        }
-
-        LinearLayout chartHost = v.findViewById(R.id.chartDesignHost);
-        if (chartHost != null) DesignSettings.buildChart(requireActivity(), chartHost, index);
-        LinearLayout tipDurationHost = v.findViewById(R.id.tipDurationHost);
-        if (tipDurationHost != null) DesignSettings.buildTips(tipDurationHost, index);
-        LinearLayout portfolioHost = v.findViewById(R.id.portfolioDesignHost);
-        if (portfolioHost != null) DesignSettings.buildPortfolio(portfolioHost, index);
-        registerSettingsEntries(v);
-        setupAccordion(v);
+        LinearLayout page = v.findViewById(R.id.settingsPage);
+        final java.util.Set<String> expanded = new java.util.HashSet<>(
+                prefs.getStringSet(KEY_SETTINGS_EXPANDED, new java.util.HashSet<String>()));
+        cards = new CardFactory(page, expanded);
+        buildGeneral();
+        buildChart();
+        buildPortfolio();
+        buildWatchlist();
+        buildAlerts();
+        buildAccount();
+        rows.refresh();
         setupSearch(v);
 
-        scrollView = v instanceof android.widget.ScrollView ? (android.widget.ScrollView) v : null;
+        // The background work follows the saved switches even if it was lost meanwhile.
+        if (prefs.getBoolean(KEY_PRICE_ALERTS, false)) PriceAlertScheduler.schedule(requireContext());
+        if (prefs.getBoolean(KEY_DAILY_EMAIL, false)) {
+            DailySummaryEmailService.scheduleDailySummary(requireContext());
+        }
+        if (prefs.getBoolean(DailySummaryEmailService.KEY_WEEKLY_ENABLED, false)) {
+            DailySummaryEmailService.scheduleWeeklySummary(requireContext());
+        }
+
         SettingsLinks.settingsListener = () -> {
             String key = SettingsLinks.takeFocus();
             if (key != null) focusKey(key);
@@ -367,9 +107,532 @@ public class SettingsFragment extends Fragment {
     public void onDestroyView() {
         SettingsLinks.settingsListener = null;
         scrollView = null;
+        rows = null;
+        cards = null;
         accordionOpeners.clear();
         index.clear();
         super.onDestroyView();
+    }
+
+    /** Creates a card and remembers how to open it for the search and the links. */
+    private final class CardFactory {
+        private final LinearLayout page;
+        private final java.util.Set<String> expanded;
+
+        CardFactory(LinearLayout page, java.util.Set<String> expanded) {
+            this.page = page;
+            this.expanded = expanded;
+        }
+
+        LinearLayout add(String key, String title, String hubKey, String hubKeywords,
+                         java.util.function.Supplier<String> summary) {
+            SettingsRows.Card card = rows.card(page, key, title, expanded,
+                    () -> prefs.edit().putStringSet(KEY_SETTINGS_EXPANDED,
+                            new java.util.HashSet<>(expanded)).apply(), summary);
+            accordionOpeners.put((View) card.header.getParent().getParent(), card.open);
+            if (hubKey != null) entry(hubKey, title, "Settings", hubKeywords, card.header);
+            return card.body;
+        }
+    }
+
+    private CardFactory cards;
+
+    private void buildGeneral() {
+        LinearLayout body = cards.add("general", DesignSettings.WHERE_GENERAL, "hub_general",
+                "general theme animations tips \u05db\u05dc\u05dc\u05d9", () -> join(
+                        AppLanguage.isHebrew() ? "עברית" : "English",
+                        prefs.getBoolean(KEY_THEME, true) ? "Dark" : "Light",
+                        "Opens on " + startPageName()));
+        String where = DesignSettings.WHERE_GENERAL;
+        entry("language", "App language", where, "language hebrew english \u05e9\u05e4\u05d4 \u05e2\u05d1\u05e8\u05d9\u05ea \u05d0\u05e0\u05d2\u05dc\u05d9\u05ea",
+                rows.value(body, "App language",
+                        () -> AppLanguage.isHebrew() ? "עברית" : "English", this::chooseLanguage));
+        DesignSettings.addChoice(body, index, "theme", "Theme", null, "theme dark light mode night day color \u05e2\u05d9\u05e6\u05d5\u05d1 \u05e2\u05e8\u05db\u05ea \u05e0\u05d5\u05e9\u05d0 \u05db\u05d4\u05d4 \u05d1\u05d4\u05d9\u05e8 \u05de\u05e6\u05d1 \u05dc\u05d9\u05dc\u05d4",
+                where, new String[]{"Dark", "Light"}, false,
+                () -> prefs.getBoolean(KEY_THEME, true) ? 0 : 1,
+                choice -> {
+                    prefs.edit().putBoolean(KEY_THEME, choice == 0).apply();
+                    AppCompatDelegate.setDefaultNightMode(choice == 0
+                            ? AppCompatDelegate.MODE_NIGHT_YES : AppCompatDelegate.MODE_NIGHT_NO);
+                });
+        entry("start_page", "Start page", where, "start page open launch home first screen \u05e2\u05de\u05d5\u05d3 \u05e4\u05ea\u05d9\u05d7\u05d4 \u05de\u05e1\u05da \u05e8\u05d0\u05e9\u05d5\u05df",
+                rows.value(body, "Start page", this::startPageName, this::chooseStartPage));
+        entry("transitions", "Screen transitions", where, "animation animations motion transitions screen fade slide \u05d0\u05e0\u05d9\u05de\u05e6\u05d9\u05d4 \u05d0\u05e0\u05d9\u05de\u05e6\u05d9\u05d5\u05ea \u05de\u05e2\u05d1\u05e8\u05d9\u05dd \u05de\u05e1\u05db\u05d9\u05dd",
+                rows.toggle(body, "Screen transitions", "Soft fades between screens",
+                        ScreenTransitions::enabled,
+                        on -> ScreenTransitions.setEnabled(requireContext(), on)));
+        entry("tips", "Tips on launch", where, "tips did you know hint popup \u05d4\u05d9\u05d3\u05e2\u05ea \u05d8\u05d9\u05e4\u05d9\u05dd",
+                rows.toggle(body, "Tips on launch", null,
+                        () -> DidYouKnow.enabled(requireContext()),
+                        on -> DidYouKnow.setEnabled(requireContext(), on)));
+        View duration = DesignSettings.buildTips(body, index);
+        rows.dependsOn(() -> DidYouKnow.enabled(requireContext()), duration);
+        entry("replay_tour", "Replay the tour", where,
+                "tour guide onboarding welcome replay סיור הדרכה מדריך פתיחה",
+                rows.value(body, "Replay the tour", () -> "",
+                        () -> Onboarding.showWelcome((MainActivity) requireActivity())));
+    }
+
+    private void buildChart() {
+        android.content.Context c = requireContext();
+        LinearLayout body = cards.add("chart", DesignSettings.WHERE_CHART, "hub_chart",
+                "chart display design \u05d2\u05e8\u05e3 \u05ea\u05e6\u05d5\u05d2\u05d4 \u05e2\u05d9\u05e6\u05d5\u05d1", () -> join(
+                        prefs.getString(ChartFragment.KEY_DEFAULT_TIMEFRAME, "1Y"),
+                        "ATR " + new String[]{"hidden", "$", "%", "$ + %"}[
+                                Math.max(0, Math.min(3, StockMetrics.atrMode(c)))],
+                        !prefs.getBoolean("chart_show_volume", true) ? "No volume"
+                                : prefs.getBoolean("chart_volume_separate", true)
+                                ? "Volume: own pane" : "Volume: on chart"));
+        String where = DesignSettings.WHERE_CHART;
+        entry("design_hub", "Display & design", where, "display design appearance look customize \u05ea\u05e6\u05d5\u05d2\u05d4 \u05e2\u05d9\u05e6\u05d5\u05d1 \u05de\u05e8\u05d0\u05d4 \u05d4\u05ea\u05d0\u05de\u05d4",
+                index.get(index.size() - 1).target);
+        entry("default_range", "Default visible range", where, "timeframe range period 1y 6m \u05d8\u05d5\u05d5\u05d7 \u05ea\u05e7\u05d5\u05e4\u05d4 \u05d1\u05e8\u05d9\u05e8\u05ea \u05de\u05d7\u05d3\u05dc",
+                rows.value(body, "Default visible range",
+                        () -> prefs.getString(ChartFragment.KEY_DEFAULT_TIMEFRAME, "1Y"),
+                        this::chooseDefaultRange));
+        entry("change_percent", "Chart change percentage", where, "change percent percentage basis daily \u05d0\u05d7\u05d5\u05d6 \u05e9\u05d9\u05e0\u05d5\u05d9",
+                rows.value(body, "Chart change percentage",
+                        () -> ChartFragment.CHANGE_BASIS_LABELS[ChartFragment.changeBasis(prefs)],
+                        this::chooseChangeBasis));
+        entry("default_symbol", "Startup symbol", where, "default symbol startup last viewed fixed \u05e1\u05d9\u05de\u05d5\u05dc \u05d1\u05e8\u05d9\u05e8\u05ea \u05de\u05d7\u05d3\u05dc \u05e4\u05ea\u05d9\u05d7\u05d4",
+                rows.value(body, "Startup symbol", () -> fixedSymbol()
+                                ? "Fixed: " + prefs.getString(MainActivity.KEY_DEFAULT_SYMBOL, "SPY")
+                                : "Last viewed", this::chooseStartupSymbol));
+        entry("price_line", "Price line", where, "price line dashed latest price green red \u05e7\u05d5 \u05de\u05d7\u05d9\u05e8 \u05de\u05e7\u05d5\u05d5\u05e7\u05d5 \u05de\u05d7\u05d9\u05e8 \u05d0\u05d7\u05e8\u05d5\u05df",
+                rows.toggle(body, "Price line", "A dashed line at the latest price",
+                        () -> prefs.getBoolean(ChartFragment.KEY_PRICE_LINE, true),
+                        on -> prefs.edit().putBoolean(ChartFragment.KEY_PRICE_LINE, on).apply()));
+        DesignSettings.buildChart(requireActivity(), body, index);
+        rows.dependsOn(() -> StockMetrics.atrMode(c) != 0, target("atr_colors"));
+        rows.dependsOn(() -> prefs.getBoolean("chart_show_volume", true), target("volume_colors"));
+    }
+
+    private void buildPortfolio() {
+        LinearLayout body = cards.add("portfolio", DesignSettings.WHERE_PORTFOLIO, "hub_portfolio",
+                "portfolio display design \u05e4\u05d5\u05e8\u05d8\u05e4\u05d5\u05dc\u05d9\u05d5 \u05ea\u05e6\u05d5\u05d2\u05d4 \u05e2\u05d9\u05e6\u05d5\u05d1", () -> join(
+                        new String[]{"Stocks only", "Stocks + long-term", "Long-term only"}[
+                                AssetsOverview.parseMode(prefs.getString(
+                                        AssetsOverview.PREF_HERO_MODE, "")).ordinal()],
+                        prefs.getBoolean("hero_return_amount_big", true)
+                                ? "Return: amount" : "Return: percent"));
+        DesignSettings.buildPortfolio(body, index);
+    }
+
+    private void buildWatchlist() {
+        String where = "Watchlist & navigation";
+        LinearLayout body = cards.add("watchlist", where, null, null, () ->
+                prefs.getBoolean(WatchlistFragment.KEY_WATCHLIST_NAV, true)
+                        ? "Tap opens Chart" : "Tap stays on the watchlist");
+        entry("watchlist_nav", "Tap stock opens Chart tab", where, "watchlist tap open chart navigation \u05e8\u05e9\u05d9\u05de\u05ea \u05de\u05e2\u05e7\u05d1 \u05dc\u05d7\u05d9\u05e6\u05d4 \u05de\u05e0\u05d9\u05d4 \u05d2\u05e8\u05e3",
+                rows.toggle(body, "Tap stock opens Chart tab", null,
+                        () -> prefs.getBoolean(WatchlistFragment.KEY_WATCHLIST_NAV, true),
+                        on -> prefs.edit().putBoolean(
+                                WatchlistFragment.KEY_WATCHLIST_NAV, on).apply()));
+        entry("hide_keyboard", "Hide keyboard after adding stock", where, "keyboard hide add stock watchlist \u05de\u05e7\u05dc\u05d3\u05ea \u05d4\u05e1\u05ea\u05e8\u05d4",
+                rows.toggle(body, "Hide keyboard after adding stock", null,
+                        () -> prefs.getBoolean(WatchlistFragment.KEY_WATCHLIST_HIDE_KB, true),
+                        on -> prefs.edit().putBoolean(
+                                WatchlistFragment.KEY_WATCHLIST_HIDE_KB, on).apply()));
+    }
+
+    private void buildAlerts() {
+        String where = "Alerts & summaries";
+        LinearLayout body = cards.add("alerts", where, null, null, this::alertsSummary);
+        entry("price_alerts", "Price target alerts", where, "alerts notification target price \u05d4\u05ea\u05e8\u05d0\u05d5\u05ea \u05d9\u05e2\u05d3 \u05de\u05d7\u05d9\u05e8",
+                rows.toggle(body, "Price target alerts",
+                        "Alert when a stock reaches its target price, checked every minute, "
+                                + "also when the app is closed",
+                        () -> prefs.getBoolean(KEY_PRICE_ALERTS, false), this::setPriceAlerts));
+
+        entry("daily_email", "Daily summary", where, "daily summary email report \u05e1\u05d9\u05db\u05d5\u05dd \u05d9\u05d5\u05de\u05d9 \u05de\u05d9\u05d9\u05dc \u05d3\u05d5\u05d7",
+                rows.toggle(body, "Daily summary",
+                        "Tuesday through Saturday, after each US trading day",
+                        this::dailyOn, this::setDailySummary));
+        View time = rows.value(body, "Daily summary time", this::dailyTimeText,
+                this::chooseDailyTime);
+        entry("summary_time", "Daily summary time", where,
+                "daily summary time hour שעה שעת סיכום יומי", time);
+        rows.dependsOn(this::dailyOn, time);
+
+        entry("weekly_email", "Weekly summary", where, "weekly summary email report \u05e1\u05d9\u05db\u05d5\u05dd \u05e9\u05d1\u05d5\u05e2\u05d9 \u05de\u05d9\u05d9\u05dc \u05d3\u05d5\u05d7",
+                rows.toggle(body, "Weekly summary",
+                        "Uses the same content, language and recipient as the daily summary",
+                        this::weeklyOn, this::setWeeklySummary));
+        View day = rows.value(body, "Weekly summary day", this::weeklyDayName, this::chooseWeeklyDay);
+        View weeklyTime = rows.value(body, "Weekly summary time", this::weeklyTimeText,
+                this::chooseWeeklyTime);
+        entry("weekly_day", "Weekly summary day", where, "weekly day יום סיכום שבועי", day);
+        entry("weekly_time", "Weekly summary time", where,
+                "weekly time hour שעה שעת סיכום שבועי", weeklyTime);
+        rows.dependsOn(this::weeklyOn, day, weeklyTime);
+
+        View delivery = rows.value(body, "Deliver the summary", this::deliveryText,
+                this::chooseDelivery);
+        View content = rows.value(body, "Summary content", this::contentText,
+                this::showSummaryContentDialog);
+        View language = rows.value(body, "Email language",
+                () -> "he".equals(DailySummaryEmailService.language(prefs)) ? "עברית" : "English",
+                this::chooseSummaryLanguage);
+        View recipient = rows.value(body, "Send to", () -> {
+            String saved = prefs.getString(DailySummaryEmailService.KEY_RECIPIENT, "");
+            return saved == null || saved.trim().isEmpty() ? "My account email" : saved.trim();
+        }, this::showSummaryRecipientDialog);
+        entry("summary_delivery", "Deliver the summary", where,
+                "delivery email app both summary סיכום מסירה מייל אפליקציה", delivery);
+        entry("summary_content", "Summary content", where,
+                "content include summary תוכן סיכום מה לכלול", content);
+        entry("summary_language", "Email language", where,
+                "email summary language שפה שפת המייל סיכום", language);
+        entry("summary_recipient", "Send to", where,
+                "recipient email summary address נמען כתובת מייל סיכום", recipient);
+        rows.dependsOn(() -> dailyOn() || weeklyOn(), delivery, content, language, recipient);
+
+        entry("send_now", "Send a summary now", where,
+                "send now daily weekly period summary שליחה עכשיו סיכום תקופה",
+                rows.value(body, "Send a summary now", () -> "", this::chooseSendNow));
+    }
+
+    private void buildAccount() {
+        String where = "Account & about";
+        LinearLayout body = cards.add("account", where, null, null, this::accountName);
+        rows.info(body, "Logged in as", this::accountName);
+        entry("export", "Export my data", where, "export download data csv excel \u05d9\u05d9\u05e6\u05d5\u05d0 \u05e0\u05ea\u05d5\u05e0\u05d9\u05dd \u05d4\u05d5\u05e8\u05d3\u05d4",
+                rows.value(body, "Export my data", () -> "", this::showExportDialog));
+        entry("version", "App version", where, "version about info update \u05d2\u05e8\u05e1\u05d4 \u05de\u05d9\u05d3\u05e2 \u05e2\u05dc",
+                rows.info(body, "App version", () -> "v" + BuildConfig.VERSION_NAME));
+        TextView about = rows.note(body, "MogoMarket is a smart stock market trading app that lets you track real-time prices, manage your portfolio, simulate trades, and analyze your performance using AI. It supports a watchlist with price alerts, closed trades history, and a built-in trading simulator.");
+        TextView more = rows.note(body, "Developer: MogoMarket Team  ·  Built with Firebase and Gemini AI");
+        about.setVisibility(View.GONE);
+        more.setVisibility(View.GONE);
+        View aboutRow = rows.value(body, "About MogoMarket", () -> "", () -> {
+            int next = about.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE;
+            about.setVisibility(next);
+            more.setVisibility(next);
+        });
+        // The text opens under its own row.
+        body.removeView(aboutRow);
+        body.addView(aboutRow, body.indexOfChild(about));
+        entry("about", "About MogoMarket", where, "about developer אודות מפתח", aboutRow);
+        entry("logout", "Log out", where, "log out logout sign out account \u05d4\u05ea\u05e0\u05ea\u05e7\u05d5\u05ea \u05d9\u05e6\u05d9\u05d0\u05d4 \u05d7\u05e9\u05d1\u05d5\u05df",
+                rows.action(body, "Log out", R.color.pf_ffffff, this::logOut));
+        entry("delete_account", "Delete Account", where,
+                "delete account remove erase מחיקה מחיקת חשבון",
+                rows.action(body, "Delete Account", R.color.pf_ff7279,
+                        this::showDeleteAccountDialog));
+    }
+
+    /** The parts of a card's summary, each in the app's language. */
+    private static String join(String... parts) {
+        StringBuilder out = new StringBuilder();
+        for (String part : parts) {
+            if (out.length() > 0) out.append(" · ");
+            out.append(AppLanguage.tr(part));
+        }
+        return out.toString();
+    }
+
+    private View target(String key) {
+        for (SettingsEntry e : index) if (key.equals(e.key)) return e.target;
+        throw new IllegalStateException("No setting " + key);
+    }
+
+    // ─── General ──────────────────────────────────────────────────────────────
+
+    private static final int[] START_IDS = {R.id.nav_chart, R.id.nav_stocks, R.id.nav_portfolio,
+            R.id.nav_closed_trades, R.id.nav_settings};
+    private static final String[] START_LABELS = {"Chart", "Watchlist", "Portfolio", "Trades",
+            "Settings"};
+
+    private int startPageIndex() {
+        int saved = StartPage.read(prefs);
+        for (int i = 0; i < START_IDS.length; i++) if (START_IDS[i] == saved) return i;
+        return 0;
+    }
+
+    private String startPageName() {
+        return START_LABELS[startPageIndex()];
+    }
+
+    private void chooseStartPage() {
+        pick("Start page", START_LABELS, startPageIndex(),
+                which -> StartPage.save(prefs, START_IDS[which]));
+    }
+
+    /** Switches the whole app between English and Hebrew. */
+    private void chooseLanguage() {
+        pick("App language", new String[]{"English", "עברית"}, AppLanguage.isHebrew() ? 1 : 0,
+                which -> {
+                    if ((which == 1) == AppLanguage.isHebrew()) return;
+                    AppLanguage.set(requireContext().getApplicationContext(), which == 1);
+                    requireActivity().recreate();
+                });
+    }
+
+    private void pick(String title, String[] labels, int selected,
+                      java.util.function.IntConsumer onPick) {
+        new LAlertDialogBuilder(requireContext())
+                .setTitle(title)
+                .setSingleChoiceItems(labels, selected, (dialog, which) -> {
+                    dialog.dismiss();
+                    onPick.accept(which);
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    // ─── Chart ────────────────────────────────────────────────────────────────
+
+    private void chooseDefaultRange() {
+        String[] ranges = ChartFragment.getTimeframeLabels();
+        int selected = java.util.Arrays.asList(ranges).indexOf(
+                prefs.getString(ChartFragment.KEY_DEFAULT_TIMEFRAME, "1Y"));
+        pick("Default visible range", ranges, Math.max(0, selected), which -> {
+            prefs.edit().putString(ChartFragment.KEY_DEFAULT_TIMEFRAME, ranges[which]).apply();
+            ChartFragment.forgetPickedRange();
+        });
+    }
+
+    private void chooseChangeBasis() {
+        pick("Chart change percentage", ChartFragment.CHANGE_BASIS_LABELS,
+                ChartFragment.changeBasis(prefs),
+                which -> prefs.edit().putInt(ChartFragment.KEY_CHANGE_BASIS, which).apply());
+    }
+
+    private boolean fixedSymbol() {
+        return "fixed".equals(prefs.getString(ChartFragment.KEY_SYMBOL_MODE, "last"));
+    }
+
+    /** One window for both parts of the choice: which mode, and which symbol when it is fixed. */
+    private void chooseStartupSymbol() {
+        android.widget.RadioGroup modes = new android.widget.RadioGroup(requireContext());
+        android.widget.RadioButton last = new android.widget.RadioButton(requireContext());
+        android.widget.RadioButton fixed = new android.widget.RadioButton(requireContext());
+        last.setText("Last viewed");
+        fixed.setText("Always the same symbol");
+        for (android.widget.RadioButton option : new android.widget.RadioButton[]{last, fixed}) {
+            option.setId(View.generateViewId());
+            option.setMinHeight(Onboarding.dp(requireContext(), 48));
+            modes.addView(option);
+        }
+        EditText symbol = new EditText(requireContext());
+        symbol.setHint("Symbol, for example SPY");
+        symbol.setSingleLine(true);
+        symbol.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
+        symbol.setText(prefs.getString(MainActivity.KEY_DEFAULT_SYMBOL, "SPY"));
+        modes.setOnCheckedChangeListener((group, id) -> symbol.setEnabled(id == fixed.getId()));
+        modes.check(fixedSymbol() ? fixed.getId() : last.getId());
+        symbol.setEnabled(fixedSymbol());
+
+        LinearLayout box = new LinearLayout(requireContext());
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = Onboarding.dp(requireContext(), 20);
+        box.setPadding(pad, pad / 2, pad, 0);
+        box.addView(modes);
+        box.addView(symbol);
+        new LAlertDialogBuilder(requireContext())
+                .setTitle("Startup symbol")
+                .setView(box)
+                .setPositiveButton("Save", (dialog, which) -> {
+                    SharedPreferences.Editor editor = prefs.edit();
+                    boolean isFixed = fixed.isChecked();
+                    editor.putString(ChartFragment.KEY_SYMBOL_MODE, isFixed ? "fixed" : "last");
+                    if (isFixed) {
+                        String value = symbol.getText().toString().trim().toUpperCase(Locale.ROOT);
+                        if (value.isEmpty()) value = "SPY";
+                        editor.putString(MainActivity.KEY_DEFAULT_SYMBOL, value);
+                        editor.putString(MainActivity.KEY_LAST_SYMBOL, value);
+                    }
+                    editor.apply();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    // ─── Alerts and summaries ─────────────────────────────────────────────────
+
+    private boolean dailyOn() {
+        return prefs.getBoolean(KEY_DAILY_EMAIL, false);
+    }
+
+    private boolean weeklyOn() {
+        return prefs.getBoolean(DailySummaryEmailService.KEY_WEEKLY_ENABLED, false);
+    }
+
+    private String alertsSummary() {
+        java.util.List<String> parts = new java.util.ArrayList<>();
+        if (prefs.getBoolean(KEY_PRICE_ALERTS, false)) parts.add("Price alerts on");
+        if (dailyOn()) parts.add("Daily " + dailyTimeText());
+        if (weeklyOn()) parts.add("Weekly " + weeklyDayName() + " " + weeklyTimeText());
+        return parts.isEmpty() ? AppLanguage.tr("All off") : join(parts.toArray(new String[0]));
+    }
+
+    private void setPriceAlerts(boolean on) {
+        prefs.edit().putBoolean(KEY_PRICE_ALERTS, on).apply();
+        ServerAlerts.refresh(requireContext());
+        if (on) PriceAlertScheduler.schedule(requireContext());
+        else PriceAlertScheduler.cancel(requireContext());
+        AppLanguage.toast(requireContext(), on ? "Price target alerts enabled"
+                : "Price target alerts disabled", Toast.LENGTH_SHORT).show();
+    }
+
+    private void setDailySummary(boolean on) {
+        prefs.edit().putBoolean(KEY_DAILY_EMAIL, on).apply();
+        if (!on) {
+            DailySummaryEmailService.cancelDailySummary(requireContext());
+            AppLanguage.toast(requireContext(), "Daily summary email disabled",
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        DailySummaryEmailService.scheduleDailySummary(requireContext());
+        AppLanguage.toast(requireContext(), "Daily summary enabled Tuesday through Saturday",
+                Toast.LENGTH_LONG).show();
+        askForExactAlarms();
+    }
+
+    private void askForExactAlarms() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return;
+        android.app.AlarmManager alarmManager =
+                requireContext().getSystemService(android.app.AlarmManager.class);
+        if (alarmManager == null || alarmManager.canScheduleExactAlarms()) return;
+        new LAlertDialogBuilder(requireContext())
+                .setTitle("Allow exact alarms")
+                .setMessage("Allow MogoMarket to schedule exact alarms so the email can be sent at "
+                        + dailyTimeText() + ".")
+                .setPositiveButton("Open settings", (dialog, which) -> startActivity(new Intent(
+                        Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                        Uri.parse("package:" + requireContext().getPackageName()))))
+                .setNegativeButton("Not now", null)
+                .show();
+    }
+
+    private String dailyTimeText() {
+        return String.format(Locale.US, "%02d:%02d",
+                prefs.getInt(DailySummaryEmailService.KEY_HOUR, 8),
+                prefs.getInt(DailySummaryEmailService.KEY_MINUTE, 0));
+    }
+
+    private void chooseDailyTime() {
+        new TimePickerDialog(requireContext(), (picker, hour, minute) -> {
+            prefs.edit().putInt(DailySummaryEmailService.KEY_HOUR, hour)
+                    .putInt(DailySummaryEmailService.KEY_MINUTE, minute).apply();
+            if (dailyOn()) DailySummaryEmailService.scheduleDailySummary(requireContext());
+        }, prefs.getInt(DailySummaryEmailService.KEY_HOUR, 8),
+                prefs.getInt(DailySummaryEmailService.KEY_MINUTE, 0), true).show();
+    }
+
+    private static final String[] DELIVERY = {"email", "app", "both"};
+    private static final String[] DELIVERY_LABELS = {"By email", "In the app", "Both"};
+
+    private int deliveryIndex() {
+        return Math.max(0, java.util.Arrays.asList(DELIVERY).indexOf(
+                DailySummaryEmailService.delivery(prefs)));
+    }
+
+    private String deliveryText() {
+        return DELIVERY_LABELS[deliveryIndex()];
+    }
+
+    private void chooseDelivery() {
+        pick("Deliver the summary", DELIVERY_LABELS, deliveryIndex(), which ->
+                prefs.edit().putString(DailySummaryEmailService.KEY_DELIVERY,
+                        DELIVERY[which]).apply());
+    }
+
+    private String contentText() {
+        int on = 0;
+        for (String id : DailySummaryReport.ITEM_IDS) {
+            if (DailySummaryEmailService.isItemEnabled(prefs, id)) on++;
+        }
+        return on + " of " + DailySummaryReport.ITEM_IDS.length;
+    }
+
+    private void chooseSummaryLanguage() {
+        pick("Email language", new String[]{"English", "עברית"},
+                "he".equals(DailySummaryEmailService.language(prefs)) ? 1 : 0, which ->
+                        prefs.edit().putString(DailySummaryEmailService.KEY_LANGUAGE,
+                                which == 1 ? "he" : "en").apply());
+    }
+
+    private void setWeeklySummary(boolean on) {
+        prefs.edit().putBoolean(DailySummaryEmailService.KEY_WEEKLY_ENABLED, on).apply();
+        if (on) {
+            DailySummaryEmailService.scheduleWeeklySummary(requireContext());
+            AppLanguage.toast(requireContext(), "Weekly summary enabled: every " + weeklyDayName()
+                    + " at " + weeklyTimeText(), Toast.LENGTH_LONG).show();
+        } else {
+            DailySummaryEmailService.cancelWeeklySummary(requireContext());
+            AppLanguage.toast(requireContext(), "Weekly summary email disabled",
+                    Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void chooseWeeklyDay() {
+        int current = prefs.getInt(DailySummaryEmailService.KEY_WEEKLY_DAY,
+                DailySummaryEmailService.DEFAULT_WEEKLY_DAY);
+        int selected = 0;
+        for (int i = 0; i < WEEK_DAYS.length; i++) if (WEEK_DAYS[i] == current) selected = i;
+        pick("Send the weekly summary on", WEEK_DAY_NAMES, selected, which -> {
+            prefs.edit().putInt(DailySummaryEmailService.KEY_WEEKLY_DAY, WEEK_DAYS[which]).apply();
+            if (weeklyOn()) DailySummaryEmailService.scheduleWeeklySummary(requireContext());
+        });
+    }
+
+    private void chooseWeeklyTime() {
+        new TimePickerDialog(requireContext(), (picker, hour, minute) -> {
+            prefs.edit().putInt(DailySummaryEmailService.KEY_WEEKLY_HOUR, hour)
+                    .putInt(DailySummaryEmailService.KEY_WEEKLY_MINUTE, minute).apply();
+            if (weeklyOn()) DailySummaryEmailService.scheduleWeeklySummary(requireContext());
+        }, prefs.getInt(DailySummaryEmailService.KEY_WEEKLY_HOUR,
+                DailySummaryEmailService.DEFAULT_WEEKLY_HOUR),
+                prefs.getInt(DailySummaryEmailService.KEY_WEEKLY_MINUTE, 0), true).show();
+    }
+
+    private void chooseSendNow() {
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user == null || user.isAnonymous() || user.getEmail() == null
+                || user.getEmail().trim().isEmpty()) {
+            AppLanguage.toast(requireContext(), "No valid user email found",
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        new LAlertDialogBuilder(requireContext())
+                .setTitle("Send a summary now")
+                .setItems(new String[]{"Daily summary", "Weekly summary", "Summary for a period"},
+                        (dialog, which) -> {
+                            if (which == 0) {
+                                AppLanguage.toast(requireContext(), "Sending daily summary email...",
+                                        Toast.LENGTH_SHORT).show();
+                                DailySummaryEmailService.sendNow(requireContext(), true);
+                            } else if (which == 1) {
+                                AppLanguage.toast(requireContext(),
+                                        "Sending weekly summary email...", Toast.LENGTH_SHORT).show();
+                                DailySummaryEmailService.sendWeeklyNow(requireContext(), true);
+                            } else {
+                                choosePeriod();
+                            }
+                        })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    // ─── Account ──────────────────────────────────────────────────────────────
+
+    private String accountName() {
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        return user == null || user.isAnonymous() || user.getEmail() == null
+                ? "Guest" : user.getEmail();
+    }
+
+    private void logOut() {
+        android.app.Activity activity = requireActivity();
+        // This phone stops getting the user's price alerts, then the user signs out.
+        ServerAlerts.unregister(activity, () -> {
+            FirebaseAuth.getInstance().signOut();
+            Intent intent = new Intent(activity, AuthLogin.class);
+            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            activity.startActivity(intent);
+        });
     }
 
     // ─── Finding a setting: the search, and the links that open one ─────────────
@@ -381,80 +644,6 @@ public class SettingsFragment extends Fragment {
     private void entry(String key, String title, String where, String keywords, View target) {
         if (target == null) return;
         index.add(new SettingsEntry(key, title, where, keywords, target, null));
-    }
-
-    private static View rowOf(View control) {
-        return control == null ? null
-                : control.getParent() instanceof View ? (View) control.getParent() : control;
-    }
-
-    /** The rows that are written in the layout (the others add themselves as they are built). */
-    private void registerSettingsEntries(View v) {
-        String general = DesignSettings.WHERE_GENERAL;
-        entry("price_line", "Price line", DesignSettings.WHERE_CHART,
-                "price line dashed latest price green red \u05e7\u05d5 \u05de\u05d7\u05d9\u05e8 \u05de\u05e7\u05d5\u05d5\u05e7\u05d5 \u05de\u05d7\u05d9\u05e8 \u05d0\u05d7\u05e8\u05d5\u05df",
-                rowOf(v.findViewById(R.id.switchPriceLine)));
-        entry("transitions", "Screen transitions", general,
-                "animation animations motion transitions screen fade slide \u05d0\u05e0\u05d9\u05de\u05e6\u05d9\u05d4 \u05d0\u05e0\u05d9\u05de\u05e6\u05d9\u05d5\u05ea \u05de\u05e2\u05d1\u05e8\u05d9\u05dd \u05de\u05e1\u05db\u05d9\u05dd",
-                rowOf(v.findViewById(R.id.switchScreenMotion)));
-        entry("tips", "Tips on launch", general,
-                "tips did you know hint popup \u05d4\u05d9\u05d3\u05e2\u05ea \u05d8\u05d9\u05e4\u05d9\u05dd",
-                rowOf(v.findViewById(R.id.switchTips)));
-        entry("theme", "Theme: dark or light", general,
-                "theme dark light mode night day color \u05e2\u05d9\u05e6\u05d5\u05d1 \u05e2\u05e8\u05db\u05ea \u05e0\u05d5\u05e9\u05d0 \u05db\u05d4\u05d4 \u05d1\u05d4\u05d9\u05e8 \u05de\u05e6\u05d1 \u05dc\u05d9\u05dc\u05d4",
-                v.findViewById(R.id.btnThemeToggle));
-        entry("language", "App language", "Language",
-                "language hebrew english \u05e9\u05e4\u05d4 \u05e2\u05d1\u05e8\u05d9\u05ea \u05d0\u05e0\u05d2\u05dc\u05d9\u05ea",
-                v.findViewById(R.id.btnAppLanguage));
-        entry("watchlist_nav", "Tap stock opens Chart tab", "Navigation",
-                "watchlist tap open chart navigation \u05e8\u05e9\u05d9\u05de\u05ea \u05de\u05e2\u05e7\u05d1 \u05dc\u05d7\u05d9\u05e6\u05d4 \u05de\u05e0\u05d9\u05d4 \u05d2\u05e8\u05e3",
-                rowOf(v.findViewById(R.id.switchWatchlistNav)));
-        entry("hide_keyboard", "Hide keyboard after adding stock", "Navigation",
-                "keyboard hide add stock watchlist \u05de\u05e7\u05dc\u05d3\u05ea \u05d4\u05e1\u05ea\u05e8\u05d4",
-                rowOf(v.findViewById(R.id.switchHideKeyboardOnAdd)));
-        entry("price_alerts", "Price target alerts", "Notifications and summaries",
-                "alerts notification target price \u05d4\u05ea\u05e8\u05d0\u05d5\u05ea \u05d9\u05e2\u05d3 \u05de\u05d7\u05d9\u05e8",
-                rowOf(v.findViewById(R.id.switchPriceAlerts)));
-        entry("daily_email", "Daily summary email", "Notifications and summaries",
-                "daily summary email report \u05e1\u05d9\u05db\u05d5\u05dd \u05d9\u05d5\u05de\u05d9 \u05de\u05d9\u05d9\u05dc \u05d3\u05d5\u05d7",
-                rowOf(v.findViewById(R.id.switchDailyEmail)));
-        entry("weekly_email", "Weekly summary email", "Notifications and summaries",
-                "weekly summary email report \u05e1\u05d9\u05db\u05d5\u05dd \u05e9\u05d1\u05d5\u05e2\u05d9 \u05de\u05d9\u05d9\u05dc \u05d3\u05d5\u05d7",
-                rowOf(v.findViewById(R.id.switchWeeklyEmail)));
-        entry("default_symbol", "Startup symbol", "Default Symbol",
-                "default symbol startup last viewed fixed \u05e1\u05d9\u05de\u05d5\u05dc \u05d1\u05e8\u05d9\u05e8\u05ea \u05de\u05d7\u05d3\u05dc \u05e4\u05ea\u05d9\u05d7\u05d4",
-                rowOf(v.findViewById(R.id.btnSymbolMode)));
-        entry("default_range", "Default visible range", "Default Symbol",
-                "timeframe range period 1y 6m \u05d8\u05d5\u05d5\u05d7 \u05ea\u05e7\u05d5\u05e4\u05d4 \u05d1\u05e8\u05d9\u05e8\u05ea \u05de\u05d7\u05d3\u05dc",
-                rowOf(v.findViewById(R.id.btnDefaultChartTimeframe)));
-        entry("change_percent", "Chart change percentage", "Default Symbol",
-                "change percent percentage basis daily \u05d0\u05d7\u05d5\u05d6 \u05e9\u05d9\u05e0\u05d5\u05d9",
-                rowOf(v.findViewById(R.id.btnChartChangePercentage)));
-        entry("start_page", "Start page", "Start Page",
-                "start page open launch home first screen \u05e2\u05de\u05d5\u05d3 \u05e4\u05ea\u05d9\u05d7\u05d4 \u05de\u05e1\u05da \u05e8\u05d0\u05e9\u05d5\u05df",
-                rowOf(v.findViewById(R.id.btnStartChart)));
-        entry("export", "Export my data", "Account",
-                "export download data csv excel \u05d9\u05d9\u05e6\u05d5\u05d0 \u05e0\u05ea\u05d5\u05e0\u05d9\u05dd \u05d4\u05d5\u05e8\u05d3\u05d4",
-                v.findViewById(R.id.btnExportData));
-        entry("logout", "Log out", "Account",
-                "log out logout sign out account \u05d4\u05ea\u05e0\u05ea\u05e7\u05d5\u05ea \u05d9\u05e6\u05d9\u05d0\u05d4 \u05d7\u05e9\u05d1\u05d5\u05df",
-                v.findViewById(R.id.btnSettingsLogout));
-        entry("version", "App version", "App Info",
-                "version about info update \u05d2\u05e8\u05e1\u05d4 \u05de\u05d9\u05d3\u05e2 \u05e2\u05dc",
-                rowOf(v.findViewById(R.id.tvAppVersion)));
-        // Section links, used by the shortcuts and the tips
-        entry("hub_chart", "Chart settings", "Display & design",
-                "chart display design \u05d2\u05e8\u05e3 \u05ea\u05e6\u05d5\u05d2\u05d4 \u05e2\u05d9\u05e6\u05d5\u05d1",
-                v.findViewById(R.id.sectionChart));
-        entry("hub_portfolio", "Portfolio settings", "Display & design",
-                "portfolio display design \u05e4\u05d5\u05e8\u05d8\u05e4\u05d5\u05dc\u05d9\u05d5 \u05ea\u05e6\u05d5\u05d2\u05d4 \u05e2\u05d9\u05e6\u05d5\u05d1",
-                v.findViewById(R.id.sectionPortfolio));
-        entry("hub_general", "General display settings", "Display & design",
-                "general theme animations tips \u05db\u05dc\u05dc\u05d9",
-                v.findViewById(R.id.sectionGeneral));
-        entry("design_hub", "Display & design", "Settings",
-                "display design appearance look customize \u05ea\u05e6\u05d5\u05d2\u05d4 \u05e2\u05d9\u05e6\u05d5\u05d1 \u05de\u05e8\u05d0\u05d4 \u05d4\u05ea\u05d0\u05de\u05d4",
-                v.findViewById(R.id.sectionChart));
     }
 
     private void focusKey(String key) {
@@ -491,7 +680,7 @@ public class SettingsFragment extends Fragment {
                 cur = cur.getParent() instanceof View ? (View) cur.getParent() : null;
             }
             float d = getResources().getDisplayMetrics().density;
-            scrollView.smoothScrollTo(0, Math.max(0, y - Math.round(110 * d)));
+            scrollView.smoothScrollTo(0, Math.max(0, y - Math.round(24 * d)));
             glow(target);
         }, 320);
     }
@@ -529,10 +718,8 @@ public class SettingsFragment extends Fragment {
 
     /** The search box at the top: type a word, in English or Hebrew, and tap what you meant. */
     private void setupSearch(View root) {
-        if (!(root instanceof ViewGroup) || ((ViewGroup) root).getChildCount() == 0) return;
-        View first = ((ViewGroup) root).getChildAt(0);
-        if (!(first instanceof LinearLayout)) return;
-        final LinearLayout page = (LinearLayout) first;
+        final LinearLayout header = root.findViewById(R.id.settingsHeader);
+        final android.widget.ScrollView resultsScroll = root.findViewById(R.id.settingsResultsScroll);
         final android.content.Context c = requireContext();
         final float d = getResources().getDisplayMetrics().density;
         final int primary = com.google.android.material.color.MaterialColors.getColor(c,
@@ -574,24 +761,18 @@ public class SettingsFragment extends Fragment {
         clear.setVisibility(View.GONE);
         box.addView(clear);
 
-        final LinearLayout results = new LinearLayout(c);
-        results.setOrientation(LinearLayout.VERTICAL);
+        final LinearLayout results = root.findViewById(R.id.settingsResults);
         results.setPadding(Math.round(6 * d), Math.round(4 * d), Math.round(6 * d), Math.round(4 * d));
         android.graphics.drawable.GradientDrawable resultsBg = new android.graphics.drawable.GradientDrawable();
         resultsBg.setColor(getResources().getColor(R.color.pf_0b0f16, null));
         resultsBg.setCornerRadius(16 * d);
         resultsBg.setStroke(Math.max(1, Math.round(d)), getResources().getColor(R.color.pf_3322d3ee, null));
         results.setBackground(resultsBg);
-        results.setVisibility(View.GONE);
 
         LinearLayout.LayoutParams boxParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        boxParams.topMargin = Math.round(14 * d);
-        LinearLayout.LayoutParams resultsParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        resultsParams.topMargin = Math.round(6 * d);
-        page.addView(box, 2, boxParams);
-        page.addView(results, 3, resultsParams);
+        boxParams.topMargin = Math.round(8 * d);
+        header.addView(box, boxParams);
 
         clear.setOnClickListener(x -> input.setText(""));
         input.setOnEditorActionListener((tv, action, event) -> {
@@ -608,11 +789,11 @@ public class SettingsFragment extends Fragment {
                 clear.setVisibility(query.isEmpty() ? View.GONE : View.VISIBLE);
                 results.removeAllViews();
                 if (query.length() < 2) {
-                    results.setVisibility(View.GONE);
+                    resultsScroll.setVisibility(View.GONE);
                     return;
                 }
                 java.util.List<SettingsEntry> found = searchSettings(query);
-                results.setVisibility(View.VISIBLE);
+                resultsScroll.setVisibility(View.VISIBLE);
                 if (found.isEmpty()) {
                     TextView none = new TextView(c);
                     none.setText(AppLanguage.tr("No setting found"));
@@ -676,108 +857,6 @@ public class SettingsFragment extends Fragment {
 
     private static final String KEY_SETTINGS_EXPANDED = "settings_expanded_cards";
 
-    /**
-     * Turns every settings card into a collapsible section (tap the title to open or close it),
-     * styled like the rest of the app. All the controls inside keep their ids and behaviour.
-     */
-    private void setupAccordion(View root) {
-        if (!(root instanceof ViewGroup) || ((ViewGroup) root).getChildCount() == 0) return;
-        View first = ((ViewGroup) root).getChildAt(0);
-        if (!(first instanceof LinearLayout)) return;
-        final LinearLayout page = (LinearLayout) first;
-        final float dp = getResources().getDisplayMetrics().density;
-        final java.util.Set<String> expanded = new java.util.HashSet<>(
-                prefs.getStringSet(KEY_SETTINGS_EXPANDED, new java.util.HashSet<String>()));
-
-        int cardIndex = 0;
-        for (int i = 0; i < page.getChildCount(); i++) {
-            View child = page.getChildAt(i);
-            if (!(child instanceof com.google.android.material.card.MaterialCardView)) continue;
-            com.google.android.material.card.MaterialCardView card =
-                    (com.google.android.material.card.MaterialCardView) child;
-            card.setRadius(20 * dp);
-            card.setCardBackgroundColor(getResources().getColor(R.color.pf_0b0f16, null));
-            card.setStrokeColor(getResources().getColor(R.color.pf_3322d3ee, null));
-            card.setStrokeWidth(Math.max(1, Math.round(dp)));
-
-            if (card.getChildCount() == 0 || !(card.getChildAt(0) instanceof LinearLayout)) continue;
-            LinearLayout inner = (LinearLayout) card.getChildAt(0);
-            if (inner.getChildCount() < 2) continue;
-            // A card with a tag has its own stable key and starts open (the Display & design card).
-            Object tag = card.getTag();
-            String key = tag instanceof String ? (String) tag : "card" + cardIndex;
-            buildAccordionCard(page, inner, key, expanded, dp, tag instanceof String, card);
-            cardIndex++;
-        }
-    }
-
-    private void buildAccordionCard(final LinearLayout page, final LinearLayout inner,
-                                    final String key, final java.util.Set<String> expanded,
-                                    float dp, final boolean defaultOpen, final View card) {
-        final View header = inner.getChildAt(0);
-        final java.util.List<View> body = new java.util.ArrayList<>();
-        for (int i = 1; i < inner.getChildCount(); i++) body.add(inner.getChildAt(i));
-
-        int originalBottomMargin = 0;
-        if (header.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
-            originalBottomMargin = ((ViewGroup.MarginLayoutParams) header.getLayoutParams())
-                    .bottomMargin;
-        }
-        final int bodyGap = originalBottomMargin;
-
-        if (header instanceof TextView) {
-            ((TextView) header).setTextColor(getResources().getColor(R.color.pf_22d3ee, null));
-            ((TextView) header).setTextSize(17f);
-        }
-
-        inner.removeView(header);
-        final LinearLayout bar = new LinearLayout(requireContext());
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        bar.addView(header, new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-
-        final TextView chevron = new TextView(requireContext());
-        chevron.setTextSize(18f);
-        chevron.setTextColor(getResources().getColor(R.color.pf_22d3ee, null));
-        bar.addView(chevron, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-
-        android.util.TypedValue outValue = new android.util.TypedValue();
-        requireContext().getTheme().resolveAttribute(
-                android.R.attr.selectableItemBackground, outValue, true);
-        bar.setBackgroundResource(outValue.resourceId);
-        bar.setClickable(true);
-        bar.setFocusable(true);
-
-        final LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        inner.addView(bar, 0, barParams);
-
-        final Runnable apply = () -> {
-            // The key is stored when the card was flipped from its starting state.
-            boolean open = expanded.contains(key) != defaultOpen;
-            chevron.setText(open ? "\u25B4" : "\u25BE");
-            barParams.bottomMargin = open ? bodyGap : 0;
-            bar.setLayoutParams(barParams);
-            for (View v : body) v.setVisibility(open ? View.VISIBLE : View.GONE);
-        };
-        apply.run();
-
-        final Runnable flip = () -> {
-            android.transition.TransitionManager.beginDelayedTransition(
-                    page, new android.transition.AutoTransition().setDuration(180));
-            if (!expanded.remove(key)) expanded.add(key);
-            apply.run();
-            prefs.edit().putStringSet(KEY_SETTINGS_EXPANDED,
-                    new java.util.HashSet<>(expanded)).apply();
-        };
-        bar.setOnClickListener(view -> flip.run());
-        accordionOpeners.put(card, () -> {
-            if (expanded.contains(key) == defaultOpen) flip.run();
-        });
-    }
-
     private void showSummaryContentDialog() {
         final String[] ids = DailySummaryReport.ITEM_IDS;
         final String[] labels = DailySummaryReport.ITEM_LABELS;
@@ -803,18 +882,7 @@ public class SettingsFragment extends Fragment {
                 .show();
     }
 
-    private void updateSummaryLanguageButton(MaterialButton button) {
-        boolean hebrew = "he".equals(DailySummaryEmailService.language(prefs));
-        button.setText(hebrew ? "Email language: Hebrew" : "Email language: English");
-    }
-
-    private void updateSummaryRecipientButton(MaterialButton button) {
-        String saved = prefs.getString(DailySummaryEmailService.KEY_RECIPIENT, "");
-        button.setText(saved == null || saved.trim().isEmpty()
-                ? "Send to: my account email" : "Send to: " + saved.trim());
-    }
-
-    private void showSummaryRecipientDialog(MaterialButton button) {
+    private void showSummaryRecipientDialog() {
         final android.widget.EditText input = new android.widget.EditText(requireContext());
         input.setInputType(android.text.InputType.TYPE_CLASS_TEXT
                 | android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
@@ -840,7 +908,6 @@ public class SettingsFragment extends Fragment {
                         }
                     }
                     prefs.edit().putString(DailySummaryEmailService.KEY_RECIPIENT, value).apply();
-                    updateSummaryRecipientButton(button);
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
@@ -853,38 +920,8 @@ public class SettingsFragment extends Fragment {
     private static final String[] WEEK_DAY_NAMES = {"Sunday", "Monday", "Tuesday", "Wednesday",
             "Thursday", "Friday", "Saturday"};
 
-    /** Switches the whole app between English and Hebrew. */
-    private void setupAppLanguageButton(View v) {
-        MaterialButton button = v.findViewById(R.id.btnAppLanguage);
-        if (button == null) return;
-        boolean hebrew = AppLanguage.isHebrew();
-        button.setText(hebrew ? "שפת האפליקציה: עברית" : "App language: English");
-        button.setOnClickListener(view -> new LAlertDialogBuilder(requireContext())
-                .setTitle("App language")
-                .setSingleChoiceItems(new String[]{"English", "עברית"}, hebrew ? 1 : 0,
-                        (dialog, which) -> {
-                            dialog.dismiss();
-                            boolean chooseHebrew = which == 1;
-                            if (chooseHebrew == AppLanguage.isHebrew()) return;
-                            AppLanguage.set(requireContext().getApplicationContext(), chooseHebrew);
-                            requireActivity().recreate();
-                        })
-                .setNegativeButton(hebrew ? "ביטול" : "Cancel", null)
-                .show());
-    }
-
     /** Sends a summary for a period the user picks: two weeks, a month, or any number of days. */
-    private void setupPeriodSummaryButton(View v) {
-        MaterialButton button = v.findViewById(R.id.btnSendPeriodEmail);
-        if (button == null) return;
-        button.setOnClickListener(view -> {
-            FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-            if (user == null || user.isAnonymous() || user.getEmail() == null
-                    || user.getEmail().trim().isEmpty()) {
-                AppLanguage.toast(requireContext(), "No valid user email found",
-                        Toast.LENGTH_SHORT).show();
-                return;
-            }
+    private void choosePeriod() {
             String[] labels = {"Last 7 days", "Last 14 days", "Last 30 days", "Last 90 days",
                     "Last 365 days", "Custom number of days..."};
             int[] days = {7, 14, 30, 90, 365, 0};
@@ -899,7 +936,6 @@ public class SettingsFragment extends Fragment {
                     })
                     .setNegativeButton("Cancel", null)
                     .show();
-        });
     }
 
     private void askCustomDays() {
@@ -935,86 +971,6 @@ public class SettingsFragment extends Fragment {
         DailySummaryEmailWorker.enqueuePeriod(requireContext(), days);
     }
 
-    private void setupWeeklySummarySection(View v) {
-        SwitchMaterial switchWeekly = v.findViewById(R.id.switchWeeklyEmail);
-        MaterialButton btnDay = v.findViewById(R.id.btnWeeklySummaryDay);
-        MaterialButton btnTime = v.findViewById(R.id.btnWeeklySummaryTime);
-        MaterialButton btnSendNow = v.findViewById(R.id.btnSendWeeklyEmailNow);
-        final String keyEnabled = DailySummaryEmailService.KEY_WEEKLY_ENABLED;
-
-        if (btnDay != null) {
-            updateWeeklyDayButton(btnDay);
-            btnDay.setOnClickListener(view -> {
-                int current = prefs.getInt(DailySummaryEmailService.KEY_WEEKLY_DAY,
-                        DailySummaryEmailService.DEFAULT_WEEKLY_DAY);
-                int checked = 0;
-                for (int i = 0; i < WEEK_DAYS.length; i++) if (WEEK_DAYS[i] == current) checked = i;
-                new LAlertDialogBuilder(requireContext())
-                        .setTitle("Send the weekly summary on")
-                        .setSingleChoiceItems(WEEK_DAY_NAMES, checked, (dialog, which) -> {
-                            prefs.edit().putInt(DailySummaryEmailService.KEY_WEEKLY_DAY,
-                                    WEEK_DAYS[which]).apply();
-                            updateWeeklyDayButton(btnDay);
-                            if (prefs.getBoolean(keyEnabled, false)) {
-                                DailySummaryEmailService.scheduleWeeklySummary(requireContext());
-                            }
-                            dialog.dismiss();
-                        })
-                        .setNegativeButton("Cancel", null)
-                        .show();
-            });
-        }
-        if (btnTime != null) {
-            updateWeeklyTimeButton(btnTime);
-            btnTime.setOnClickListener(view -> {
-                int hour = prefs.getInt(DailySummaryEmailService.KEY_WEEKLY_HOUR,
-                        DailySummaryEmailService.DEFAULT_WEEKLY_HOUR);
-                int minute = prefs.getInt(DailySummaryEmailService.KEY_WEEKLY_MINUTE, 0);
-                new TimePickerDialog(requireContext(), (picker, selectedHour, selectedMinute) -> {
-                    prefs.edit()
-                            .putInt(DailySummaryEmailService.KEY_WEEKLY_HOUR, selectedHour)
-                            .putInt(DailySummaryEmailService.KEY_WEEKLY_MINUTE, selectedMinute)
-                            .apply();
-                    updateWeeklyTimeButton(btnTime);
-                    if (prefs.getBoolean(keyEnabled, false)) {
-                        DailySummaryEmailService.scheduleWeeklySummary(requireContext());
-                    }
-                }, hour, minute, true).show();
-            });
-        }
-        if (switchWeekly != null) {
-            boolean enabled = prefs.getBoolean(keyEnabled, false);
-            switchWeekly.setChecked(enabled);
-            if (enabled) DailySummaryEmailService.scheduleWeeklySummary(requireContext());
-            switchWeekly.setOnCheckedChangeListener((btn, isChecked) -> {
-                prefs.edit().putBoolean(keyEnabled, isChecked).apply();
-                if (isChecked) {
-                    DailySummaryEmailService.scheduleWeeklySummary(requireContext());
-                    AppLanguage.toast(requireContext(), "Weekly summary enabled: every "
-                            + weeklyDayName() + " at " + weeklyTimeText(), Toast.LENGTH_LONG).show();
-                } else {
-                    DailySummaryEmailService.cancelWeeklySummary(requireContext());
-                    AppLanguage.toast(requireContext(), "Weekly summary email disabled",
-                            Toast.LENGTH_SHORT).show();
-                }
-            });
-        }
-        if (btnSendNow != null) {
-            btnSendNow.setOnClickListener(view -> {
-                FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-                if (user == null || user.isAnonymous() || user.getEmail() == null
-                        || user.getEmail().trim().isEmpty()) {
-                    AppLanguage.toast(requireContext(), "No valid user email found",
-                            Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                AppLanguage.toast(requireContext(), "Sending weekly summary email...",
-                        Toast.LENGTH_SHORT).show();
-                DailySummaryEmailService.sendWeeklyNow(requireContext(), true);
-            });
-        }
-    }
-
     private String weeklyDayName() {
         int day = prefs.getInt(DailySummaryEmailService.KEY_WEEKLY_DAY,
                 DailySummaryEmailService.DEFAULT_WEEKLY_DAY);
@@ -1027,27 +983,6 @@ public class SettingsFragment extends Fragment {
                 prefs.getInt(DailySummaryEmailService.KEY_WEEKLY_HOUR,
                         DailySummaryEmailService.DEFAULT_WEEKLY_HOUR),
                 prefs.getInt(DailySummaryEmailService.KEY_WEEKLY_MINUTE, 0));
-    }
-
-    private void updateWeeklyDayButton(MaterialButton button) {
-        button.setText("Day: " + weeklyDayName());
-    }
-
-    private void updateWeeklyTimeButton(MaterialButton button) {
-        button.setText("Time: " + weeklyTimeText());
-    }
-
-    private void updateSummaryDeliveryButton(MaterialButton button) {
-        String d = DailySummaryEmailService.delivery(prefs);
-        button.setText("Deliver summary: " + ("app".equals(d) ? "in the app"
-                : "both".equals(d) ? "email and in the app" : "email"));
-    }
-
-    private void updateDailySummaryTimeButton(MaterialButton button) {
-        int hour = prefs.getInt(DailySummaryEmailService.KEY_HOUR, 8);
-        int minute = prefs.getInt(DailySummaryEmailService.KEY_MINUTE, 0);
-        button.setText(String.format(Locale.getDefault(), "Summary time: %02d:%02d",
-                hour, minute));
     }
 
     // ─── Delete Account ───────────────────────────────────────────────────────
@@ -1124,261 +1059,24 @@ public class SettingsFragment extends Fragment {
                 });
     }
 
-    // ─── Default Symbol ───────────────────────────────────────────────────────
-
-    private void setupDefaultSymbolSection(View v) {
-        android.widget.EditText etDefaultSymbol = v.findViewById(R.id.etDefaultSymbol);
-        MaterialButton btnSaveSymbol = v.findViewById(R.id.btnSaveDefaultSymbol);
-        MaterialButton btnSymbolMode = v.findViewById(R.id.btnSymbolMode);
-
-        if (etDefaultSymbol != null) {
-            String current = prefs.getString(MainActivity.KEY_DEFAULT_SYMBOL, "SPY");
-            etDefaultSymbol.setText(current);
-        }
-
-        updateSymbolModeButton(btnSymbolMode);
-
-        if (btnSaveSymbol != null) {
-            btnSaveSymbol.setOnClickListener(view -> {
-                if (etDefaultSymbol == null) return;
-                String sym = etDefaultSymbol.getText().toString().trim().toUpperCase();
-                if (sym.isEmpty()) sym = "SPY";
-                prefs.edit().putString(MainActivity.KEY_DEFAULT_SYMBOL, sym).apply();
-                if ("fixed".equals(prefs.getString(ChartFragment.KEY_SYMBOL_MODE, "last"))) {
-                    prefs.edit().putString(MainActivity.KEY_LAST_SYMBOL, sym).apply();
-                }
-                AppLanguage.toast(requireContext(), "\u2705 Default symbol saved: " + sym, Toast.LENGTH_SHORT).show();
-            });
-        }
-
-        if (btnSymbolMode != null) {
-            btnSymbolMode.setOnClickListener(view -> {
-                String current = prefs.getString(ChartFragment.KEY_SYMBOL_MODE, "last");
-                String next = "last".equals(current) ? "fixed" : "last";
-                prefs.edit().putString(ChartFragment.KEY_SYMBOL_MODE, next).apply();
-                updateSymbolModeButton(btnSymbolMode);
-                String msg = "fixed".equals(next)
-                        ? "\uD83D\uDCCC Switched to fixed default symbol"
-                        : "\uD83D\uDD04 Switched to last viewed symbol";
-                AppLanguage.toast(requireContext(), msg, Toast.LENGTH_SHORT).show();
-            });
-        }
-    }
-
-    private void setupDefaultChartTimeframe(View v) {
-        MaterialButton button = v.findViewById(R.id.btnDefaultChartTimeframe);
-        if (button == null) return;
-        String[] timeframes = ChartFragment.getTimeframeLabels();
-        button.setText(prefs.getString(ChartFragment.KEY_DEFAULT_TIMEFRAME, "1Y"));
-        button.setOnClickListener(view -> {
-            String current = prefs.getString(ChartFragment.KEY_DEFAULT_TIMEFRAME, "1Y");
-            int selected = java.util.Arrays.asList(timeframes).indexOf(current);
-            new LAlertDialogBuilder(requireContext())
-                    .setTitle("Default visible range")
-                    .setSingleChoiceItems(timeframes, Math.max(0, selected),
-                            (dialog, which) -> {
-                                String timeframe = timeframes[which];
-                                prefs.edit()
-                                        .putString(ChartFragment.KEY_DEFAULT_TIMEFRAME, timeframe)
-                                        .apply();
-                                ChartFragment.forgetPickedRange();
-                                button.setText(timeframe);
-                                dialog.dismiss();
-                                AppLanguage.toast(requireContext(),
-                                        "Default visible range saved",
-                                        Toast.LENGTH_SHORT).show();
-                            })
-                    .setNegativeButton("Cancel", null)
-                    .show();
-        });
-    }
-
-    private void setupChartChangePercentage(View v) {
-        MaterialButton button = v.findViewById(R.id.btnChartChangePercentage);
-        if (button == null) return;
-        String[] options = ChartFragment.CHANGE_BASIS_LABELS;
-        button.setText(options[ChartFragment.changeBasis(prefs)]);
-        button.setOnClickListener(view -> new LAlertDialogBuilder(requireContext())
-                .setTitle("Chart change percentage")
-                .setSingleChoiceItems(options, ChartFragment.changeBasis(prefs),
-                        (dialog, which) -> {
-                            prefs.edit().putInt(ChartFragment.KEY_CHANGE_BASIS, which).apply();
-                            button.setText(options[which]);
-                            dialog.dismiss();
-                        })
-                .setNegativeButton("Cancel", null)
-                .show());
-    }
-
-    private void updateSymbolModeButton(MaterialButton btn) {
-        if (btn == null) return;
-        String mode = prefs.getString(ChartFragment.KEY_SYMBOL_MODE, "last");
-        if ("fixed".equals(mode)) {
-            btn.setText("\uD83D\uDCCC Fixed");
-            btn.setStrokeColorResource(R.color.primary);
-            btn.setStrokeWidth(6);
-        } else {
-            btn.setText("\uD83D\uDD04 Last");
-            btn.setStrokeColorResource(R.color.text_secondary);
-            btn.setStrokeWidth(2);
-        }
-    }
-
-    // ─── Start Page Selector ─────────────────────────────────────────────────
-
-    private void setupStartPageSelector(View v) {
-        int[] btnIds = {
-                R.id.btnStartChart,
-                R.id.btnStartWatchlist,
-                R.id.btnStartPortfolio,
-                R.id.btnStartTrades,
-                R.id.btnStartSettings
-        };
-        int[] navIds = {
-                R.id.nav_chart,
-                R.id.nav_stocks,
-                R.id.nav_portfolio,
-                R.id.nav_closed_trades,
-                R.id.nav_settings
-        };
-
-        int savedNavId = StartPage.read(prefs);
-
-        for (int i = 0; i < btnIds.length; i++) {
-            final int navId = navIds[i];
-            MaterialButton btn = v.findViewById(btnIds[i]);
-            if (btn == null) continue;
-
-            btn.setStrokeColorResource(navId == savedNavId ? R.color.primary : R.color.text_secondary);
-            btn.setStrokeWidth(navId == savedNavId ? 4 : 1);
-
-            btn.setOnClickListener(click -> {
-                StartPage.save(prefs, navId);
-                AppLanguage.toast(requireContext(), "\u2705 Start page saved", Toast.LENGTH_SHORT).show();
-                for (int j = 0; j < btnIds.length; j++) {
-                    MaterialButton b = v.findViewById(btnIds[j]);
-                    if (b == null) continue;
-                    boolean selected = navIds[j] == navId;
-                    b.setStrokeColorResource(selected ? R.color.primary : R.color.text_secondary);
-                    b.setStrokeWidth(selected ? 4 : 1);
-                }
-            });
-        }
-    }
-
     // ─── Lifecycle ────────────────────────────────────────────────────────────
 
     @Override
     public void onStart() {
         super.onStart();
-        if (prefs != null) prefs.registerOnSharedPreferenceChangeListener(prefListener);
+        prefs.registerOnSharedPreferenceChangeListener(prefListener);
+        cardPrefs().registerOnSharedPreferenceChangeListener(prefListener);
+        if (rows != null) rows.refresh();
     }
 
     @Override
     public void onStop() {
         super.onStop();
-        if (prefs != null) prefs.unregisterOnSharedPreferenceChangeListener(prefListener);
+        prefs.unregisterOnSharedPreferenceChangeListener(prefListener);
+        cardPrefs().unregisterOnSharedPreferenceChangeListener(prefListener);
     }
 
-    @Override
-    public void onResume() {
-        super.onResume();
-        if (prefs == null) return;
-        isDark = prefs.getBoolean(KEY_THEME, true);
-        updateThemeUI(isDark);
-        applyThemeToView(requireView(), isDark);
-    }
-
-    private void updateThemeUI(boolean dark) {
-        if (btnThemeToggle == null || tvThemeStatus == null) return;
-
-        int primary = requireContext().getColor(R.color.primary);
-
-        tvThemeStatus.setText(dark ? "Dark" : "Light");
-        tvThemeStatus.setTextColor(primary);
-
-        btnThemeToggle.setText(dark ? "🌙 Dark" : "☀ Light");
-        btnThemeToggle.setStrokeColorResource(R.color.primary);
-        btnThemeToggle.setStrokeWidth(2);
-        btnThemeToggle.setTextColor(primary);
-        btnThemeToggle.setIconTintResource(R.color.primary);
-
-        btnThemeToggle.animate()
-                .scaleX(1.02f).scaleY(1.02f).setDuration(120)
-                .withEndAction(() -> btnThemeToggle.animate()
-                        .scaleX(1f).scaleY(1f).setDuration(120).start())
-                .start();
-    }
-
-    private void setChildTextColors(LinearLayout layout, int color) {
-        for (int i = 0; i < layout.getChildCount(); i++) {
-            View child = layout.getChildAt(i);
-            if (child instanceof TextView) ((TextView) child).setTextColor(color);
-        }
-    }
-
-    private void applyThemeToView(View root, boolean dark) {
-        int bgPrimary     = dark ? 0xFF07090D : 0xFFF0F4F8;
-        int bgSecondary   = dark ? 0xFF11151D : 0xFFFFFFFF;
-        int bgCard        = dark ? 0xFF121720 : 0xFFFFFFFF;
-        int textPrimary   = dark ? 0xFFF5F7FA : 0xFF0D1117;
-        int textSecondary = dark ? 0xFF96A3B5 : 0xFF4A5568;
-        int colorPrimary  = dark ? 0xFF22D3EE : 0xFF4DA3FF;
-        int colorBorder   = dark ? 0xFF2A303A : 0xFFE2E8F0;
-
-        // רקע הכרטיסייה הראשית
-        root.setBackgroundColor(bgPrimary);
-
-        // כל ה-CardView ברקע bg_card
-        applyToAllCards(root, bgCard, colorBorder);
-
-        // כל ה-TextViews
-        applyToAllTextViews(root, textPrimary, textSecondary, colorPrimary);
-
-        // Bottom nav
-        if (getActivity() != null) {
-            View dockBackground = getActivity().findViewById(R.id.navigation_dock_background);
-            if (dockBackground != null) {
-                dockBackground.setBackgroundResource(R.drawable.bg_liquid_glass);
-            }
-        }
-    }
-
-    private void applyToAllCards(View root, int bgCard, int borderColor) {
-        if (root instanceof com.google.android.material.card.MaterialCardView) {
-            com.google.android.material.card.MaterialCardView card =
-                    (com.google.android.material.card.MaterialCardView) root;
-            card.setCardBackgroundColor(bgCard);
-            card.setStrokeColor(borderColor);
-            card.setStrokeWidth(Math.round(1 * getResources().getDisplayMetrics().density));
-        } else if (root instanceof androidx.cardview.widget.CardView) {
-            ((androidx.cardview.widget.CardView) root).setCardBackgroundColor(bgCard);
-        }
-        if (root instanceof android.view.ViewGroup) {
-            android.view.ViewGroup group = (android.view.ViewGroup) root;
-            for (int i = 0; i < group.getChildCount(); i++) {
-                applyToAllCards(group.getChildAt(i), bgCard, borderColor);
-            }
-        }
-    }
-
-    private void applyToAllTextViews(View root, int textPrimary, int textSecondary, int colorPrimary) {
-        if (root instanceof android.widget.TextView) {
-            android.widget.TextView tv = (android.widget.TextView) root;
-            String tag = tv.getTag() != null ? tv.getTag().toString() : "";
-            if ("muted".equals(tag)) {
-                tv.setTextColor(textSecondary);
-            } else if ("accent".equals(tag)) {
-                tv.setTextColor(colorPrimary);
-            } else {
-                tv.setTextColor(textPrimary);
-            }
-        }
-        if (root instanceof android.view.ViewGroup) {
-            android.view.ViewGroup group = (android.view.ViewGroup) root;
-            for (int i = 0; i < group.getChildCount(); i++) {
-                applyToAllTextViews(group.getChildAt(i), textPrimary, textSecondary, colorPrimary);
-            }
-        }
+    private SharedPreferences cardPrefs() {
+        return requireContext().getSharedPreferences(StockMetrics.PREFS_NAME, 0);
     }
 }
