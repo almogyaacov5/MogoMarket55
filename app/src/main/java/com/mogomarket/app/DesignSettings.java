@@ -276,6 +276,6 @@ final class DesignSettings {
     }
 
     private static int dp(Context c, float value) {
-        return Math.round(value * c.getResources().getDisplayMetrics().density);
+        return Ui.dp(c, value);
     }
 }

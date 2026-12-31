@@ -1324,6 +1324,6 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
     }
 
     private int dpToPx(Context context, int dp) {
-        return Math.round(dp * context.getResources().getDisplayMetrics().density);
+        return Ui.dp(context, dp);
     }
 }

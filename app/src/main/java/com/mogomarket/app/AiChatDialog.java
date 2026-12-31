@@ -253,7 +253,8 @@ public class AiChatDialog {
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
                     | WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN);
             int height = Math.round(context.getResources().getDisplayMetrics().heightPixels * 0.78f);
-            window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, height);
+            window.setLayout(Ui.dp(context, Ui.dialogWidthDp(context.getResources()
+                    .getConfiguration().screenWidthDp)), height);
         }
         scrollDown.run();
 

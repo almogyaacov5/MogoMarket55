@@ -132,6 +132,7 @@ public class TickerSearchSheet extends BottomSheetDialogFragment {
     @Override
     public android.app.Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
         BottomSheetDialog dialog = (BottomSheetDialog) super.onCreateDialog(savedInstanceState);
+        dialog.getBehavior().setMaxWidth(Ui.dp(requireContext(), Ui.MAX_CONTENT_DP));
         dialog.setOnShowListener(d -> {
             BottomSheetDialog d1 = (BottomSheetDialog) d;
             View sheet = d1.findViewById(com.google.android.material.R.id.design_bottom_sheet);
@@ -716,7 +717,7 @@ public class TickerSearchSheet extends BottomSheetDialogFragment {
     }
 
     private int dpToPx(int dp) {
-        return Math.round(dp * requireContext().getResources().getDisplayMetrics().density);
+        return Ui.dp(requireContext(), dp);
     }
 
     private void fetchDailyChanges(List<ChartFragment.StockSuggestion> items,

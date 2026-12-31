@@ -65,7 +65,7 @@
                     android:textColor="@color/navigation_icon_tint"
                     android:textSize="10sp"
                     android:textStyle="bold"
-                    android:maxLines="1" />
+                    android:maxLines="2" />
             </LinearLayout>
 
             <LinearLayout
@@ -95,7 +95,7 @@
                     android:textColor="@color/navigation_icon_tint"
                     android:textSize="10sp"
                     android:textStyle="bold"
-                    android:maxLines="1" />
+                    android:maxLines="2" />
             </LinearLayout>
 
             <LinearLayout
@@ -125,7 +125,7 @@
                     android:textColor="@color/navigation_icon_tint"
                     android:textSize="10sp"
                     android:textStyle="bold"
-                    android:maxLines="1" />
+                    android:maxLines="2" />
             </LinearLayout>
 
             <LinearLayout
@@ -155,7 +155,7 @@
                     android:textColor="@color/navigation_icon_tint"
                     android:textSize="10sp"
                     android:textStyle="bold"
-                    android:maxLines="1" />
+                    android:maxLines="2" />
             </LinearLayout>
 
             <LinearLayout
@@ -185,7 +185,7 @@
                     android:textColor="@color/navigation_icon_tint"
                     android:textSize="10sp"
                     android:textStyle="bold"
-                    android:maxLines="1" />
+                    android:maxLines="2" />
             </LinearLayout>
 
             <LinearLayout
@@ -215,7 +215,7 @@
                     android:textColor="@color/navigation_icon_tint"
                     android:textSize="10sp"
                     android:textStyle="bold"
-                    android:maxLines="1" />
+                    android:maxLines="2" />
             </LinearLayout>
         </LinearLayout>
     </FrameLayout>

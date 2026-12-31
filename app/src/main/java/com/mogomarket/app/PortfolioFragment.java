@@ -76,6 +76,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
     private View heroProfitPill;
     private AssetsCardAdapter assetsCard;
     private EmptyState.Row emptyState;
+    private ScrollHeader scrollHeader;
     private static final String PREF_HERO_TIP_SEEN = "hero_tap_tip_seen";
     private ValueEventListener fundsListener;
     private AssetsOverview assets; // null until loaded
@@ -133,16 +134,23 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                 new EmptyState.Action("Add a holding", () -> view.findViewById(
                         R.id.btnAddStockToPortfolio).performClick()),
                 new EmptyState.Action("Import from Har HaKesef", () -> openAssets(view)));
-        recyclerView.setAdapter(new ConcatAdapter(adapter, emptyState, assetsCard));
+        scrollHeader = new ScrollHeader((android.widget.LinearLayout) recyclerView.getParent(),
+                java.util.Arrays.asList(view.findViewById(R.id.portfolioHeroCard),
+                        view.findViewById(R.id.positionsHeader), portfolioDetailsContainer),
+                Ui.SHORT_SCREEN_DP);
+        recyclerView.setAdapter(new ConcatAdapter(scrollHeader, adapter, emptyState, assetsCard));
         GridLayoutManager grid = (GridLayoutManager) recyclerView.getLayoutManager();
         grid.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
             @Override
             public int getSpanSize(int position) {
+                int stocksStart = scrollHeader.getItemCount();
+                if (position < stocksStart) return grid.getSpanCount();
                 // The empty state comes right after the stocks and takes the whole row.
-                return emptyState.isVisible() && position == adapter.getItemCount()
+                return emptyState.isVisible() && position == stocksStart + adapter.getItemCount()
                         ? grid.getSpanCount() : 1;
             }
         });
+        Ui.stackIfTight(view.findViewById(R.id.positionsHeader));
 
         tvHeroTitle = view.findViewById(R.id.tvHeroTitle);
         tvHeroProfitLabel = view.findViewById(R.id.tvHeroProfitLabel);
@@ -155,6 +163,8 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
             applyReturnEmphasis();
         });
         tvHeroTitle.setOnClickListener(v -> showHeroChooser());
+        ScreenInfo.setup(view.findViewById(R.id.btnPortfolioInfo), "Portfolio", ScreenInfo.PORTFOLIO);
+        setupHeroSizes(view);
         tvPortfolioValue.setOnClickListener(v -> {
             AssetsOverview.HeroMode[] modes = AssetsOverview.HeroMode.values();
             int now = AssetsOverview.parseMode(
@@ -210,6 +220,52 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         }
 
         return view;
+    }
+
+    /** The top card never cuts a number and never draws the texts under the return box. */
+    private void setupHeroSizes(View view) {
+        View card = view.findViewById(R.id.portfolioHeroCard);
+        View texts = view.findViewById(R.id.heroTexts);
+        Ui.fitText(tvPortfolioValue, 36f, 20f,
+                () -> texts.getWidth() - texts.getPaddingLeft() - texts.getPaddingRight());
+        Runnable place = () -> {
+            if (getContext() == null || card.getWidth() == 0) return;
+            float lines = 0;
+            for (TextView line : new TextView[]{tvHeroDaily, tvFearGreed}) {
+                lines = Math.max(lines, line.getPaint().measureText(line.getText().toString()));
+            }
+            boolean shown = heroProfitPill.getVisibility() == View.VISIBLE;
+            int gap = Ui.dp(requireContext(), 42);
+            boolean tight = shown && lines + heroProfitPill.getWidth() + gap > card.getWidth();
+            int pill = tight ? heroProfitPill.getHeight() : 0;
+            int bottom = Ui.dp(requireContext(), 20) + pill;
+            int height = Ui.dp(requireContext(), 190) + pill;
+            if (texts.getPaddingBottom() != bottom) {
+                texts.setPadding(texts.getPaddingLeft(), texts.getPaddingTop(),
+                        texts.getPaddingRight(), bottom);
+            }
+            if (card.getLayoutParams().height != height) {
+                card.getLayoutParams().height = height;
+                card.requestLayout();
+            }
+        };
+        View.OnLayoutChangeListener watch = (v, l, t, r, b, ol, ot, or, ob) -> {
+            if (r - l != or - ol) v.post(place);
+        };
+        card.addOnLayoutChangeListener(watch);
+        heroProfitPill.addOnLayoutChangeListener(watch);
+        tvHeroDaily.addOnLayoutChangeListener(watch);
+        tvFearGreed.addOnLayoutChangeListener(watch);
+    }
+
+    @Override
+    public void onConfigurationChanged(@NonNull android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        if (scrollHeader != null) scrollHeader.update();
+        if (recyclerView != null && recyclerView.getLayoutManager() != null) {
+            ((GridLayoutManager) recyclerView.getLayoutManager()).setSpanCount(
+                    PortfolioNumberSize.columns(requireContext()));
+        }
     }
 
     // ---- long-term assets and the top total -------------------------------------------------

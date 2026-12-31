@@ -1669,7 +1669,8 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
     }
 
     private int dpToPx(int dp) {
-        return Math.round(dp * getResources().getDisplayMetrics().density);
+        return getContext() != null ? Ui.dp(getContext(), dp)
+                : Math.round(dp * getResources().getDisplayMetrics().density);
     }
 
     private void applyTheme() {
@@ -2053,7 +2054,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         content.addView(title);
 
         TextView subtitle = new TextView(context);
-        subtitle.setText("Choose an action");
+        subtitle.setText(ScreenInfo.CHART);
         subtitle.setTextColor(secondaryText);
         subtitle.setTextSize(13f);
         LinearLayout.LayoutParams subtitleParams = new LinearLayout.LayoutParams(

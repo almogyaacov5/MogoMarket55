@@ -30,9 +30,12 @@ final class PortfolioNumberSize {
         return SCALES[index(context)];
     }
 
-    /** Two cards a row fit the normal numbers; the two larger sizes need a card's full width. */
+    /**
+     * Two cards a row fit the normal numbers; the two larger sizes need a card's full width. A
+     * narrow window or a large system font takes one card a row, a tablet more.
+     */
     static int columns(Context context) {
-        return index(context) >= 2 ? 1 : 2;
+        return index(context) >= 2 ? Ui.columns(context, 340, 2) : Ui.columns(context, 170, 4);
     }
 
     /** Sets {@code view} to {@code baseSp} times the chosen scale. */

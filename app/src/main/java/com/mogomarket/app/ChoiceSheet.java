@@ -316,6 +316,6 @@ final class ChoiceSheet {
     }
 
     private int dp(int value) {
-        return Math.round(value * context.getResources().getDisplayMetrics().density);
+        return Ui.dp(context, value);
     }
 }

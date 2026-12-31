@@ -410,7 +410,7 @@ final class Onboarding {
     }
 
     static int dp(Context context, float value) {
-        return Math.round(value * context.getResources().getDisplayMetrics().density);
+        return Ui.dp(context, value);
     }
 
     // ---- tour ----------------------------------------------------------------------------------

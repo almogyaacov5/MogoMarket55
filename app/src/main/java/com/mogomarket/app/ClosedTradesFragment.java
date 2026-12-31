@@ -67,6 +67,13 @@ public class ClosedTradesFragment extends Fragment {
     private TextView tvBestStrategy;
     private ValueEventListener closedTradesListener;
     private EmptyState.Row emptyState;
+    private ScrollHeader scrollHeader;
+
+    @Override
+    public void onConfigurationChanged(@NonNull android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        if (scrollHeader != null) scrollHeader.update();
+    }
     private final Set<String> missedPnlRequests = ConcurrentHashMap.newKeySet();
     private String pendingExportCsv;
     private List<StockData> pendingExcelExport;
@@ -165,8 +172,11 @@ public class ClosedTradesFragment extends Fragment {
                                 R.id.portfolioAddStockFragment, null, ScreenTransitions.forward())),
                 new EmptyState.Action("Import CSV", () ->
                         v.findViewById(R.id.btnImportTrades).performClick()));
+        scrollHeader = new ScrollHeader((LinearLayout) recyclerView.getParent(),
+                java.util.Collections.singletonList(v.findViewById(R.id.summaryHeader)),
+                Ui.SHORT_SCREEN_DP);
         recyclerView.setAdapter(new androidx.recyclerview.widget.ConcatAdapter(
-                adapter, emptyState));
+                scrollHeader, adapter, emptyState));
 
         PullRefreshLayout pullRefresh = v.findViewById(R.id.pullRefresh);
         if (pullRefresh != null) {
@@ -534,7 +544,8 @@ public class ClosedTradesFragment extends Fragment {
 
         LinearLayout layout = new LinearLayout(getContext());
         layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(60, 40, 60, 20);
+        layout.setPadding(Ui.dp(requireContext(), 20), Ui.dp(requireContext(), 14),
+                Ui.dp(requireContext(), 20), Ui.dp(requireContext(), 8));
 
         final EditText inputBuy = new EditText(getContext());
         inputBuy.setHint("Buy price ($)");

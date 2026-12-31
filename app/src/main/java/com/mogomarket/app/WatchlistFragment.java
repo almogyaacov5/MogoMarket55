@@ -181,7 +181,7 @@ public class WatchlistFragment extends Fragment {
 
         watchlistRecyclerView = v.findViewById(R.id.watchlistRecyclerView);
         watchlistRecyclerView.setLayoutManager(
-                new androidx.recyclerview.widget.GridLayoutManager(requireContext(), 2));
+                new androidx.recyclerview.widget.GridLayoutManager(requireContext(), columns()));
         watchlistRecyclerView.setAdapter(adapter);
 
         emptyState = EmptyState.create(requireContext(), R.drawable.ic_nav_watchlist,
@@ -343,6 +343,19 @@ public class WatchlistFragment extends Fragment {
         loadWatchlist();
 
         return v;
+    }
+
+    private int columns() {
+        return Ui.columns(requireContext(), 150, 5);
+    }
+
+    @Override
+    public void onConfigurationChanged(@NonNull android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        if (watchlistRecyclerView != null && watchlistRecyclerView.getLayoutManager() != null) {
+            ((androidx.recyclerview.widget.GridLayoutManager)
+                    watchlistRecyclerView.getLayoutManager()).setSpanCount(columns());
+        }
     }
 
     private static final String[][] SECTOR_ETFS = {

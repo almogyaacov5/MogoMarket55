@@ -225,6 +225,7 @@ public class SimulatorFragment extends Fragment {
         closedTradesRef = base.child("closed-trades");
 
         buildUi();
+        Ui.capContent(root, 14);
         PaperBackgroundWorker.schedule(ctx.getApplicationContext());
         PaperEngine.ensureAccount(acct);
         listen();
@@ -519,6 +520,7 @@ public class SimulatorFragment extends Fragment {
     // ====================================================================================
 
     private int dp(float v) {
+        if (getContext() != null) return Ui.dp(getContext(), v);
         return Math.round(v * getResources().getDisplayMetrics().density);
     }
 
@@ -625,8 +627,7 @@ public class SimulatorFragment extends Fragment {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(titleRow);
 
-        TextView sub = text("Practice with virtual money and live prices. "
-                + "Nothing here is real.", 12, cSub, false);
+        TextView sub = text(ScreenInfo.SIMULATOR, 12, cSub, false);
         root.addView(sub, lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 2));
 
@@ -634,6 +635,8 @@ public class SimulatorFragment extends Fragment {
         box.addView(text("Total equity", 12, cSub, false));
         tvEquity = text("$0.00", 30, cText, true);
         box.addView(tvEquity);
+        Ui.fitText(tvEquity, 30f, 18f,
+                () -> box.getWidth() - box.getPaddingLeft() - box.getPaddingRight());
         LinearLayout row = new LinearLayout(requireContext());
         row.setOrientation(LinearLayout.HORIZONTAL);
         tvDay = text("Today: --", 13, cSub, true);

@@ -59,7 +59,7 @@
                 <LinearLayout
                     android:id="@+id/closedDetailsToggle"
                     android:layout_width="wrap_content"
-                    android:layout_height="32dp"
+                    android:layout_height="48dp"
                     android:background="?attr/selectableItemBackground"
                     android:clickable="true"
                     android:focusable="true"
@@ -85,11 +85,19 @@
                 </LinearLayout>
             </LinearLayout>
 
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Your trades and their statistics. This is how you learn what really works."
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="12sp" />
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
-                android:layout_marginTop="12dp">
+                android:layout_marginTop="10dp">
 
                 <!-- Total P&L -->
                 <LinearLayout

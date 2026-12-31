@@ -154,7 +154,7 @@ public class MainActivity extends AppCompatActivity {
                 R.id.nav_simulator,
                 R.id.nav_settings
         };
-        View[] buttons = new View[buttonIds.length];
+        LinearLayout[] buttons = new LinearLayout[buttonIds.length];
         for (int i = 0; i < buttonIds.length; i++) {
             buttons[i] = findViewById(buttonIds[i]);
             final int destinationId = destinationIds[i];
@@ -175,6 +175,8 @@ public class MainActivity extends AppCompatActivity {
             for (int i = 0; i < buttons.length; i++) {
                 boolean selected = destination.getId() == destinationIds[i];
                 buttons[i].setSelected(selected);
+                buttons[i].getChildAt(1).setVisibility(
+                        dockLabelsFit || selected ? View.VISIBLE : View.GONE);
                 float scale = 1f; // no enlargement: the selection must stay inside the dock
                 buttons[i].animate()
                         .scaleX(scale)
@@ -218,6 +220,7 @@ public class MainActivity extends AppCompatActivity {
             }
         }
         updateDockEdgeBackgrounds(row);
+        layoutDock();
 
         final float[] dragState = new float[3]; // startRawX, grabOffset (px from item left), active
         for (View button : buttons) {
@@ -279,6 +282,57 @@ public class MainActivity extends AppCompatActivity {
                 return true;
             });
         }
+    }
+
+    /** False on a narrow window: only the open page shows its name, so no name is ever cut. */
+    private boolean dockLabelsFit = true;
+
+    /**
+     * Fits the bottom bar to the window: at most {@link Ui#MAX_DIALOG_DP} wide and centered on a
+     * tablet, narrower margins on a small phone, and lower on a phone lying on its side.
+     */
+    private void layoutDock() {
+        LinearLayout row = findViewById(R.id.navigation_dock_row);
+        View background = findViewById(R.id.navigation_dock_background);
+        if (row == null || background == null) return;
+        android.content.res.Configuration config = getResources().getConfiguration();
+        int side = Ui.sideMarginDp(config.screenWidthDp, Ui.MAX_DIALOG_DP,
+                config.screenWidthDp < 360 ? 12 : 24);
+        boolean low = config.screenHeightDp < 480;
+        int bar = low ? 52 : 64;
+        ((View) row.getParent()).getLayoutParams().height = Ui.dp(this, low ? 58 : 84);
+        for (View view : new View[]{row, background}) {
+            android.view.ViewGroup.MarginLayoutParams p =
+                    (android.view.ViewGroup.MarginLayoutParams) view.getLayoutParams();
+            p.leftMargin = p.rightMargin = Ui.dp(this, side);
+            p.height = Ui.dp(this, bar);
+            view.setLayoutParams(p);
+        }
+        int itemWidth = Ui.dp(this, config.screenWidthDp - 2 * side) / row.getChildCount();
+        dockLabelsFit = true;
+        for (int i = 0; i < row.getChildCount(); i++) {
+            LinearLayout item = (LinearLayout) row.getChildAt(i);
+            item.getLayoutParams().height = Ui.dp(this, bar);
+            android.widget.TextView label = (android.widget.TextView) item.getChildAt(1);
+            label.setMaxLines(2);
+            label.setGravity(android.view.Gravity.CENTER);
+            for (String word : AppLanguage.tr(label.getText().toString()).split(" ")) {
+                if (label.getPaint().measureText(word) > itemWidth) dockLabelsFit = false;
+            }
+        }
+        for (int i = 0; i < row.getChildCount(); i++) {
+            LinearLayout item = (LinearLayout) row.getChildAt(i);
+            item.getChildAt(1).setVisibility(
+                    dockLabelsFit || item.isSelected() ? View.VISIBLE : View.GONE);
+        }
+        row.requestLayout();
+    }
+
+    @Override
+    public void onConfigurationChanged(@androidx.annotation.NonNull
+                                       android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        layoutDock();
     }
 
     /** The outer items follow the rounded ends of the dock so the selection never leaves it. */
