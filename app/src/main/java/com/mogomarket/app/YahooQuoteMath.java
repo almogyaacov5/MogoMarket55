@@ -10,6 +10,8 @@ public class YahooQuoteMath {
         public double price;
         public double previousClose;
         public double changePercent;
+        /** When the price was set (Unix seconds), 0 when unknown. */
+        public long marketTime;
 
         public double percentChange() {
             return changePercent;
@@ -36,23 +38,23 @@ public class YahooQuoteMath {
         JSONObject obj = (JSONObject) item;
         JSONObject meta = obj.optJSONObject("meta");
 
-        double lastClose = Double.NaN;
-        double secondLastClose = Double.NaN;
         JSONObject indicators = obj.optJSONObject("indicators");
         JSONArray quotes = indicators != null ? indicators.optJSONArray("quote") : null;
         JSONObject first = quotes != null ? quotes.optJSONObject(0) : null;
         JSONArray closes = first != null ? first.optJSONArray("close") : null;
-        if (closes != null) {
-            for (int i = closes.length() - 1; i >= 0; i--) {
-                if (closes.isNull(i)) continue;
-                if (Double.isNaN(lastClose)) {
-                    lastClose = closes.optDouble(i, Double.NaN);
-                } else {
-                    secondLastClose = closes.optDouble(i, Double.NaN);
-                    break;
-                }
-            }
+        JSONArray times = obj.optJSONArray("timestamp");
+        int n = closes == null ? 0 : closes.length();
+        double[] c = new double[n];
+        long[] t = new long[n];
+        for (int i = 0; i < n; i++) {
+            c[i] = closes.isNull(i) ? Double.NaN : closes.optDouble(i, Double.NaN);
+            t[i] = times == null ? 0 : times.optLong(i, 0);
         }
+        long marketTime = meta != null ? meta.optLong("regularMarketTime", 0) : 0;
+        long offset = meta != null ? meta.optLong("gmtoffset", 0) : 0;
+        double[] last = lastCloses(t, c, marketTime, offset);
+        double lastClose = last[0];
+        double secondLastClose = last[1];
 
         double price = meta != null ? meta.optDouble("regularMarketPrice", Double.NaN) : Double.NaN;
         if (Double.isNaN(price) || price <= 0) price = lastClose;
@@ -63,11 +65,39 @@ public class YahooQuoteMath {
 
         quote.currentPrice = Double.isNaN(price) ? 0 : price;
         quote.price = quote.currentPrice;
+        quote.marketTime = marketTime;
         quote.previousClose = Double.isNaN(previous) ? 0 : previous;
         quote.changePercent = (!Double.isNaN(price) && !Double.isNaN(previous) && previous > 0)
                 ? (price - previous) / previous * 100.0 : Double.NaN;
         return quote;
     }
+    /**
+     * {last close, close of the session before the current price}.
+     *
+     * <p>The newest daily candle is normally the session the price belongs to, so the one before
+     * it is the previous close. Yahoo sometimes leaves that newest candle out, or sends it empty:
+     * then the last candle it did send already <i>is</i> the previous close.
+     */
+    static double[] lastCloses(long[] timesSec, double[] closes, long marketTimeSec, long offsetSec) {
+        double last = Double.NaN;
+        double previous = Double.NaN;
+        long marketDay = marketTimeSec > 0 ? Math.floorDiv(marketTimeSec + offsetSec, 86400L) : 0;
+        for (int i = closes.length - 1; i >= 0; i--) {
+            if (Double.isNaN(closes[i]) || closes[i] <= 0) continue;
+            if (Double.isNaN(last)) last = closes[i];
+            else {
+                previous = closes[i];
+                break;
+            }
+            if (marketDay > 0 && timesSec[i] > 0
+                    && Math.floorDiv(timesSec[i] + offsetSec, 86400L) < marketDay) {
+                previous = closes[i];
+                break;
+            }
+        }
+        return new double[]{last, previous};
+    }
+
     /**
      * The last valid close strictly before {@code cutoffSec} (Unix seconds), or NaN.
      * Used by the weekly summary: the close just before the week started.

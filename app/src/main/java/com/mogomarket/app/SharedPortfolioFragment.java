@@ -131,6 +131,12 @@ public class SharedPortfolioFragment extends Fragment implements StocksAdapter.O
                         openStocks.add(stock);
                     }
                 }
+                if (getContext() != null) {
+                    PositionFactors.load(getContext(), openStocks, () -> {
+                        openAdapter.notifyDataSetChanged();
+                        openAdapter.updatePortfolioSummary();
+                    });
+                }
                 StockListDiff.dispatch(before, openStocks, openAdapter);
                 if (recyclerView != null) {
                     recyclerView.post(() -> {

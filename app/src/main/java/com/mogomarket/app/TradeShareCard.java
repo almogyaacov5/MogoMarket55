@@ -55,10 +55,13 @@ final class TradeShareCard {
         Row row = new Row();
         row.symbol = stock.symbol == null ? "" : stock.symbol;
         row.name = stock.name == null ? "" : stock.name.trim();
-        row.entry = stock.buyPrice;
+        // In today's units, so entry, price and shares agree after a split.
+        row.entry = stock.currentPrice > 0 && stock.buyPrice > 0
+                ? stock.adjustedBuyPrice() : stock.buyPrice;
         row.current = stock.currentPrice > 0 ? stock.currentPrice : stock.buyPrice;
-        row.shares = stock.shares > 0 ? stock.shares
-                : stock.buyPrice > 0 ? stock.tradeAmount / stock.buyPrice : 0;
+        double split = stock.splitFactor > 0 ? stock.splitFactor : 1;
+        row.shares = stock.shares > 0 ? stock.shares * split
+                : row.entry > 0 ? stock.tradeAmount / row.entry : 0;
         row.pnlAmount = (row.current - row.entry) * row.shares;
         row.pnlPercent = row.entry > 0 ? (row.current - row.entry) / row.entry * 100.0 : 0;
         return row;

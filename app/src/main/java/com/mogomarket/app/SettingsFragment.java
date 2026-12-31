@@ -227,6 +227,11 @@ public class SettingsFragment extends Fragment {
                                 ? "Return: amount" : "Return: percent"));
         DesignSettings.buildPortfolio(body, index);
         String where = DesignSettings.WHERE_PORTFOLIO;
+        entry("count_animation", "Counting total", where, "count animation total amount number אנימציה ספירה סכום מספר",
+                rows.toggle(body, "Counting total",
+                        "The portfolio total counts to its new amount, green up and red down",
+                        () -> CountingText.enabled(requireContext()),
+                        on -> prefs.edit().putBoolean(CountingText.KEY_ENABLED, on).apply()));
         View average = rows.toggle(body, "150-day average on the picture", null,
                 () -> TradeChartImage.withAverage(prefs),
                 on -> prefs.edit().putBoolean(TradeChartImage.KEY_AVERAGE, on).apply());
@@ -249,6 +254,11 @@ public class SettingsFragment extends Fragment {
                         () -> prefs.getBoolean(WatchlistFragment.KEY_WATCHLIST_NAV, true),
                         on -> prefs.edit().putBoolean(
                                 WatchlistFragment.KEY_WATCHLIST_NAV, on).apply()));
+        entry("sp500_breadth", "S&P 500 rising and falling stocks", where, "breadth s&p 500 up down stocks sectors רוחב שוק עולות יורדות מניות סקטורים",
+                rows.toggle(body, "S&P 500 rising and falling stocks",
+                        "Shown at the top of the Sectors window",
+                        () -> MarketBreadth.enabled(requireContext()),
+                        on -> prefs.edit().putBoolean(MarketBreadth.KEY_ENABLED, on).apply()));
         entry("hide_keyboard", "Hide keyboard after adding stock", where, "keyboard hide add stock watchlist \u05de\u05e7\u05dc\u05d3\u05ea \u05d4\u05e1\u05ea\u05e8\u05d4",
                 rows.toggle(body, "Hide keyboard after adding stock", null,
                         () -> prefs.getBoolean(WatchlistFragment.KEY_WATCHLIST_HIDE_KB, true),
@@ -277,7 +287,10 @@ public class SettingsFragment extends Fragment {
                 this::chooseDailyTime);
         entry("summary_time", "Daily summary time", where,
                 "daily summary time hour שעה שעת סיכום יומי", time);
-        rows.dependsOn(this::dailyOn, time);
+        View onTime = rows.value(body, "Sending on time", this::onTimeText, this::showOnTimeDialog);
+        entry("summary_on_time", "Sending on time", where,
+                "exact alarm battery background on time בזמן סוללה רקע התראה מדויקת", onTime);
+        rows.dependsOn(this::dailyOn, time, onTime);
 
         entry("weekly_email", "Weekly summary", where, "weekly summary email report \u05e1\u05d9\u05db\u05d5\u05dd \u05e9\u05d1\u05d5\u05e2\u05d9 \u05de\u05d9\u05d9\u05dc \u05d3\u05d5\u05d7",
                 rows.toggle(body, "Weekly summary",
@@ -320,7 +333,8 @@ public class SettingsFragment extends Fragment {
     private void buildAccount() {
         String where = "Account & about";
         LinearLayout body = cards.add("account", where, null, null, this::accountName);
-        rows.info(body, "Logged in as", this::accountName);
+        entry("account", "Logged in as", where, "account login email fingerprint חשבון התחברות טביעת אצבע",
+                rows.info(body, "Logged in as", this::accountName));
         entry("export", "Export my data", where, "export download data csv excel \u05d9\u05d9\u05e6\u05d5\u05d0 \u05e0\u05ea\u05d5\u05e0\u05d9\u05dd \u05d4\u05d5\u05e8\u05d3\u05d4",
                 rows.value(body, "Export my data", () -> "", this::showExportDialog));
         entry("version", "App version", where, "version about info update \u05d2\u05e8\u05e1\u05d4 \u05de\u05d9\u05d3\u05e2 \u05e2\u05dc",
@@ -531,6 +545,55 @@ public class SettingsFragment extends Fragment {
                 .show();
     }
 
+    private boolean exactAlarmsAllowed() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true;
+        android.app.AlarmManager alarms =
+                requireContext().getSystemService(android.app.AlarmManager.class);
+        return alarms != null && alarms.canScheduleExactAlarms();
+    }
+
+    private boolean batteryUnrestricted() {
+        android.os.PowerManager power =
+                requireContext().getSystemService(android.os.PowerManager.class);
+        return power != null
+                && power.isIgnoringBatteryOptimizations(requireContext().getPackageName());
+    }
+
+    private String onTimeText() {
+        return exactAlarmsAllowed() && batteryUnrestricted() ? "All set" : "Can be improved";
+    }
+
+    /** What decides whether the summary leaves at the chosen minute, and the switches for it. */
+    private void showOnTimeDialog() {
+        boolean exact = exactAlarmsAllowed();
+        boolean battery = batteryUnrestricted();
+        String message = AppLanguage.tr("The summary is sent at the time you chose, also when the app is closed. Two phone settings help it leave on time:")
+                + "\n\n" + (exact ? "✓ " : "✗ ") + AppLanguage.tr("Exact alarms")
+                + "\n" + (battery ? "✓ " : "✗ ") + AppLanguage.tr("No battery restriction for MogoMarket")
+                + "\n\n" + AppLanguage.tr("It needs an internet connection, and it cannot be sent while the phone is off or after a force stop. It is then sent within 12 hours, once that is possible.");
+        LAlertDialogBuilder dialog = new LAlertDialogBuilder(requireContext());
+        dialog.setTitle("Sending on time").setMessage(message).setNegativeButton("Close", null);
+        if (!exact) {
+            dialog.setPositiveButton("Allow exact alarms", (d, which) -> openPhoneSettings(new Intent(
+                    Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                    Uri.parse("package:" + requireContext().getPackageName()))));
+        }
+        if (!battery) {
+            dialog.setNeutralButton("Battery settings", (d, which) -> openPhoneSettings(
+                    new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)));
+        }
+        dialog.show();
+    }
+
+    private void openPhoneSettings(Intent intent) {
+        try {
+            startActivity(intent);
+        } catch (android.content.ActivityNotFoundException e) {
+            AppLanguage.toast(requireContext(), "This phone has no such settings page",
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+
     private String dailyTimeText() {
         return String.format(Locale.US, "%02d:%02d",
                 prefs.getInt(DailySummaryEmailService.KEY_HOUR, 8),
@@ -707,6 +770,7 @@ public class SettingsFragment extends Fragment {
             float d = getResources().getDisplayMetrics().density;
             scrollView.smoothScrollTo(0, Math.max(0, y - Math.round(24 * d)));
             glow(target);
+            SettingsLinks.setShownSetting(target);
         }, 320);
     }
 

@@ -111,16 +111,21 @@ public class DailySummaryEmailService extends BroadcastReceiver {
         return new long[]{start.getTimeInMillis(), end.getTimeInMillis()};
     }
 
-    /** Report window: since the previous summary day (Monday also covers the weekend). */
+    /** Report window: since the previous summary, so Tuesday also covers the weekend. */
     static long[] defaultReportWindow() {
-        Calendar end = Calendar.getInstance();
+        return reportWindow(Calendar.getInstance());
+    }
+
+    static long[] reportWindow(Calendar now) {
+        Calendar end = (Calendar) now.clone();
         end.set(Calendar.HOUR_OF_DAY, 0);
         end.set(Calendar.MINUTE, 0);
         end.set(Calendar.SECOND, 0);
         end.set(Calendar.MILLISECOND, 0);
         Calendar start = (Calendar) end.clone();
-        start.add(Calendar.DAY_OF_YEAR,
-                end.get(Calendar.DAY_OF_WEEK) == Calendar.MONDAY ? -3 : -1);
+        do {
+            start.add(Calendar.DAY_OF_YEAR, -1);
+        } while (!isSummaryDay(start.get(Calendar.DAY_OF_WEEK)));
         return new long[]{start.getTimeInMillis(), end.getTimeInMillis()};
     }
 
@@ -216,25 +221,35 @@ public class DailySummaryEmailService extends BroadcastReceiver {
             // A stock that is in the portfolio is reported there only, not again as a watchlist mover.
             java.util.Set<String> heldSymbols = new java.util.HashSet<>();
 
+            boolean portfolio = input.enabledItems.contains(DailySummaryReport.ITEM_PORTFOLIO);
+            List<StockData> closedTrades = new ArrayList<>();
+            if (portfolio || input.enabledItems.contains(DailySummaryReport.ITEM_TRADES)) {
+                closedTrades = readTrades(Tasks.await(
+                        userRef.child("closed-trades").get(), 30, TimeUnit.SECONDS));
+            }
+
             if (input.enabledItems.contains(DailySummaryReport.ITEM_TRADES)) {
-                DataSnapshot eventsSnapshot = Tasks.await(
-                        userRef.child("daily-trade-events").get(), 30, TimeUnit.SECONDS);
-                for (DataSnapshot child : eventsSnapshot.getChildren()) {
-                    DailyTradeEvent event = child.getValue(DailyTradeEvent.class);
-                    if (event != null && event.closedAt >= startMillis
-                            && event.closedAt < endMillis) {
-                        input.trades.add(event);
-                    }
+                // The journal itself, so edits and deletions there show here too.
+                for (StockData trade : closedTrades) {
+                    if (trade.closedAt < startMillis || trade.closedAt >= endMillis) continue;
+                    DailyTradeEvent event = new DailyTradeEvent();
+                    event.symbol = trade.symbol;
+                    event.buyPrice = trade.buyPrice;
+                    event.sellPrice = trade.sellPrice;
+                    event.tradeAmount = trade.tradeAmount;
+                    event.profitLoss = StockData.calculateProfitLoss(trade);
+                    event.closedAt = trade.closedAt;
+                    input.trades.add(event);
                 }
             }
 
-            if (input.enabledItems.contains(DailySummaryReport.ITEM_PORTFOLIO)) {
+            if (portfolio) {
                 DataSnapshot openSnapshot = Tasks.await(
                         userRef.child("portfolio-stocks").get(), 30, TimeUnit.SECONDS);
-                DataSnapshot closedSnapshot = Tasks.await(
-                        userRef.child("closed-trades").get(), 30, TimeUnit.SECONDS);
+                Double cash = Tasks.await(userRef.child("portfolio-cash").get(),
+                        30, TimeUnit.SECONDS).getValue(Double.class);
                 List<StockData> openTrades = readTrades(openSnapshot);
-                List<StockData> closedTrades = readTrades(closedSnapshot);
+                PositionFactors.loadBlocking(context, openTrades);
                 for (StockData open : openTrades) {
                     if (open != null && open.symbol != null) {
                         heldSymbols.add(open.symbol.trim().toUpperCase(Locale.US));
@@ -243,6 +258,7 @@ public class DailySummaryEmailService extends BroadcastReceiver {
                 input.openPositions = openTrades.size();
                 input.portfolio = PortfolioDailyPerformance.calculate(
                         openTrades, closedTrades, startMillis, endMillis, weekly);
+                input.portfolio.cash = cash != null ? cash : 0;
             }
 
             if (input.enabledItems.contains(DailySummaryReport.ITEM_WATCHLIST)) {
@@ -250,7 +266,7 @@ public class DailySummaryEmailService extends BroadcastReceiver {
                         userRef.child("watchlist-stocks").get(), 30, TimeUnit.SECONDS);
                 for (DataSnapshot child : watchSnapshot.getChildren()) {
                     String symbol = child.child("symbol").getValue(String.class);
-                    if (symbol != null && !symbol.trim().isEmpty() && !symbol.contains(":")
+                    if (symbol != null && !symbol.trim().isEmpty()
                             && !heldSymbols.contains(symbol.trim().toUpperCase(Locale.US))) {
                         input.watchlistSymbols.add(symbol.trim());
                     }
@@ -374,6 +390,7 @@ public class DailySummaryEmailService extends BroadcastReceiver {
     }
 
     public static void scheduleDailySummary(Context context) {
+        SummaryWake.sync(context);
         if (!isEnabled(context)) {
             cancelDailySummary(context);
             return;
@@ -404,15 +421,12 @@ public class DailySummaryEmailService extends BroadcastReceiver {
 
         PendingIntent pendingIntent = buildPendingIntent(context);
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-                    && alarmManager.canScheduleExactAlarms()) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S
+                    || alarmManager.canScheduleExactAlarms()) {
                 alarmManager.setExactAndAllowWhileIdle(
                         AlarmManager.RTC_WAKEUP, nextRun.getTimeInMillis(), pendingIntent);
-            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                alarmManager.setAndAllowWhileIdle(
-                        AlarmManager.RTC_WAKEUP, nextRun.getTimeInMillis(), pendingIntent);
             } else {
-                alarmManager.setExact(
+                alarmManager.setAndAllowWhileIdle(
                         AlarmManager.RTC_WAKEUP, nextRun.getTimeInMillis(), pendingIntent);
             }
 
@@ -425,7 +439,8 @@ public class DailySummaryEmailService extends BroadcastReceiver {
     }
 
     static boolean isSummaryDay(int dayOfWeek) {
-        return dayOfWeek != Calendar.SUNDAY; // Monday through Saturday
+        // Tuesday through Saturday: the mornings after the US trading days.
+        return dayOfWeek != Calendar.SUNDAY && dayOfWeek != Calendar.MONDAY;
     }
 
     static boolean isWeeklyEnabled(Context context) {
@@ -465,8 +480,8 @@ public class DailySummaryEmailService extends BroadcastReceiver {
                 preferences.getInt(KEY_WEEKLY_MINUTE, 0));
         PendingIntent pendingIntent = buildWeeklyPendingIntent(context);
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-                    && alarmManager.canScheduleExactAlarms()) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S
+                    || alarmManager.canScheduleExactAlarms()) {
                 alarmManager.setExactAndAllowWhileIdle(
                         AlarmManager.RTC_WAKEUP, nextRun.getTimeInMillis(), pendingIntent);
             } else {
@@ -493,6 +508,7 @@ public class DailySummaryEmailService extends BroadcastReceiver {
     }
 
     public static void cancelDailySummary(Context context) {
+        SummaryWake.sync(context);
         DailySummaryCatchUpWorker.cancel(context);
         AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         if (alarmManager != null) alarmManager.cancel(buildPendingIntent(context));
@@ -507,6 +523,20 @@ public class DailySummaryEmailService extends BroadcastReceiver {
     /** Language of the summary: the one picked for it, or else the app language. */
     static String language(android.content.SharedPreferences prefs) {
         return prefs.getString(KEY_LANGUAGE, AppLanguage.isHebrew() ? "he" : "en");
+    }
+
+    /** Shown only on Android 11 and older, for the few seconds the summary takes to send. */
+    static android.app.Notification sendingNotification(Context context) {
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        if (manager != null) {
+            manager.createNotificationChannel(new NotificationChannel(
+                    CHANNEL_ID, AppLanguage.tr("Daily Summary"),
+                    NotificationManager.IMPORTANCE_DEFAULT));
+        }
+        return new NotificationCompat.Builder(context, CHANNEL_ID)
+                .setSmallIcon(android.R.drawable.ic_dialog_email)
+                .setContentTitle(AppLanguage.tr("Preparing your summary"))
+                .setSilent(true).build();
     }
 
     private static void showNotification(Context context, String title, String text) {

@@ -1541,3 +1541,57 @@ There is no description of this company yet.	עדיין אין תיאור של �
 Source: Yahoo Finance	מקור: Yahoo Finance
 Source: Wikipedia, Yahoo Finance	מקור: ויקיפדיה, Yahoo Finance
 There is no Hebrew article, so the description is in English.	אין ערך בעברית, ולכן התיאור באנגלית.
+Preparing your summary	הסיכום בהכנה
+Sending on time	שליחה בזמן
+All set	הכול מוכן
+Can be improved	אפשר לשפר
+The summary is sent at the time you chose, also when the app is closed. Two phone settings help it leave on time:	הסיכום נשלח בשעה שבחרתם, גם כשהאפליקציה סגורה. שתי הגדרות בטלפון עוזרות לו לצאת בזמן:
+Exact alarms	תזמון מדויק
+No battery restriction for MogoMarket	בלי הגבלת סוללה ל-MogoMarket
+It needs an internet connection, and it cannot be sent while the phone is off or after a force stop. It is then sent within 12 hours, once that is possible.	צריך חיבור לאינטרנט, ואי אפשר לשלוח כשהטלפון כבוי או אחרי עצירה מאולצת של האפליקציה. במקרה כזה הסיכום יישלח תוך 12 שעות, כשזה יתאפשר.
+Battery settings	הגדרות סוללה
+This phone has no such settings page	אין בטלפון הזה עמוד הגדרות כזה
+Split since you bought	פיצול מאז הקנייה
+Entry price after the split	מחיר כניסה אחרי הפיצול
+Quote currency	מטבע הציטוט
+Agorot	אגורות
+Sign in with a code	כניסה עם קוד
+Email me a sign-in code	שלחו לי קוד כניסה למייל
+We will email you a 6 digit code. No password needed.	נשלח למייל קוד בן 6 ספרות. בלי סיסמה.
+Send me a code	שלחו לי קוד
+Send a new code	שליחת קוד חדש
+New code in %d seconds	קוד חדש בעוד %d שניות
+6 digit code	קוד בן 6 ספרות
+Enter the 6 digits from the email.	הקלידו את 6 הספרות מהמייל.
+If this address has an account, a code is on its way. It is valid for 10 minutes. Check the spam folder too.	אם יש חשבון עם הכתובת הזו, הקוד בדרך. הוא תקף ל-10 דקות. כדאי לבדוק גם בתיקיית הספאם.
+A code was just sent. Please wait a minute before asking for another.	קוד נשלח ממש עכשיו. חכו דקה לפני בקשת קוד נוסף.
+The email could not be sent. Please try again in a few minutes.	לא הצלחנו לשלוח את המייל. נסו שוב בעוד כמה דקות.
+That code is not right. Check the email and try again.	הקוד לא נכון. בדקו במייל ונסו שוב.
+Too many wrong codes. Ask for a new one.	יותר מדי קודים שגויים. בקשו קוד חדש.
+This code is no longer valid. Ask for a new one.	הקוד כבר לא תקף. בקשו קוד חדש.
+Sign-in by code is not available yet. Please sign in another way.	כניסה עם קוד עדיין לא זמינה. היכנסו בדרך אחרת.
+Something went wrong. Please try again.	משהו השתבש. נסו שוב.
+Sign in	כניסה
+Start it from the pencil button: choose Measure arrow, then mark the two points.	מתחילים מכפתור העיפרון: בוחרים חץ מדידה ומסמנים את שתי הנקודות.
+Candles or a line: the chart type is in this menu.	נרות או קו: סוג הגרף נמצא בתפריט הזה.
+And here you choose how long each candle is.	וכאן בוחרים כמה זמן מייצג כל נר.
+All your active alerts are listed here.	כאן נמצאת הרשימה של כל ההתראות הפעילות.
+One tap sorts, and another tap on the same button cancels.	לחיצה אחת ממיינת, ולחיצה נוספת על אותו כפתור מבטלת.
+This is the cash. Hold your finger on it to change the amount.	זה המזומן. השאירו עליו את האצבע כדי לשנות את הסכום.
+The chart shows how much of the portfolio each stock takes. A warning appears above it when one is over 25%.	התרשים מראה איזה חלק מהתיק תופסת כל מניה. כשמניה אחת עוברת 25% מופיעה מעליו אזהרה.
+Beta 1 moves like the market, 1.5 moves half as much again, and 0.5 moves half as much.	בטא 1 זז כמו השוק, 1.5 זז פי אחת וחצי, ו-0.5 זז בחצי.
+This is the setting. Tap it to change it: the choice is saved at once.	זו ההגדרה. לחצו עליה כדי לשנות: הבחירה נשמרת מיד.
+It appears here once you have a stock on this screen.	זה יופיע כאן אחרי שתהיה לכם מניה במסך הזה.
+Try it	נסו בעצמכם
+Got it	הבנתי
+Hold a finger on the home screen and choose Widgets	השאירו אצבע על מסך הבית ובחרו ווידג'טים
+S&P 500 stocks today	מניות S&P 500 היום
+The number of rising and falling stocks is not available right now.	מספר המניות העולות והיורדות לא זמין כרגע.
+Up: %d stocks (%d%%)	עולות: %d מניות (%d%%)
+Down: %d stocks (%d%%)	יורדות: %d מניות (%d%%)
+Unchanged: %d stocks (%d%%)	ללא שינוי: %d מניות (%d%%)
+Updated %s, %d of %d stocks	עודכן %s, %d מתוך %d מניות
+S&P 500 rising and falling stocks	מניות עולות ויורדות ב-S&P 500
+Shown at the top of the Sectors window	מוצג בראש חלון הסקטורים
+Counting total	סכום שסופר
+The portfolio total counts to its new amount, green up and red down	הסכום בתיק סופר עד הערך החדש, ירוק בעלייה ואדום בירידה

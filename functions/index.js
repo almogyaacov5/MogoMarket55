@@ -11,8 +11,10 @@
  *  - fundsMonthlyUpdate (scheduled): the same for every user, once new monthly data is out
  *  - syncAlerts       : the app registers its push token and the user's price alerts (see alerts.js)
  *  - checkPriceAlerts (scheduled, every minute): checks the alerts and sends the push messages
+ *  - syncSummarySchedule, wakeForSummary: the daily summary at the chosen hour (see summary.js)
+ *  - requestEmailCode, verifyEmailCode: sign-in with a code sent by email (see emailCode.js)
  *
- * Both require a logged-in user and are rate limited per user.
+ * All of them except the sign-in codes require a logged-in user; all are rate limited.
  * Secrets are stored with `firebase functions:secrets:set` (see README.md).
  */
 
@@ -23,6 +25,8 @@ const admin = require("firebase-admin");
 const nodemailer = require("nodemailer");
 const funds = require("./funds");
 const buildAlerts = require("./alerts");
+const buildSummary = require("./summary");
+const buildEmailCode = require("./emailCode");
 
 admin.initializeApp();
 
@@ -367,3 +371,30 @@ const alertFunctions = buildAlerts({
 });
 exports.syncAlerts = alertFunctions.syncAlerts;
 exports.checkPriceAlerts = alertFunctions.checkPriceAlerts;
+
+// ---------------------------------------------------------------------------------------------
+// Daily summary at the chosen hour (see summary.js)
+
+const summaryFunctions = buildSummary({ admin, onCall, HttpsError, onSchedule, requireAuth });
+exports.syncSummarySchedule = summaryFunctions.syncSummarySchedule;
+exports.wakeForSummary = summaryFunctions.wakeForSummary;
+
+// ---------------------------------------------------------------------------------------------
+// Sign-in with a code sent by email (see emailCode.js)
+
+const emailCodeFunctions = buildEmailCode({
+  admin,
+  onCall,
+  HttpsError,
+  secrets: [SMTP_EMAIL, SMTP_PASSWORD],
+  sendMail: async ({ to, subject, text, html }) => {
+    const user = secretValue(SMTP_EMAIL);
+    const pass = secretValue(SMTP_PASSWORD).replace(/\s+/g, "");
+    if (!user || !pass) throw new Error("SMTP is not configured");
+    await nodemailer.createTransport({
+      host: "smtp.gmail.com", port: 587, secure: false, auth: { user, pass },
+    }).sendMail({ from: `"MogoMarket" <${user}>`, to, subject, text, html });
+  },
+});
+exports.requestEmailCode = emailCodeFunctions.requestEmailCode;
+exports.verifyEmailCode = emailCodeFunctions.verifyEmailCode;

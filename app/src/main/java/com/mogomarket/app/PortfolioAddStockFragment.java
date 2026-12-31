@@ -740,6 +740,12 @@ public class PortfolioAddStockFragment extends Fragment {
             public void onDataChange(@NonNull DataSnapshot snapshot) {
                 if (!isAdded()) return;
                 StockData existing = snapshot.getValue(StockData.class);
+                if (existing != null && isAdded()) {
+                    // An older price must be in post-split units before it is averaged.
+                    PositionFactors.applySaved(requireContext(), existing);
+                    splitToMerge = existing.splitFactor;
+                    existing.toTodaysUnits(splitToMerge);
+                }
                 if (existing == null) {
                     saveStock(firebaseKey, submittedData, false, false);
                 } else {
@@ -904,6 +910,9 @@ public class PortfolioAddStockFragment extends Fragment {
                 || "GSPC".equalsIgnoreCase(ticker) || "^GSPC".equalsIgnoreCase(ticker);
     }
 
+    /** Split of the position the user already holds; set when it is read. */
+    private double splitToMerge = 1;
+
     private void showExistingTradeDialog(String key, StockData existing, StockData added) {
         StockData combined = StockData.combine(existing, added, false);
         String message = "You already have an open trade in " + added.symbol
@@ -954,6 +963,7 @@ public class PortfolioAddStockFragment extends Fragment {
                     return Transaction.abort();
                 }
 
+                if (existing != null && combineExisting) existing.toTodaysUnits(splitToMerge);
                 StockData updated = existing != null && combineExisting
                         ? StockData.combine(existing, data, false)
                         : data;

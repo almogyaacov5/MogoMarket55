@@ -86,6 +86,10 @@ public final class Sp500Sectors {
     }
 
     /** Number of tickers in the table (for tests). */
+    static java.util.Set<String> tickers() {
+        return java.util.Collections.unmodifiableSet(BY_TICKER.keySet());
+    }
+
     static int size() {
         return BY_TICKER.size();
     }

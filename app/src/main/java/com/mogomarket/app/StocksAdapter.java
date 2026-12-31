@@ -124,8 +124,7 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
             if (stock == null) continue;
             if (stock.buyPrice <= 0 || stock.tradeAmount <= 0) continue;
 
-            double currentPrice = stock.currentPrice > 0 ? stock.currentPrice : stock.buyPrice;
-            double currentValue = stock.tradeAmount * currentPrice / stock.buyPrice;
+            double currentValue = stock.valueNow();
             invested += stock.tradeAmount;
             marketValue += currentValue;
             totalPnl += currentValue - stock.tradeAmount;
@@ -141,8 +140,7 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
         double portfolioValue = cashBalance;
         for (StockData stock : stocks) {
             if (stock == null || stock.buyPrice <= 0 || stock.tradeAmount <= 0) continue;
-            double currentPrice = stock.currentPrice > 0 ? stock.currentPrice : stock.buyPrice;
-            portfolioValue += stock.tradeAmount * currentPrice / stock.buyPrice;
+            portfolioValue += stock.valueNow();
         }
 
         for (StockData stock : stocks) {
@@ -156,8 +154,7 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
                 });
                 continue;
             }
-            double currentPrice = stock.currentPrice > 0 ? stock.currentPrice : stock.buyPrice;
-            double currentValue = stock.tradeAmount * currentPrice / stock.buyPrice;
+            double currentValue = stock.valueNow();
             double percent = currentValue / portfolioValue * 100.0;
             holder.allocationRing.post(() -> {
                 holder.allocationRing.setPercent(percent, holder.accentColor);
@@ -458,14 +455,15 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
         String displaySymbol = CryptoHelper.isCryptoSymbol(symbol)
                 ? CryptoHelper.getShortName(symbol) : symbol;
         double currentPrice = stock.currentPrice > 0 ? stock.currentPrice : stock.buyPrice;
-        double changePercent = stock.buyPrice > 0
-                ? (currentPrice - stock.buyPrice) / stock.buyPrice * 100.0 : 0;
-        double pnl = stock.tradeAmount > 0 && stock.buyPrice > 0
-                ? stock.tradeAmount * changePercent / 100.0 : 0;
-        double currentValue = stock.tradeAmount > 0 && stock.buyPrice > 0
-                ? stock.tradeAmount * currentPrice / stock.buyPrice : 0;
-        double shareCount = stock.shares > 0 ? stock.shares
-                : stock.buyPrice > 0 ? stock.tradeAmount / stock.buyPrice : 0;
+        // Unknown until there is both a quote and a buy price: shown as a dash, never as 0%.
+        double changePercent = stock.currentPrice > 0
+                ? PositionMath.gainPercent(stock.buyPrice, stock.comparablePrice()) : Double.NaN;
+        double currentValue = stock.valueNow();
+        double bought = PositionMath.quantity(stock.buyPrice, stock.tradeAmount, stock.shares);
+        double pnl = stock.currentPrice > 0
+                ? PositionMath.gain(stock.buyPrice, stock.comparablePrice(), bought) : Double.NaN;
+        double split = stock.splitFactor > 0 ? stock.splitFactor : 1;
+        double shareCount = (stock.shares > 0 ? stock.shares : Double.isNaN(bought) ? 0 : bought) * split;
         String openedDate = stock.openedAt > 0
                 ? android.text.format.DateFormat.getDateFormat(context)
                         .format(new Date(stock.openedAt)) : "Not set";
@@ -494,10 +492,24 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
         addTradeDetailRow(context, details, "Current price",
                 String.format(Locale.US, "$%.2f", currentPrice));
         addDailyChangeRow(context, details, stock, currentValue);
-        addTradeDetailRow(context, details, "Change vs. entry",
-                String.format(Locale.US, "%+.2f%%", changePercent));
+        addTradeDetailRow(context, details, "Change vs. entry", Double.isNaN(changePercent) ? "—"
+                : String.format(Locale.US, "%+.2f%%", changePercent));
         addTradeDetailRow(context, details, "Entry price",
-                String.format(Locale.US, "$%.2f", stock.buyPrice));
+                stock.buyPrice > 0 ? String.format(Locale.US, "$%.2f", stock.buyPrice) : "—");
+        if (split != 1) {
+            addTradeDetailRow(context, details, "Split since you bought",
+                    split > 1 ? String.format(Locale.US, "%s : 1", trimNumber(split))
+                            : String.format(Locale.US, "1 : %s", trimNumber(1 / split)));
+            addTradeDetailRow(context, details, "Entry price after the split",
+                    String.format(Locale.US, "$%.2f", stock.buyPrice / split));
+        }
+        if (PositionMath.quotedInHundredths(stock.quoteCurrency)) {
+            addTradeDetailRow(context, details, "Quote currency",
+                    "ILA".equals(stock.quoteCurrency) ? "Agorot" : stock.quoteCurrency);
+        } else if (stock.quoteCurrency != null && !stock.quoteCurrency.isEmpty()
+                && !"USD".equals(stock.quoteCurrency)) {
+            addTradeDetailRow(context, details, "Quote currency", stock.quoteCurrency);
+        }
         addTradeDetailRow(context, details, "Shares",
                 shareCount > 0 ? String.format(Locale.US, "%.4f", shareCount) : "—");
         addTradeDetailRow(context, details, "Invested",
@@ -505,7 +517,7 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
         addTradeDetailRow(context, details, "Current value",
                 currentValue > 0 ? String.format(Locale.US, "$%,.2f", currentValue) : "—");
         addTradeDetailRow(context, details, "Unrealized P&L",
-                stock.tradeAmount > 0
+                !Double.isNaN(pnl)
                         ? String.format(Locale.US, "%s$%,.2f (%+.2f%%)",
                                 pnl >= 0 ? "+" : "-", Math.abs(pnl), changePercent)
                         : "—",
@@ -554,6 +566,11 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
                         (dialog, which) -> listener.onStockClick(stock.symbol))
                 .setNegativeButton("Close", null)
                 .show();
+    }
+
+    private static String trimNumber(double value) {
+        return Math.abs(value - Math.rint(value)) < 0.005
+                ? String.valueOf(Math.round(value)) : String.format(Locale.US, "%.2f", value);
     }
 
     /** Today's move, coloured and with the position's dollar change, as on the trade card. */
@@ -881,13 +898,15 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
         stock.currentPrice = currentPrice;
         stock.dailyProfitLossPercent = dailyChangePercent;
         if (stock.symbol == null || !stock.symbol.equals(holder.boundSymbol)) return;
-        float totalChangePercent = (stock.buyPrice != 0f)
-                ? ((currentPrice - stock.buyPrice) / stock.buyPrice * 100f) : 0f;
-
-        double pnlDollar = (stock.tradeAmount > 0)
-                ? stock.tradeAmount * (totalChangePercent / 100.0) : 0;
-
-        double currentValue    = (stock.tradeAmount > 0) ? stock.tradeAmount * (1 + totalChangePercent / 100.0) : 0;
+        double comparable = stock.comparablePrice();
+        double gainPercent = PositionMath.gainPercent(stock.buyPrice, comparable);
+        boolean hasPercent = !Double.isNaN(gainPercent);
+        float totalChangePercent = hasPercent ? (float) gainPercent : 0f;
+        double gain = PositionMath.gain(stock.buyPrice, comparable,
+                PositionMath.quantity(stock.buyPrice, stock.tradeAmount, stock.shares));
+        boolean hasGain = !Double.isNaN(gain);
+        double pnlDollar = hasGain ? gain : 0;
+        double currentValue = stock.valueNow();
         double dailyPnlDollar  = DailyQuoteMath.dailyChange(currentValue, dailyChangePercent);
 
         int gainLossColor      = totalChangePercent >= 0 ? colorGain : colorLoss;
@@ -931,19 +950,20 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
         });
 
         holder.changePercentDetailText.post(() -> {
-            holder.changePercentDetailText.setText(
-                    String.format(Locale.US, "%s%.2f%% vs Entry", totalSign, Math.abs(totalChangePercent)));
+            // No buy price: say nothing rather than 0%.
+            holder.changePercentDetailText.setText(!hasPercent ? "—"
+                    : String.format(Locale.US, "%s%.2f%% vs Entry", totalSign, Math.abs(totalChangePercent)));
             holder.changePercentDetailText.setTextColor(gainLossColor);
         });
         holder.trendView.post(() -> holder.trendView.setChangePercent(
                 totalChangePercent, holder.accentColor));
         holder.pnlPercentText.post(() -> {
-            holder.pnlPercentText.setText(String.format(Locale.US, "%s%.2f%%",
+            holder.pnlPercentText.setText(!hasPercent ? "—" : String.format(Locale.US, "%s%.2f%%",
                     totalSign, Math.abs(totalChangePercent)));
             holder.pnlPercentText.setTextColor(gainLossColor);
         });
 
-        if (stock.tradeAmount > 0) {
+        if (hasGain) {
             holder.pnlDollarText.post(() -> {
                 String sign = pnlDollar >= 0 ? "+" : "-";
                 holder.pnlDollarText.setText(

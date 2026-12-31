@@ -80,6 +80,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
     private static final String PREF_HERO_TIP_SEEN = "hero_tap_tip_seen";
     private ValueEventListener fundsListener;
     private AssetsOverview assets; // null until loaded
+    private CountingText heroAmount;
     private double heroStocksUsd, heroDailyPnl, heroDailyPct, heroUsdIls;
     private String pendingScreenshotPath;
     private final ActivityResultLauncher<String> screenshotPicker =
@@ -105,6 +106,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         tvTotalInvested = view.findViewById(R.id.tvTotalInvested);
         tvCash = view.findViewById(R.id.tvCash);
         tvPortfolioValue = view.findViewById(R.id.tvPortfolioValue);
+        heroAmount = new CountingText(tvPortfolioValue);
         tvConcentrationAlert = view.findViewById(R.id.tvConcentrationAlert);
         concentrationRiskCard = view.findViewById(R.id.concentrationRiskCard);
         tvPortfolioBeta = view.findViewById(R.id.tvPortfolioBeta);
@@ -365,7 +367,10 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         AssetsOverview.HeroMode mode = AssetsOverview.parseMode(
                 prefs().getString(AssetsOverview.PREF_HERO_MODE, ""));
         String title = "Portfolio Value";
-        String amount = String.format(Locale.US, "$%,.2f", heroStocksUsd);
+        // What the number is, in dollars or shekels; NaN when it is not known yet.
+        double amount = heroStocksUsd;
+        java.util.function.DoubleFunction<String> dollars = v -> String.format(Locale.US, "$%,.2f", v);
+        java.util.function.DoubleFunction<String> format = dollars;
         String daily = String.format(Locale.US, "Today: %s$%,.2f (%s%.2f%%)",
                 heroDailyPnl >= 0 ? "+" : "-", Math.abs(heroDailyPnl),
                 heroDailyPct >= 0 ? "+" : "-", Math.abs(heroDailyPct));
@@ -387,12 +392,13 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                 dailyColor = R.color.pf_8fdff0;
             } else {
                 title = "Total Value";
-                amount = String.format(Locale.US, "$%,.2f", total);
+                amount = total;
             }
         } else if (mode == AssetsOverview.HeroMode.ASSETS) {
             title = "Assets Value";
             showProfit = false;
-            amount = assets == null ? "…" : FundsFragment.ils(assets.totalIls);
+            amount = assets == null ? Double.NaN : assets.totalIls;
+            format = FundsFragment::ils;
             double yearly = assets == null ? Double.NaN : assets.yearlyReturn;
             daily = Double.isNaN(yearly) ? "" : String.format(Locale.US, "12M (estimate): %s%.2f%%",
                     yearly >= 0 ? "+" : "-", Math.abs(yearly));
@@ -400,7 +406,8 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         }
 
         tvHeroTitle.setText(title + "  ▾");
-        tvPortfolioValue.setText(amount);
+        if (Double.isNaN(amount)) heroAmount.setText("…");
+        else heroAmount.show(title, amount, format);
         if (tvHeroDaily != null) {
             tvHeroDaily.setText(daily);
             tvHeroDaily.setTextColor(getResources().getColor(dailyColor, requireContext().getTheme()));
@@ -433,6 +440,13 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                         stock.firebaseKey = child.getKey();
                         stocks.add(stock);
                     }
+                }
+                if (getContext() != null) {
+                    PositionFactors.load(getContext(), stocks, () -> {
+                        if (adapter == null || getView() == null) return;
+                        adapter.notifyDataSetChanged();
+                        updateSummary();
+                    });
                 }
                 if (adapter != null) StockListDiff.dispatch(before, stocks, adapter);
                 if (emptyState != null) emptyState.setVisible(stocks.isEmpty());
@@ -633,8 +647,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         Map<String, Double> allocation = new LinkedHashMap<>();
         for (StockData stock : stocks) {
             if (stock == null || stock.buyPrice <= 0 || stock.tradeAmount <= 0) continue;
-            double price = stock.currentPrice > 0 ? stock.currentPrice : stock.buyPrice;
-            double value = stock.tradeAmount * price / stock.buyPrice;
+            double value = stock.valueNow();
             String positionName = stock.symbol == null || stock.symbol.trim().isEmpty()
                     ? "Position" : stock.symbol.trim();
             if (CryptoHelper.isCryptoSymbol(positionName)) {
@@ -933,20 +946,22 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         for (StockData stock : trades) {
             if (stock == null || stock.symbol == null || stock.buyPrice <= 0) continue;
             double current = stock.currentPrice > 0 ? stock.currentPrice : stock.buyPrice;
-            double shares = stock.shares > 0 ? stock.shares : stock.tradeAmount / stock.buyPrice;
+            // In today's units, so entry, price and shares agree after a split.
+            double entry = stock.currentPrice > 0 ? stock.adjustedBuyPrice() : stock.buyPrice;
+            double shares = PositionMath.quantity(entry, stock.tradeAmount, stock.shares);
             // Firebase rejects NaN and Infinity, which would fail the whole share.
             if (Double.isNaN(current) || Double.isInfinite(current)
                     || Double.isNaN(shares) || Double.isInfinite(shares)) continue;
             double pnl = stock.tradeAmount > 0
-                    ? (current - stock.buyPrice) * shares : 0;
+                    ? (current - entry) * shares : 0;
             Map<String, Object> trade = new LinkedHashMap<>();
             trade.put("symbol", stock.symbol);
             trade.put("name", stock.name == null ? "" : stock.name);
             trade.put("shares", shares);
-            trade.put("entryPrice", stock.buyPrice);
+            trade.put("entryPrice", entry);
             trade.put("currentPrice", current);
             trade.put("pnlAmount", pnl);
-            trade.put("pnlPercent", (current - stock.buyPrice) / stock.buyPrice * 100.0);
+            trade.put("pnlPercent", PositionMath.gainPercent(entry, current));
             sharedTrades.add(trade);
         }
         if (sharedTrades.isEmpty()) {
@@ -1288,7 +1303,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
     }
 
     @Override
-    public void onStockDelete(String symbol, double sellPrice, String exitReason,
+    public void onStockDelete(String symbol, double soldAt, String exitReason,
                               double exitFees, double taxes) {
         if (userRef == null || symbol == null) return;
         String key = symbol.replace(":", "_");
@@ -1305,6 +1320,19 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
             return;
         }
         String closingSymbol = symbol;
+        double split = 1;
+        String currency = null;
+        double quote = 0;
+        for (StockData stock : stocks) {
+            if (stock != null && symbol.equals(stock.symbol)) {
+                split = stock.splitFactor;
+                currency = stock.quoteCurrency;
+                quote = stock.currentPrice;
+            }
+        }
+        double splitAtSale = split;
+        String currencyAtSale = currency;
+        double quoteAtSale = quote;
         long closedAt = System.currentTimeMillis();
         userRef.runTransaction(new Transaction.Handler() {
             @NonNull
@@ -1314,12 +1342,17 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                 if (currentData.getValue() == null) return Transaction.success(currentData);
                 MutableData openTradeData = currentData.child("portfolio-stocks").child(key);
                 StockData openTrade = openTradeData.getValue(StockData.class);
-                if (openTrade == null || openTrade.buyPrice <= 0 || sellPrice <= 0
-                        || !Double.isFinite(sellPrice)) return Transaction.abort();
+                if (openTrade == null || openTrade.buyPrice <= 0 || soldAt <= 0
+                        || !Double.isFinite(soldAt)) return Transaction.abort();
                 if (openTrade.symbol == null || openTrade.symbol.trim().isEmpty()) {
                     openTrade.symbol = closingSymbol;
                 }
 
+                if (!PositionMath.typedBeforeSplit(soldAt, quoteAtSale, splitAtSale)) {
+                    openTrade.toTodaysUnits(splitAtSale);
+                }
+                double sellPrice = soldAt * PositionMath.unitFactor(currencyAtSale,
+                        openTrade.buyPrice, soldAt);
                 double saleProceeds = openTrade.tradeAmount > 0
                         ? openTrade.tradeAmount * sellPrice / openTrade.buyPrice
                         : 0;

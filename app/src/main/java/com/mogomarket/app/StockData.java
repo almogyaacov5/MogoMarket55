@@ -52,6 +52,12 @@ public class StockData {
     public String closedTradeId;
     public String tradeNumber;
     public transient String firebaseKey;
+    /** Today's shares per share bought; see {@link PositionMath#splitFactor}. Not saved. */
+    public transient double splitFactor = 1;
+    /** Currency of the quotes, when known ("USD", "ILA"...). Not saved. */
+    public transient String quoteCurrency;
+    /** The buy price as typed, when the closed trade was converted because of a split. */
+    public Double buyPriceBeforeSplit;
 
     public StockData() {}
 
@@ -113,6 +119,8 @@ public class StockData {
         combined.targetPrice = second.targetPrice > 0 ? second.targetPrice : first.targetPrice;
         combined.stopLossPrice = second.stopLossPrice > 0
                 ? second.stopLossPrice : first.stopLossPrice;
+        combined.buyPriceBeforeSplit = first.buyPriceBeforeSplit != null
+                ? first.buyPriceBeforeSplit : second.buyPriceBeforeSplit;
         combined.openedAt = first.openedAt > 0 && second.openedAt > 0
                 ? Math.min(first.openedAt, second.openedAt)
                 : first.openedAt > 0 ? first.openedAt : second.openedAt;
@@ -173,6 +181,42 @@ public class StockData {
             return Double.NaN;
         }
         return (trade.targetPrice - trade.buyPrice) / (trade.buyPrice - trade.stopLossPrice);
+    }
+
+    /**
+     * Turns the prices of a position that went through a split into post-split ones, before it is
+     * closed or merged with a new purchase, so old and new prices are never mixed. The price the
+     * user typed is kept in {@link #buyPriceBeforeSplit}.
+     */
+    void toTodaysUnits(double split) {
+        if (!(split > 0) || split == 1) return;
+        buyPriceBeforeSplit = (double) buyPrice;
+        buyPrice = (float) (buyPrice / split);
+        stopLossPrice = (float) (stopLossPrice / split);
+        targetPrice = (float) (targetPrice / split);
+        if (plannedEntryPrice != null) plannedEntryPrice = plannedEntryPrice / split;
+        shares = shares * split;
+    }
+
+    /** Turns a quote of today into the units of the buy price (splits, agorot). */
+    double priceFactor() {
+        return (splitFactor > 0 ? splitFactor : 1)
+                * PositionMath.unitFactor(quoteCurrency, buyPrice, currentPrice);
+    }
+
+    /** The latest price in the units of the buy price, or the buy price while there is no quote. */
+    double comparablePrice() {
+        return currentPrice > 0 ? currentPrice * priceFactor() : buyPrice;
+    }
+
+    /** What the invested amount is worth now; 0 when the amount or the buy price is missing. */
+    double valueNow() {
+        return tradeAmount > 0 && buyPrice > 0 ? tradeAmount * comparablePrice() / buyPrice : 0;
+    }
+
+    /** The buy price in the units of today's quote. */
+    double adjustedBuyPrice() {
+        return buyPrice / priceFactor();
     }
 
     static double calculateProfitLoss(StockData trade) {

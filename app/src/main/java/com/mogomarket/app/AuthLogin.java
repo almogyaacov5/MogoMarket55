@@ -141,6 +141,10 @@ public class AuthLogin extends AppCompatActivity {
             Log.e(TAG, "btnGuestLogin not found in layout");
         }
 
+        findViewById(R.id.btnEmailCode).setOnClickListener(v -> startActivity(
+                new Intent(this, EmailCodeActivity.class).putExtra("email",
+                        editTextEmailAddress.getText().toString().trim())));
+
         // ── Forgot Password ───────────────────────────────────────────────────
         android.view.View btnForgot = findViewById(R.id.btnForgotPassword);
         if (btnForgot != null) {

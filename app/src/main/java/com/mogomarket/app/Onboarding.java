@@ -289,7 +289,7 @@ final class Onboarding {
 
     // ---- shared pieces -------------------------------------------------------------------------
 
-    private static void attach(MainActivity activity, View overlay, Runnable onBack) {
+    static void attach(MainActivity activity, View overlay, Runnable onBack) {
         remove();
         ViewGroup host = activity.findViewById(android.R.id.content);
         View main = activity.findViewById(R.id.main);
@@ -327,7 +327,11 @@ final class Onboarding {
         }
     }
 
-    private static void remove() {
+    static boolean isCurrent(View overlay) {
+        return current == overlay;
+    }
+
+    static void remove() {
         View view = current;
         current = null;
         if (view == null || !(view.getParent() instanceof ViewGroup)) return;
@@ -342,20 +346,20 @@ final class Onboarding {
         activity.onOnboardingFinished();
     }
 
-    private static LinearLayout column(Context context) {
+    static LinearLayout column(Context context) {
         LinearLayout column = new LinearLayout(context);
         column.setOrientation(LinearLayout.VERTICAL);
         return column;
     }
 
-    private static LinearLayout.LayoutParams below(Context context, int top) {
+    static LinearLayout.LayoutParams below(Context context, int top) {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         p.topMargin = dp(context, top);
         return p;
     }
 
-    private static TextView text(Context context, String value, int sp, int color, boolean bold) {
+    static TextView text(Context context, String value, int sp, int color, boolean bold) {
         TextView view = new TextView(context);
         view.setText(AppLanguage.tr(value));
         view.setTextSize(sp);
@@ -369,7 +373,7 @@ final class Onboarding {
         return view;
     }
 
-    private static MaterialButton primaryButton(Context context, String label) {
+    static MaterialButton primaryButton(Context context, String label) {
         MaterialButton button = new MaterialButton(context);
         button.setText(AppLanguage.tr(label));
         button.setAllCaps(false);
@@ -382,7 +386,7 @@ final class Onboarding {
         return button;
     }
 
-    private static void makeButton(TextView view) {
+    static void makeButton(TextView view) {
         view.setClickable(true);
         view.setFocusable(true);
         android.util.TypedValue ripple = new android.util.TypedValue();
@@ -589,7 +593,7 @@ final class Onboarding {
     }
 
     /** Dims the screen, leaves a hole around one control and keeps the text card beside it. */
-    private static final class Spotlight extends FrameLayout {
+    static final class Spotlight extends FrameLayout {
         private final Paint clear = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF hole = new RectF();
@@ -622,6 +626,7 @@ final class Onboarding {
 
         void waiting() {
             anchor = null;
+            play(null);
             hole.setEmpty();
             removeCallbacks(follow);
             invalidate();
@@ -632,6 +637,88 @@ final class Onboarding {
             card.setVisibility(VISIBLE);
             removeCallbacks(follow);
             post(follow);
+        }
+
+        void pointAt(Anchor target, FeatureDemo.Gesture gesture) {
+            if (gesture == null) hole.setEmpty();
+            play(gesture);
+            pointAt(target);
+        }
+
+        private FeatureDemo.Gesture gesture;
+        private float phase = 0.35f;
+        private android.animation.ValueAnimator player;
+        private final Paint finger = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        /** Repeats the gesture on the control; a still finger when motion is turned off. */
+        private void play(FeatureDemo.Gesture next) {
+            if (player != null) player.cancel();
+            player = null;
+            gesture = next;
+            phase = 0.35f;
+            invalidate();
+            if (next == null || next == FeatureDemo.Gesture.LOOK || !ScreenTransitions.enabled()) return;
+            player = android.animation.ValueAnimator.ofFloat(0f, 1f);
+            player.setDuration(1700);
+            player.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+            player.setInterpolator(null);
+            player.addUpdateListener(a -> {
+                phase = (float) a.getAnimatedValue();
+                invalidate();
+            });
+            player.start();
+        }
+
+        private void drawFinger(Canvas canvas) {
+            if (gesture == null || gesture == FeatureDemo.Gesture.LOOK) return;
+            float x = hole.centerX();
+            // On something tall the text card covers the lower part.
+            float y = Math.min(hole.centerY(), hole.top + dp(getContext(), 130));
+            float reach = 0;
+            float press = 0; // 0 = lifted, 1 = touching
+            float ripple = -1;
+            switch (gesture) {
+                case TAP:
+                    press = phase > 0.3f && phase < 0.5f ? 1 : 0;
+                    ripple = phase >= 0.35f ? (phase - 0.35f) / 0.5f : -1;
+                    break;
+                case DOUBLE_TAP:
+                    press = phase > 0.25f && phase < 0.35f || phase > 0.45f && phase < 0.55f ? 1 : 0;
+                    ripple = phase >= 0.5f ? (phase - 0.5f) / 0.4f
+                            : phase >= 0.3f ? (phase - 0.3f) / 0.4f : -1;
+                    break;
+                case LONG_PRESS:
+                    press = phase > 0.15f && phase < 0.85f ? 1 : 0;
+                    ripple = press > 0 ? (phase - 0.15f) / 0.7f : -1;
+                    break;
+                default:
+                    press = 1;
+                    reach = Math.min(gesture == FeatureDemo.Gesture.DRAG_ACROSS
+                            ? hole.width() * 0.3f : dp(getContext(), 60),
+                            dp(getContext(), 110));
+            }
+            float way = (float) (0.5 - 0.5 * Math.cos(Math.PI * Math.min(1f, phase * 1.25f)));
+            if (gesture == FeatureDemo.Gesture.DRAG_ACROSS) {
+                x += reach * (2 * way - 1);
+                y -= reach * 0.4f * (2 * way - 1);
+            } else if (gesture == FeatureDemo.Gesture.PULL_DOWN) {
+                y = hole.top + dp(getContext(), 20) + reach * way;
+            } else if (gesture == FeatureDemo.Gesture.DRAG_UP_DOWN) {
+                y = hole.centerY() + reach * 0.6f * (float) Math.sin(2 * Math.PI * phase);
+            }
+            if (ripple >= 0 && ripple <= 1) {
+                finger.setStyle(Paint.Style.STROKE);
+                finger.setStrokeWidth(dp(getContext(), 3));
+                finger.setColor(0x22D3EE | (int) (230 * (1 - ripple)) << 24);
+                canvas.drawCircle(x, y, dp(getContext(), 14 + 26 * ripple), finger);
+            }
+            finger.setStyle(Paint.Style.FILL);
+            finger.setColor(press > 0 ? 0xE622D3EE : 0x9922D3EE);
+            canvas.drawCircle(x, y, dp(getContext(), press > 0 ? 12 : 15), finger);
+            finger.setStyle(Paint.Style.STROKE);
+            finger.setStrokeWidth(dp(getContext(), 2));
+            finger.setColor(0xFFFFFFFF);
+            canvas.drawCircle(x, y, dp(getContext(), press > 0 ? 12 : 15), finger);
         }
 
         private void place() {
@@ -683,11 +770,13 @@ final class Onboarding {
             float radius = dp(getContext(), 16);
             canvas.drawRoundRect(hole, radius, radius, clear);
             canvas.drawRoundRect(hole, radius, radius, ring);
+            drawFinger(canvas);
         }
 
         @Override
         protected void onDetachedFromWindow() {
             removeCallbacks(follow);
+            if (player != null) player.cancel();
             super.onDetachedFromWindow();
         }
     }

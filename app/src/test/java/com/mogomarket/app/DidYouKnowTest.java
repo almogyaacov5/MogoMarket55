@@ -24,6 +24,16 @@ public class DidYouKnowTest {
     }
 
     @Test
+    public void showMeDemonstratesEveryTip() {
+        assertEquals(java.util.Collections.emptyList(), FeatureDemo.withoutDemo());
+        for (String start : FeatureDemo.DEMOS.keySet()) {
+            int found = 0;
+            for (DidYouKnow.Tip tip : DidYouKnow.TIPS) if (tip.en.startsWith(start)) found++;
+            assertEquals("tips that start with: " + start, 1, found);
+        }
+    }
+
+    @Test
     public void theOrderShowsEveryTipOnceAndDependsOnlyOnTheSeed() {
         int n = DidYouKnow.TIPS.size();
         int[] a = DidYouKnow.order(12345L, n);

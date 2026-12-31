@@ -431,7 +431,17 @@ public class WatchlistFragment extends Fragment {
         final android.widget.LinearLayout list = new android.widget.LinearLayout(requireContext());
         list.setOrientation(android.widget.LinearLayout.VERTICAL);
         list.setPadding((int) (20 * dp), (int) (2 * dp), (int) (20 * dp), (int) (2 * dp));
-        scroll.addView(list);
+        final android.widget.LinearLayout page = new android.widget.LinearLayout(requireContext());
+        page.setOrientation(android.widget.LinearLayout.VERTICAL);
+        if (MarketBreadth.enabled(requireContext())) {
+            android.widget.LinearLayout breadth = new android.widget.LinearLayout(requireContext());
+            breadth.setOrientation(android.widget.LinearLayout.VERTICAL);
+            breadth.setPadding((int) (20 * dp), (int) (4 * dp), (int) (20 * dp), (int) (10 * dp));
+            page.addView(breadth);
+            breadth.post(() -> MarketBreadth.showIn(breadth));
+        }
+        page.addView(list);
+        scroll.addView(page);
         android.widget.TextView loading = new android.widget.TextView(requireContext());
         loading.setText("Loading...");
         loading.setTextSize(16f);

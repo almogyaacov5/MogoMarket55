@@ -78,10 +78,20 @@ public class DailySummaryEmailWorker extends Worker {
                 .setInputData(input)
                 .setConstraints(new Constraints.Builder()
                         .setRequiredNetworkType(NetworkType.CONNECTED).build())
+                // Runs at once even when the phone is idle, as far as Android's quota allows.
+                .setExpedited(androidx.work.OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 2, TimeUnit.MINUTES)
                 .build();
         WorkManager.getInstance(context.getApplicationContext())
                 .enqueueUniqueWork(name, policy, request);
+    }
+
+    /** Needed for expedited work on Android 11 and older. */
+    @NonNull
+    @Override
+    public androidx.work.ForegroundInfo getForegroundInfo() {
+        return new androidx.work.ForegroundInfo(1004,
+                DailySummaryEmailService.sendingNotification(getApplicationContext()));
     }
 
     @NonNull
