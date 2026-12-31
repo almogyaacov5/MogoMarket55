@@ -1508,3 +1508,36 @@ Average planned risk/reward	יחס סיכון/סיכוי מתוכנן ממוצע
 Based on %d trades with a plan	מבוסס על %d עסקאות עם תוכנית
 Too few trades to learn from yet.	עדיין מעט מדי עסקאות כדי ללמוד מהן.
 No trades in the journal yet. Record the first one or import from CSV, and statistics will start to appear. Write down why you entered, your stop and your target.	עדיין אין עסקאות ביומן. רשמו את הראשונה או ייבאו מ-CSV, ותתחילו לראות סטטיסטיקות. כתבו למה נכנסתם, מה הסטופ ומה היעד.
+Price alert - %s	התראת מחיר - %s
+Alert set	ההתראה נקבעה
+Delete alert	מחיקת ההתראה
+Active alerts	התראות פעילות
+No active alerts. Set a price target for a stock, and we will notify you when it gets there.	אין התראות פעילות. קבעו יעד מחיר למניה, ונתריע כשהיא תגיע אליו.
+This stock has a price alert. Keep the alert after removing the stock?	למניה הזו יש התראת מחיר. להשאיר את ההתראה אחרי הסרת המניה?
+Keep the alert	להשאיר את ההתראה
+Delete the alert too	למחוק גם את ההתראה
+About the company	על החברה
+Show as a list	תצוגת רשימה
+Show as tiles	תצוגת אריחים
+Alert lines	קווי התראה
+A dashed line at each price alert of the stock	קו מקווקו בכל התראת מחיר של המניה
+Pre-market and after-hours line	קו מסחר מוקדם ומאוחר
+Prices outside market hours, after the last candle	מחירים מחוץ לשעות המסחר, אחרי הנר האחרון
+Pre-market	מסחר מוקדם
+After-hours	מסחר מאוחר
+Updated	עודכן
+the source has nothing newer	למקור אין נתונים חדשים יותר
+MA 150 needs 150 days of prices, there are %d	ממוצע 150 דורש 150 ימי מחירים, ויש %d
+Chart picture with a new trade	תמונת גרף עם עסקה חדשה
+Saved in the app with a line at the buy price	נשמרת באפליקציה עם קו במחיר הקנייה
+150-day average on the picture	ממוצע 150 בתמונה
+Buy price	מחיר קנייה
+Above the 150-day average	מעל ממוצע 150
+Below the 150-day average	מתחת לממוצע 150
+Fewer than 150 days of prices	פחות מ-150 ימי מחירים
+Could not load the information. Check the connection and try again.	לא ניתן לטעון את המידע. בדקו את החיבור ונסו שוב.
+There is no information about this symbol yet.	עדיין אין מידע על הסימול הזה.
+There is no description of this company yet.	עדיין אין תיאור של החברה הזו.
+Source: Yahoo Finance	מקור: Yahoo Finance
+Source: Wikipedia, Yahoo Finance	מקור: ויקיפדיה, Yahoo Finance
+There is no Hebrew article, so the description is in English.	אין ערך בעברית, ולכן התיאור באנגלית.

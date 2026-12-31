@@ -203,6 +203,15 @@ public class SettingsFragment extends Fragment {
                 rows.toggle(body, "Price line", "A dashed line at the latest price",
                         () -> prefs.getBoolean(ChartFragment.KEY_PRICE_LINE, true),
                         on -> prefs.edit().putBoolean(ChartFragment.KEY_PRICE_LINE, on).apply()));
+        entry("alert_lines", "Alert lines", where, "alert line dashed price \u05e7\u05d5 \u05d4\u05ea\u05e8\u05d0\u05d4 \u05de\u05e7\u05d5\u05d5\u05e7\u05d5",
+                rows.toggle(body, "Alert lines", "A dashed line at each price alert of the stock",
+                        () -> prefs.getBoolean(ChartFragment.KEY_ALERT_LINES, true),
+                        on -> prefs.edit().putBoolean(ChartFragment.KEY_ALERT_LINES, on).apply()));
+        entry("extended_line", "Pre-market and after-hours line", where, "premarket pre-market after hours extended line \u05de\u05e1\u05d7\u05e8 \u05de\u05d5\u05e7\u05d3\u05dd \u05de\u05d0\u05d5\u05d7\u05e8 \u05e7\u05d5",
+                rows.toggle(body, "Pre-market and after-hours line",
+                        "Prices outside market hours, after the last candle",
+                        () -> prefs.getBoolean(ChartFragment.KEY_EXTENDED_LINE, true),
+                        on -> prefs.edit().putBoolean(ChartFragment.KEY_EXTENDED_LINE, on).apply()));
         DesignSettings.buildChart(requireActivity(), body, index);
         rows.dependsOn(() -> StockMetrics.atrMode(c) != 0, target("atr_colors"));
         rows.dependsOn(() -> prefs.getBoolean("chart_show_volume", true), target("volume_colors"));
@@ -217,6 +226,17 @@ public class SettingsFragment extends Fragment {
                         prefs.getBoolean("hero_return_amount_big", true)
                                 ? "Return: amount" : "Return: percent"));
         DesignSettings.buildPortfolio(body, index);
+        String where = DesignSettings.WHERE_PORTFOLIO;
+        View average = rows.toggle(body, "150-day average on the picture", null,
+                () -> TradeChartImage.withAverage(prefs),
+                on -> prefs.edit().putBoolean(TradeChartImage.KEY_AVERAGE, on).apply());
+        entry("trade_picture", "Chart picture with a new trade", where, "screenshot chart picture trade \u05e6\u05d9\u05dc\u05d5\u05dd \u05d2\u05e8\u05e3 \u05e2\u05e1\u05e7\u05d4",
+                rows.toggle(body, "Chart picture with a new trade",
+                        "Saved in the app with a line at the buy price",
+                        () -> TradeChartImage.enabled(prefs),
+                        on -> prefs.edit().putBoolean(TradeChartImage.KEY_ENABLED, on).apply()));
+        entry("trade_picture_average", "150-day average on the picture", where, "150 average picture \u05de\u05de\u05d5\u05e6\u05e2 \u05e6\u05d9\u05dc\u05d5\u05dd", average);
+        rows.dependsOn(() -> TradeChartImage.enabled(prefs), average);
     }
 
     private void buildWatchlist() {
@@ -244,6 +264,10 @@ public class SettingsFragment extends Fragment {
                         "Alert when a stock reaches its target price, checked every minute, "
                                 + "also when the app is closed",
                         () -> prefs.getBoolean(KEY_PRICE_ALERTS, false), this::setPriceAlerts));
+
+        entry("alert_list", "Active alerts", where, "alerts list active \u05e8\u05e9\u05d9\u05de\u05ea \u05d4\u05ea\u05e8\u05d0\u05d5\u05ea \u05e4\u05e2\u05d9\u05dc\u05d5\u05ea",
+                rows.value(body, "Active alerts", () -> "",
+                        () -> PriceAlerts.showList(requireActivity())));
 
         entry("daily_email", "Daily summary", where, "daily summary email report \u05e1\u05d9\u05db\u05d5\u05dd \u05d9\u05d5\u05de\u05d9 \u05de\u05d9\u05d9\u05dc \u05d3\u05d5\u05d7",
                 rows.toggle(body, "Daily summary",

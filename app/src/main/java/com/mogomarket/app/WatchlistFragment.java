@@ -162,7 +162,7 @@ public class WatchlistFragment extends Fragment {
 
             @Override
             public void onSetPriceAlert(StockWatchData stock) {
-                showPriceAlertDialog(stock);
+                PriceAlerts.edit(requireActivity(), stock.symbol, 0, stock.currentPrice, stock);
             }
 
             @Override
@@ -184,6 +184,15 @@ public class WatchlistFragment extends Fragment {
                 new androidx.recyclerview.widget.GridLayoutManager(requireContext(), columns()));
         watchlistRecyclerView.setAdapter(adapter);
 
+        android.widget.ImageButton viewButton = v.findViewById(R.id.btnWatchlistView);
+        viewButton.setOnClickListener(b -> {
+            watchlistPreferences.edit().putBoolean(KEY_ROWS, !rows()).apply();
+            showView(viewButton);
+        });
+        showView(viewButton);
+        v.findViewById(R.id.btnAlertList).setOnClickListener(b ->
+                PriceAlerts.showList(requireActivity()));
+
         emptyState = EmptyState.create(requireContext(), R.drawable.ic_nav_watchlist,
                 "No stocks on your watchlist yet. Add the first one and see live prices here.",
                 new EmptyState.Action("Add a stock", () -> {
@@ -197,15 +206,51 @@ public class WatchlistFragment extends Fragment {
                         ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.CENTER));
 
         ItemTouchHelper.SimpleCallback dragCallback = new ItemTouchHelper.SimpleCallback(
-                ItemTouchHelper.UP | ItemTouchHelper.DOWN,
+                ItemTouchHelper.UP | ItemTouchHelper.DOWN | ItemTouchHelper.LEFT
+                        | ItemTouchHelper.RIGHT,
                 0
         ) {
+            private boolean moved;
+            private float farthest;
+            private boolean held;
+
+            @Override
+            public void onSelectedChanged(@Nullable RecyclerView.ViewHolder viewHolder, int state) {
+                super.onSelectedChanged(viewHolder, state);
+                if (state == ItemTouchHelper.ACTION_STATE_DRAG) {
+                    moved = false;
+                    farthest = 0;
+                    held = true;
+                }
+            }
+
+            @Override
+            public void onChildDraw(@NonNull android.graphics.Canvas c, @NonNull RecyclerView rv,
+                                    @NonNull RecyclerView.ViewHolder viewHolder, float dX, float dY,
+                                    int state, boolean active) {
+                super.onChildDraw(c, rv, viewHolder, dX, dY, state, active);
+                if (active) farthest = Math.max(farthest, Math.max(Math.abs(dX), Math.abs(dY)));
+            }
+
+            @Override
+            public void clearView(@NonNull RecyclerView rv,
+                                  @NonNull RecyclerView.ViewHolder viewHolder) {
+                super.clearView(rv, viewHolder);
+                StockWatchData stock = adapter.item(viewHolder.getBindingAdapterPosition());
+                if (held && !moved && farthest < Ui.dp(rv.getContext(), 12) && stock != null
+                        && isAdded()) {
+                    showStockMenu(viewHolder.itemView, stock);
+                }
+                held = false;
+            }
+
             @Override
             public boolean onMove(@NonNull RecyclerView rv,
                                   @NonNull RecyclerView.ViewHolder viewHolder,
                                   @NonNull RecyclerView.ViewHolder target) {
                 int from = viewHolder.getAdapterPosition();
                 int to = target.getAdapterPosition();
+                moved = true;
                 adapter.moveItem(from, to);
                 return true;
             }
@@ -352,7 +397,7 @@ public class WatchlistFragment extends Fragment {
     }
 
     private int columns() {
-        return Ui.columns(requireContext(), 150, 5);
+        return Ui.columns(requireContext(), rows() ? 320 : 150, rows() ? 3 : 5);
     }
 
     @Override
@@ -654,7 +699,26 @@ public class WatchlistFragment extends Fragment {
         stock.alertTriggered = false;
         stock.alertTargetPrice = 0f;
 
-        watchlistRef.child(firebaseKey).setValue(stock)
+        // Adding keeps an alert the user already set, here or without the watchlist.
+        DatabaseReference user = watchlistRef.getParent();
+        user.child(PriceAlerts.WATCHLIST).child(firebaseKey).get().continueWithTask(there -> {
+            if (there.isSuccessful() && there.getResult().exists()) {
+                return com.google.android.gms.tasks.Tasks.forResult(null);
+            }
+            return user.child(PriceAlerts.ALERTS).child(firebaseKey).get().continueWithTask(old -> {
+                StockWatchData alert = old.isSuccessful()
+                        ? old.getResult().getValue(StockWatchData.class) : null;
+                if (ServerAlerts.isActive(alert)) {
+                    stock.alertEnabled = true;
+                    stock.alertTargetPrice = alert.alertTargetPrice;
+                    stock.alertDirection = alert.alertDirection;
+                }
+                Map<String, Object> update = new HashMap<>();
+                update.put(PriceAlerts.WATCHLIST + "/" + firebaseKey, stock);
+                if (old.isSuccessful()) update.put(PriceAlerts.ALERTS + "/" + firebaseKey, null);
+                return user.updateChildren(update);
+            });
+        })
                 .addOnSuccessListener(unused -> {
                     if (stockAutoInput != null) stockAutoInput.setText("");
                     if (addStockSection != null) addStockSection.setVisibility(View.GONE);
@@ -943,95 +1007,60 @@ public class WatchlistFragment extends Fragment {
 
     private void deleteStock(String symbol) {
         if (watchlistRef == null) return;
-        watchlistRef.child(symbol.replace(":", "_")).removeValue();
-    }
-
-    private void showPriceAlertDialog(StockWatchData stock) {
-        final EditText input = new EditText(requireContext());
-        input.setHint("Target price");
-        input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER |
-                android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        final android.widget.RadioButton rbAbove = new android.widget.RadioButton(requireContext());
-        rbAbove.setText("Alert me when the price rises to or above");
-        final android.widget.RadioButton rbBelow = new android.widget.RadioButton(requireContext());
-        rbBelow.setText("Alert me when the price falls to or below");
-        final android.widget.RadioGroup directionGroup =
-                new android.widget.RadioGroup(requireContext());
-        rbAbove.setId(View.generateViewId());
-        rbBelow.setId(View.generateViewId());
-        directionGroup.addView(rbAbove);
-        directionGroup.addView(rbBelow);
-        if ("BELOW".equals(stock.alertDirection)) rbBelow.setChecked(true);
-        else rbAbove.setChecked(true);
-        final android.widget.LinearLayout alertBox = new android.widget.LinearLayout(requireContext());
-        alertBox.setOrientation(android.widget.LinearLayout.VERTICAL);
-        int pad = Math.round(20 * getResources().getDisplayMetrics().density);
-        alertBox.setPadding(pad, pad / 2, pad, 0);
-        alertBox.addView(input);
-        alertBox.addView(directionGroup);
-
+        StockWatchData stock = null;
+        for (int i = 0; i < adapter.getItemCount(); i++) {
+            if (symbol.equals(adapter.item(i).symbol)) stock = adapter.item(i);
+        }
+        if (!ServerAlerts.isActive(stock)) {
+            watchlistRef.child(PriceAlerts.key(symbol)).removeValue();
+            return;
+        }
+        // The alert does not depend on the watchlist: it goes only when the user says so.
+        StockWatchData removed = stock;
+        DatabaseReference user = watchlistRef.getParent();
         new LCompatDialogBuilder(requireContext())
-                .setTitle("Set price alert")
-                .setView(alertBox)
-                .setPositiveButton("Save", (dialog, which) -> {
-                    String txt = input.getText().toString().trim();
-                    if (txt.isEmpty()) return;
-
-                    try {
-                        float target = Float.parseFloat(txt);
-                        if (!Float.isFinite(target) || target <= 0f || watchlistRef == null) {
-                            AppLanguage.toast(getContext(), "Enter a price greater than 0",
-                                    Toast.LENGTH_SHORT).show();
-                            return;
-                        }
-
-                        String key = stock.symbol.replace(":", "_");
-                        Map<String, Object> alertUpdate = new HashMap<>();
-                        alertUpdate.put("alertTargetPrice", target);
-                        alertUpdate.put("alertDirection", rbBelow.isChecked() ? "BELOW" : "ABOVE");
-                        alertUpdate.put("alertEnabled", true);
-                        alertUpdate.put("alertTriggered", false);
-                        watchlistRef.child(key).updateChildren(alertUpdate)
-                                .addOnSuccessListener(unused -> {
-                                    if (!isAdded()) return;
-                                    SharedPreferences preferences = requireContext()
-                                            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-                                    if (!preferences.getBoolean(
-                                            PriceAlertScheduler.KEY_ENABLED, false)) {
-                                        preferences.edit().putBoolean(
-                                                PriceAlertScheduler.KEY_ENABLED, true).apply();
-                                        PriceAlertScheduler.schedule(requireContext());
-                                        AppLanguage.toast(getContext(),
-                                                "Price alerts enabled for your watchlist",
-                                                Toast.LENGTH_SHORT).show();
-                                    }
-                                })
-                                .addOnFailureListener(error -> {
-                                    if (isAdded()) AppLanguage.toast(getContext(),
-                                            "Could not save price alert: " + error.getMessage(),
-                                            Toast.LENGTH_LONG).show();
-                                });
-                    } catch (NumberFormatException e) {
-                        AppLanguage.toast(getContext(), "Invalid number", Toast.LENGTH_SHORT).show();
-                    }
-                })
-                .setNeutralButton("Disable", (dialog, which) -> {
-                    if (watchlistRef == null) return;
-
-                    String key = stock.symbol.replace(":", "_");
-                    Map<String, Object> alertUpdate = new HashMap<>();
-                    alertUpdate.put("alertEnabled", false);
-                    alertUpdate.put("alertTargetPrice", 0);
-                    alertUpdate.put("alertTriggered", false);
-                    watchlistRef.child(key).updateChildren(alertUpdate)
-                            .addOnFailureListener(error -> {
-                                if (isAdded()) AppLanguage.toast(getContext(),
-                                        "Could not disable price alert: " + error.getMessage(),
-                                        Toast.LENGTH_LONG).show();
-                            });
-                })
+                .setTitle("Remove from watchlist")
+                .setMessage(AppLanguage.tr("This stock has a price alert. Keep the alert after removing the stock?"))
+                .setPositiveButton("Keep the alert", (d, w) -> user.updateChildren(
+                        PriceAlerts.removalFromWatchlist(removed, true)))
+                .setNeutralButton("Delete the alert too", (d, w) -> user.updateChildren(
+                        PriceAlerts.removalFromWatchlist(removed, false)))
                 .setNegativeButton("Cancel", null)
                 .show();
+    }
+
+    /** A long press that did not turn into a drag. */
+    private void showStockMenu(View tile, StockWatchData stock) {
+        android.widget.PopupMenu menu = new android.widget.PopupMenu(requireContext(), tile);
+        menu.getMenu().add(AppLanguage.tr("Set price alert")).setOnMenuItemClickListener(i -> {
+            PriceAlerts.edit(requireActivity(), stock.symbol, 0, stock.currentPrice, stock);
+            return true;
+        });
+        menu.getMenu().add(AppLanguage.tr("About the company")).setOnMenuItemClickListener(i -> {
+            CompanyInfo.show(requireActivity(), stock.symbol);
+            return true;
+        });
+        menu.getMenu().add(AppLanguage.tr("Remove from watchlist")).setOnMenuItemClickListener(i -> {
+            deleteStock(stock.symbol);
+            return true;
+        });
+        menu.show();
+    }
+
+    static final String KEY_ROWS = "watchlist_rows";
+
+    private boolean rows() {
+        return watchlistPreferences != null && watchlistPreferences.getBoolean(KEY_ROWS, false);
+    }
+
+    private void showView(android.widget.ImageButton button) {
+        boolean rows = rows();
+        adapter.setRows(rows);
+        ((androidx.recyclerview.widget.GridLayoutManager) watchlistRecyclerView.getLayoutManager())
+                .setSpanCount(columns());
+        // The button shows what a tap changes to.
+        button.setImageResource(rows ? R.drawable.ic_view_grid_24 : R.drawable.ic_view_list_24);
+        button.setContentDescription(AppLanguage.tr(rows ? "Show as tiles" : "Show as a list"));
     }
 
     private void createNotificationChannel() {

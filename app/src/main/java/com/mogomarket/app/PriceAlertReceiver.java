@@ -85,9 +85,16 @@ public class PriceAlertReceiver extends BroadcastReceiver {
             }
         };
 
-        DatabaseReference watchlistRef = FirebaseDatabase.getInstance().getReference("users")
-                .child(user.getUid())
-                .child("watchlist-stocks");
+        for (String node : PriceAlerts.NODES) {
+            pendingOperations.incrementAndGet();
+            checkNode(context, FirebaseDatabase.getInstance().getReference("users")
+                    .child(user.getUid()).child(node), pendingOperations, operationFinished);
+        }
+        operationFinished.run();
+    }
+
+    private void checkNode(Context context, DatabaseReference watchlistRef,
+                           AtomicInteger pendingOperations, Runnable operationFinished) {
         watchlistRef.addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {

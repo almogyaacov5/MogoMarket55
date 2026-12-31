@@ -137,6 +137,32 @@ public class TradeScreenshotStorage {
         }
     }
 
+    /** Small pictures of the screenshots kept on this phone; a tap opens the full one. */
+    static android.view.View previews(Context context, StockData trade) {
+        android.widget.LinearLayout box = new android.widget.LinearLayout(context);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        List<String> all = trade.screenshotUrls == null ? new ArrayList<>() : trade.screenshotUrls;
+        for (String reference : all) {
+            if (reference == null || !reference.startsWith(LOCAL_PREFIX)) continue;
+            File file = localFile(context, reference);
+            if (!file.isFile()) continue;
+            android.graphics.BitmapFactory.Options half = new android.graphics.BitmapFactory.Options();
+            half.inJustDecodeBounds = true;
+            android.graphics.BitmapFactory.decodeFile(file.getPath(), half);
+            half.inSampleSize = Math.max(1, Math.max(half.outWidth, half.outHeight) / 1000);
+            half.inJustDecodeBounds = false;
+            android.widget.ImageView image = new android.widget.ImageView(context);
+            image.setImageBitmap(android.graphics.BitmapFactory.decodeFile(file.getPath(), half));
+            image.setAdjustViewBounds(true);
+            image.setMaxHeight(Ui.dp(context, 260));
+            image.setContentDescription(AppLanguage.tr("Trade screenshots"));
+            image.setPadding(0, Ui.dp(context, 12), 0, 0);
+            image.setOnClickListener(v -> open(context, reference));
+            box.addView(image);
+        }
+        return box;
+    }
+
     private static File localFile(Context context, String reference) {
         // getName() keeps a stored value from pointing outside the folder.
         String name = new File(reference.substring(LOCAL_PREFIX.length())).getName();

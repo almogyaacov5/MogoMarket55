@@ -332,6 +332,7 @@ public class ClosedTradesFragment extends Fragment {
             if (shown[0] != null) shown[0].dismiss();
             showEditDialog(trade, true);
         }));
+        box.addView(TradeScreenshotStorage.previews(requireContext(), trade));
         if (!TradePlan.blank(trade.notes)) {
             android.widget.TextView notes = new android.widget.TextView(requireContext());
             notes.setText(AppLanguage.tr("Notes") + "\n" + trade.notes.trim());

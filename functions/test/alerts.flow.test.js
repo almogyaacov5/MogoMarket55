@@ -190,3 +190,16 @@ test("syncAlerts refuses a bad token", async () => {
   const t = setup({});
   await assert.rejects(() => t.fns.syncAlerts({ auth: { uid: "u1" }, data: { token: "../x" } }));
 });
+
+test("an alert of a stock that is not on the watchlist fires from price-alerts", async () => {
+  const t = setup({
+    "alert-index": { u1: { k1: entry } },
+    "fcm-tokens": { u1: { tok1: 1 } },
+    users: { u1: { "price-alerts": { k1: stock() } } },
+  });
+  mockFetch({ AAPL: 201.5 });
+  await t.fns.checkPriceAlerts();
+  assert.strictEqual(t.data.users.u1["price-alerts"].k1.alertTriggered, true);
+  assert.strictEqual(t.data.users.u1["watchlist-stocks"], undefined);
+  assert.strictEqual(t.sent.length, 1);
+});

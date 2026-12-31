@@ -50,8 +50,7 @@ final class ServerAlerts {
 
     // Created on first use: a plain JVM unit test of the helpers has no Android Looper.
     private static Handler handlerInstance;
-    private static DatabaseReference watched;
-    private static ValueEventListener listener;
+    private static PriceAlerts.Watcher watcher;
     private static Runnable pending;
     /** The first state after the app opens is always sent: the server may have changed meanwhile. */
     private static boolean firstSnapshot;
@@ -126,14 +125,12 @@ final class ServerAlerts {
                 .getBoolean(PriceAlertScheduler.KEY_ENABLED, false);
     }
 
-    private static List<Map<String, Object>> activeAlerts(Context context, DataSnapshot snapshot) {
+    private static List<Map<String, Object>> activeAlerts(Context context,
+                                                          List<StockWatchData> active) {
         List<Map<String, Object>> alerts = new ArrayList<>();
         if (!alertsOn(context)) return alerts;
-        for (DataSnapshot child : snapshot.getChildren()) {
-            String key = child.getKey();
-            StockWatchData stock = child.getValue(StockWatchData.class);
-            if (key == null || !isActive(stock)) continue;
-            alerts.add(alertPayload(key, stock,
+        for (StockWatchData stock : active) {
+            alerts.add(alertPayload(PriceAlerts.key(stock.symbol), stock,
                     resolve(stock.symbol, ChartFragment.CRYPTO_MAP, ChartFragment.FOREX_MAP)));
         }
         return alerts;
@@ -145,33 +142,24 @@ final class ServerAlerts {
         stopWatching();
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         if (user == null) return;
-        watched = FirebaseDatabase.getInstance().getReference("users")
-                .child(user.getUid()).child("watchlist-stocks");
         firstSnapshot = true;
-        listener = new ValueEventListener() {
-            @Override
-            public void onDataChange(@NonNull DataSnapshot snapshot) {
-                // Changes often come in bursts: wait a moment, send the last state once.
-                if (pending != null) handler().removeCallbacks(pending);
-                List<Map<String, Object>> alerts = activeAlerts(app, snapshot);
-                boolean force = firstSnapshot;
+        // Both places an alert can be saved in; see PriceAlerts.
+        watcher = new PriceAlerts.Watcher(active -> {
+            // Changes often come in bursts: wait a moment, send the last state once.
+            if (pending != null) handler().removeCallbacks(pending);
+            List<Map<String, Object>> alerts = activeAlerts(app, active);
+            boolean force = firstSnapshot;
+            pending = () -> {
                 firstSnapshot = false;
-                pending = () -> send(app, alerts, force);
-                handler().postDelayed(pending, DEBOUNCE_MS);
-            }
-
-            @Override
-            public void onCancelled(@NonNull DatabaseError error) {
-                Log.w(TAG, "Watchlist listener cancelled", error.toException());
-            }
-        };
-        watched.addValueEventListener(listener);
+                send(app, alerts, force);
+            };
+            handler().postDelayed(pending, DEBOUNCE_MS);
+        });
     }
 
     private static void stopWatching() {
-        if (watched != null && listener != null) watched.removeEventListener(listener);
-        watched = null;
-        listener = null;
+        if (watcher != null) watcher.stop();
+        watcher = null;
         if (pending != null) handler().removeCallbacks(pending);
         pending = null;
     }
@@ -179,21 +167,14 @@ final class ServerAlerts {
     /** Sends the current state now: after the switch changes, or when the push token is renewed. */
     static void refresh(Context context) {
         Context app = context.getApplicationContext();
-        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        DatabaseReference user = PriceAlerts.userRef();
         if (user == null) return;
-        FirebaseDatabase.getInstance().getReference("users").child(user.getUid())
-                .child("watchlist-stocks")
-                .addListenerForSingleValueEvent(new ValueEventListener() {
-                    @Override
-                    public void onDataChange(@NonNull DataSnapshot snapshot) {
-                        send(app, activeAlerts(app, snapshot), true);
-                    }
-
-                    @Override
-                    public void onCancelled(@NonNull DatabaseError error) {
-                        Log.w(TAG, "Watchlist read cancelled", error.toException());
-                    }
-                });
+        user.child(PriceAlerts.WATCHLIST).get().addOnSuccessListener(watchlist ->
+                user.child(PriceAlerts.ALERTS).get().addOnSuccessListener(others -> {
+                    List<StockWatchData> all = PriceAlerts.active(watchlist);
+                    all.addAll(PriceAlerts.active(others));
+                    send(app, activeAlerts(app, all), true);
+                }));
     }
 
     private static void send(Context app, List<Map<String, Object>> alerts, boolean force) {

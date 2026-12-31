@@ -541,6 +541,7 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
             if (shown[0] != null) shown[0].dismiss();
             showEditDialog(context, stock, true);
         }));
+        details.addView(TradeScreenshotStorage.previews(context, stock));
 
         ScrollView scrollView = new ScrollView(context);
         scrollView.setFillViewport(false);

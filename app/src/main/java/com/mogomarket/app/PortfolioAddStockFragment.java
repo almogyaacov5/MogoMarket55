@@ -1018,6 +1018,10 @@ public class PortfolioAddStockFragment extends Fragment {
                     return;
                 }
                 AppLanguage.toast(getContext(), "Added to portfolio!", Toast.LENGTH_SHORT).show();
+                Context saved = requireContext().getApplicationContext();
+                Runnable chartPicture = () -> TradeChartImage.attach(saved, userRef,
+                        "portfolio-stocks/" + key, data.symbol, data.buyPrice);
+                if (entryScreenshotUri == null) chartPicture.run();
                 if (entryScreenshotUri != null) {
                     Uri imageUri = entryScreenshotUri;
                     entryScreenshotUri = null;
@@ -1026,9 +1030,12 @@ public class PortfolioAddStockFragment extends Fragment {
                         Context appContext = requireContext().getApplicationContext();
                         TradeScreenshotStorage.saveAndAttach(appContext, imageUri,
                                 userRef, "portfolio-stocks/" + key,
-                                (success, message) -> AppLanguage.toast(appContext,
-                                        message, success ? Toast.LENGTH_SHORT : Toast.LENGTH_LONG)
-                                        .show());
+                                (success, message) -> {
+                                    AppLanguage.toast(appContext, message, success
+                                            ? Toast.LENGTH_SHORT : Toast.LENGTH_LONG).show();
+                                    // One after the other: both add to the same list.
+                                    chartPicture.run();
+                                });
                     }
                 }
                 if (getActivity() != null) {

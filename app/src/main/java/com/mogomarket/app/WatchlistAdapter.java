@@ -318,7 +318,8 @@ public class WatchlistAdapter extends RecyclerView.Adapter<WatchlistAdapter.View
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         View v = LayoutInflater.from(parent.getContext())
-                .inflate(R.layout.item_watchlist_stock, parent, false);
+                .inflate(viewType == 1 ? R.layout.item_watchlist_row
+                        : R.layout.item_watchlist_stock, parent, false);
         return new ViewHolder(v);
     }
 
@@ -385,6 +386,9 @@ public class WatchlistAdapter extends RecyclerView.Adapter<WatchlistAdapter.View
             });
         }
 
+        View info = holder.itemView.findViewById(R.id.btnStockInfo);
+        info.setOnClickListener(v -> CompanyInfo.show(activityOf(ctx), stock.symbol));
+
         holder.alertText.setOnClickListener(v -> {
             if (listener != null) listener.onSetPriceAlert(stock);
         });
@@ -393,6 +397,32 @@ public class WatchlistAdapter extends RecyclerView.Adapter<WatchlistAdapter.View
     @Override
     public int getItemCount() {
         return displayList.size();
+    }
+
+    /** One stock per row instead of tiles. */
+    private boolean rows;
+
+    void setRows(boolean rows) {
+        if (this.rows == rows) return;
+        this.rows = rows;
+        notifyDataSetChanged();
+    }
+
+    @Override
+    public int getItemViewType(int position) {
+        return rows ? 1 : 0;
+    }
+
+    StockWatchData item(int position) {
+        return position >= 0 && position < displayList.size() ? displayList.get(position) : null;
+    }
+
+    private static android.app.Activity activityOf(Context context) {
+        while (context instanceof android.content.ContextWrapper) {
+            if (context instanceof android.app.Activity) return (android.app.Activity) context;
+            context = ((android.content.ContextWrapper) context).getBaseContext();
+        }
+        return null;
     }
 
     private boolean supportsExtendedHours(String symbol) {
