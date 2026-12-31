@@ -93,10 +93,14 @@
                     android:textSize="11sp" />
                 <TextView
                     android:id="@+id/tradeBuyPrice"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:maxLines="1"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="14sp"
+                    app:autoSizeTextType="uniform"
+                    app:autoSizeMinTextSize="9sp"
+                    app:autoSizeMaxTextSize="14sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -113,10 +117,14 @@
                     android:textSize="11sp" />
                 <TextView
                     android:id="@+id/tradeSellingPrice"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:maxLines="1"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="14sp"
+                    app:autoSizeTextType="uniform"
+                    app:autoSizeMinTextSize="9sp"
+                    app:autoSizeMaxTextSize="14sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -133,10 +141,14 @@
                     android:textSize="11sp" />
                 <TextView
                     android:id="@+id/tradeCurrentPrice"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:maxLines="1"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="14sp"
+                    app:autoSizeTextType="uniform"
+                    app:autoSizeMinTextSize="9sp"
+                    app:autoSizeMaxTextSize="14sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -153,9 +165,13 @@
                     android:textSize="11sp" />
                 <TextView
                     android:id="@+id/pnlView"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:maxLines="1"
                     android:textSize="14sp"
+                    app:autoSizeTextType="uniform"
+                    app:autoSizeMinTextSize="9sp"
+                    app:autoSizeMaxTextSize="14sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -235,10 +251,14 @@
 
             <TextView
                 android:id="@+id/percentOfPortfolioText"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:maxLines="1"
                 android:textColor="@color/text_secondary"
                 android:textSize="14sp"
+                app:autoSizeTextType="uniform"
+                app:autoSizeMinTextSize="9sp"
+                app:autoSizeMaxTextSize="14sp"
                 android:paddingTop="4dp"
                 android:paddingBottom="4dp"
                 android:text="0%" />

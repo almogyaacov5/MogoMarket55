@@ -302,6 +302,12 @@ public class WatchlistFragment extends Fragment {
         }
 
         if (sortChipGroup != null) {
+            // In Hebrew the row starts at its right end.
+            if (AppLanguage.isHebrew()) {
+                android.widget.HorizontalScrollView chips =
+                        (android.widget.HorizontalScrollView) sortChipGroup.getParent();
+                chips.post(() -> chips.scrollTo(sortChipGroup.getWidth(), 0));
+            }
             int restoredChipId = getFilterChipId(adapter.getCurrentFilter());
             if (restoredChipId != View.NO_ID) {
                 sortChipGroup.check(restoredChipId);

@@ -219,8 +219,11 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
             AppLanguage.toast(getContext(), "Sign in to view your portfolio", Toast.LENGTH_SHORT).show();
         }
 
+        scrollHeader.update();
         return view;
     }
+
+    private Runnable placeHeroTexts;
 
     /** The top card never cuts a number and never draws the texts under the return box. */
     private void setupHeroSizes(View view) {
@@ -249,6 +252,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                 card.requestLayout();
             }
         };
+        placeHeroTexts = place;
         View.OnLayoutChangeListener watch = (v, l, t, r, b, ol, ot, or, ob) -> {
             if (r - l != or - ol) v.post(place);
         };
@@ -403,6 +407,10 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         }
         tvHeroProfitLabel.setText(profitLabel);
         heroProfitPill.setVisibility(showProfit ? View.VISIBLE : View.GONE);
+        if (placeHeroTexts != null) {
+            // After the new texts got their size.
+            heroProfitPill.postDelayed(placeHeroTexts, 60);
+        }
     }
 
     /** Posted, so the cards on screen are laid out first and load their own quotes. */

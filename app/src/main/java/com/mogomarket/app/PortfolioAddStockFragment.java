@@ -118,6 +118,7 @@ public class PortfolioAddStockFragment extends Fragment {
                              @Nullable Bundle savedInstanceState) {
 
         View v = inflater.inflate(R.layout.portfolio_add_stock_fragment, container, false);
+        Ui.capContent(v, 20);
 
         rootView        = v.findViewById(R.id.portfolioAddRoot);
         cardView        = v.findViewById(R.id.portfolioAddCard);

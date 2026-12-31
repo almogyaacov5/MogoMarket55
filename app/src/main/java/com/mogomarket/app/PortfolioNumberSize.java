@@ -42,4 +42,9 @@ final class PortfolioNumberSize {
     static void apply(TextView view, float baseSp, float scale) {
         view.setTextSize(TypedValue.COMPLEX_UNIT_SP, baseSp * scale);
     }
+
+    /** The same, for a number whose width is set by the card: it shrinks rather than being cut. */
+    static void applyFitted(TextView view, float baseSp, float scale) {
+        Ui.fitText(view, baseSp * scale, 8f, view::getWidth);
+    }
 }

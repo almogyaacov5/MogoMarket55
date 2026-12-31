@@ -66,6 +66,7 @@ public class SettingsFragment extends Fragment {
                              @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
         View v = inflater.inflate(R.layout.fragment_settings, container, false);
+        Ui.capContent(v, 0);
         prefs = requireActivity().getSharedPreferences(PREFS_NAME, 0);
         scrollView = v.findViewById(R.id.settingsScroll);
         rows = new SettingsRows(requireContext());

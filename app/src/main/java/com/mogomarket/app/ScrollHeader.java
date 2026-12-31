@@ -33,10 +33,12 @@ final class ScrollHeader extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setLayoutParams(new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        update();
     }
 
-    /** Call after every size change. */
+    /**
+     * Call once the page is fully wired (a moved header is no longer found through the page),
+     * and after every size change.
+     */
     void update() {
         boolean wanted = parent.getResources().getConfiguration().screenHeightDp < minHeightDp;
         if (wanted == inList) return;

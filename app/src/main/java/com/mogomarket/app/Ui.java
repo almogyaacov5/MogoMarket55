@@ -23,6 +23,12 @@ final class Ui {
         return Math.round(value * context.getResources().getDisplayMetrics().density);
     }
 
+    /** Android scales large text less than small text, so never multiply by the font scale. */
+    private static float sp(DisplayMetrics metrics, float size) {
+        return android.util.TypedValue.applyDimension(
+                android.util.TypedValue.COMPLEX_UNIT_SP, size, metrics);
+    }
+
     /** Dialog width in dp for a window: 92% of it, at most {@link #MAX_DIALOG_DP}. */
     static int dialogWidthDp(int windowWidthDp) {
         return Math.min(Math.round(windowWidthDp * 0.92f), MAX_DIALOG_DP);
@@ -59,21 +65,26 @@ final class Ui {
      */
     static void fitText(android.widget.TextView view, float maxSp, float minSp,
                         java.util.function.IntSupplier room) {
-        view.setEllipsize(null);
+        boolean known = view.getTag(R.id.fitMaxSp) != null;
+        view.setTag(R.id.fitMaxSp, maxSp);
         Runnable fit = () -> {
             int available = room.getAsInt();
             if (available <= 0) return;
-            float scaled = view.getResources().getDisplayMetrics().density
-                    * view.getResources().getConfiguration().fontScale;
+            DisplayMetrics metrics = view.getResources().getDisplayMetrics();
             android.text.TextPaint paint = new android.text.TextPaint(view.getPaint());
-            float size = maxSp;
+            float size = (float) view.getTag(R.id.fitMaxSp);
             while (size > minSp) {
-                paint.setTextSize(size * scaled);
+                paint.setTextSize(sp(metrics, size));
                 if (paint.measureText(view.getText().toString()) <= available) break;
                 size -= 1f;
             }
-            if (Math.abs(view.getTextSize() - size * scaled) > 0.5f) view.setTextSize(size);
+            if (Math.abs(view.getTextSize() - sp(metrics, size)) > 0.5f) view.setTextSize(size);
         };
+        if (known) {
+            fit.run();
+            return;
+        }
+        view.setEllipsize(null);
         view.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
@@ -139,13 +150,30 @@ final class Ui {
         });
     }
 
+    /** Lets a form page scroll, so nothing is out of reach on a low window or above the keyboard. */
+    static void makeScrollable(android.app.Activity activity) {
+        ViewGroup content = activity.findViewById(android.R.id.content);
+        View page = content.getChildAt(0);
+        content.removeView(page);
+        android.widget.ScrollView scroll = new android.widget.ScrollView(activity);
+        scroll.setFillViewport(true);
+        scroll.addView(page, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        content.addView(scroll);
+        capContent(page, MAX_DIALOG_DP, 0);
+    }
+
     /** Keeps the content of a full-width page at most {@link #MAX_CONTENT_DP} wide, centered. */
     static void capContent(View page, int normalPaddingDp) {
+        capContent(page, MAX_CONTENT_DP, normalPaddingDp);
+    }
+
+    private static void capContent(View page, int maxDp, int normalPaddingDp) {
         Runnable apply = () -> {
             Context context = page.getContext();
             int side = dp(context, sideMarginDp(
                     context.getResources().getConfiguration().screenWidthDp,
-                    MAX_CONTENT_DP, normalPaddingDp));
+                    maxDp, normalPaddingDp));
             if (page.getPaddingLeft() != side || page.getPaddingRight() != side) {
                 page.setPadding(side, page.getPaddingTop(), side, page.getPaddingBottom());
             }

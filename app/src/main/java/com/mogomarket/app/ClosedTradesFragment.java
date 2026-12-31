@@ -162,6 +162,7 @@ public class ClosedTradesFragment extends Fragment {
         });
 
         RecyclerView recyclerView = v.findViewById(R.id.closedTradesRecyclerView);
+        View importButton = v.findViewById(R.id.btnImportTrades);
         recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
         emptyState = new EmptyState.Row(R.drawable.ic_nav_closed,
                 "No trades in the journal yet. Record the first one or import from CSV, "
@@ -171,7 +172,7 @@ public class ClosedTradesFragment extends Fragment {
                         androidx.navigation.Navigation.findNavController(v).navigate(
                                 R.id.portfolioAddStockFragment, null, ScreenTransitions.forward())),
                 new EmptyState.Action("Import CSV", () ->
-                        v.findViewById(R.id.btnImportTrades).performClick()));
+                        importButton.performClick()));
         scrollHeader = new ScrollHeader((LinearLayout) recyclerView.getParent(),
                 java.util.Collections.singletonList(v.findViewById(R.id.summaryHeader)),
                 Ui.SHORT_SCREEN_DP);
@@ -264,6 +265,7 @@ public class ClosedTradesFragment extends Fragment {
                     .show();
         });
 
+        scrollHeader.update();
         return v;
     }
 

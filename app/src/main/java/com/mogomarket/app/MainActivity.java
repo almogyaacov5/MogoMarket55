@@ -176,7 +176,7 @@ public class MainActivity extends AppCompatActivity {
                 boolean selected = destination.getId() == destinationIds[i];
                 buttons[i].setSelected(selected);
                 buttons[i].getChildAt(1).setVisibility(
-                        dockLabelsFit || selected ? View.VISIBLE : View.GONE);
+                        dockLabelsFit ? View.VISIBLE : View.GONE);
                 float scale = 1f; // no enlargement: the selection must stay inside the dock
                 buttons[i].animate()
                         .scaleX(scale)
@@ -284,7 +284,7 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    /** False on a narrow window: only the open page shows its name, so no name is ever cut. */
+    /** False when a name has no room (narrow window, large font): icons only, never half a word. */
     private boolean dockLabelsFit = true;
 
     /**
@@ -309,21 +309,30 @@ public class MainActivity extends AppCompatActivity {
             view.setLayoutParams(p);
         }
         int itemWidth = Ui.dp(this, config.screenWidthDp - 2 * side) / row.getChildCount();
-        dockLabelsFit = true;
+        // 8dp stay free for the frame of the open page; a name may shrink a little before it goes.
+        int room = itemWidth - Ui.dp(this, 8);
+        float textPx = android.util.TypedValue.applyDimension(
+                android.util.TypedValue.COMPLEX_UNIT_SP, 10, getResources().getDisplayMetrics());
+        float widest = 0;
         for (int i = 0; i < row.getChildCount(); i++) {
             LinearLayout item = (LinearLayout) row.getChildAt(i);
             item.getLayoutParams().height = Ui.dp(this, bar);
             android.widget.TextView label = (android.widget.TextView) item.getChildAt(1);
             label.setMaxLines(2);
             label.setGravity(android.view.Gravity.CENTER);
+            android.text.TextPaint paint = new android.text.TextPaint(label.getPaint());
+            paint.setTextSize(textPx);
             for (String word : AppLanguage.tr(label.getText().toString()).split(" ")) {
-                if (label.getPaint().measureText(word) > itemWidth) dockLabelsFit = false;
+                widest = Math.max(widest, paint.measureText(word));
             }
         }
+        float shrink = Math.min(1f, room / Math.max(1f, widest));
+        dockLabelsFit = shrink >= 0.85f && textPx * 2.6f < Ui.dp(this, bar - 34);
         for (int i = 0; i < row.getChildCount(); i++) {
             LinearLayout item = (LinearLayout) row.getChildAt(i);
-            item.getChildAt(1).setVisibility(
-                    dockLabelsFit || item.isSelected() ? View.VISIBLE : View.GONE);
+            android.widget.TextView label = (android.widget.TextView) item.getChildAt(1);
+            label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, textPx * shrink);
+            label.setVisibility(dockLabelsFit ? View.VISIBLE : View.GONE);
         }
         row.requestLayout();
     }

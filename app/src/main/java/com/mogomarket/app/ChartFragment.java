@@ -228,6 +228,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
     private TextView timeFrameText, tickerText, priceText, changeText, currentPriceDisplay;
     private TextView tickerLabelTop;
     private TextView chartTickerTitle;
+    private LinearLayout chartHeader;
 
     private LinearLayout crosshairInfoBar;
     private TextView crosshairPrice;
@@ -475,6 +476,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         btnChartAi         = v.findViewById(R.id.btnChartAi);
         tickerLabelTop     = v.findViewById(R.id.tickerLabelTop);
         chartTickerTitle   = v.findViewById(R.id.chartTickerTitle);
+        chartHeader        = v.findViewById(R.id.chartHeader);
 
         crosshairInfoBar   = v.findViewById(R.id.crosshairInfoBar);
         crosshairPrice     = v.findViewById(R.id.crosshairPrice);
@@ -510,6 +512,15 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         searchSection      = v.findViewById(R.id.searchSection);
         bottomBar          = v.findViewById(R.id.bottomBar);
         chartContainer     = v.findViewById(R.id.chartContainer);
+        chartContainer.addOnLayoutChangeListener((box, l, t, r, b, ol, ot, or, ob) -> {
+            if (r - l != or - ol || b - t != ob - ot) {
+                box.post(() -> {
+                    if (!isAdded() || getView() == null) return;
+                    layoutPanes();
+                    arrangeHeader();
+                });
+            }
+        });
 
         if (currentPriceDisplay != null) currentPriceDisplay.setVisibility(View.GONE);
 
@@ -1751,7 +1762,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         xAxis.setPosition(XAxis.XAxisPosition.BOTTOM);
         xAxis.setSpaceMin(0.5f);
         xAxis.setSpaceMax(0.5f);
-        xAxis.setLabelCount(5, false);
+        xAxis.setLabelCount(4, false);
         xAxis.setGranularityEnabled(true);
         xAxis.setGranularity(1f);
         xAxis.setAvoidFirstLastClipping(true);
@@ -1826,7 +1837,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         xAxis.setPosition(XAxis.XAxisPosition.BOTTOM);
         xAxis.setSpaceMin(0.5f);
         xAxis.setSpaceMax(0.5f);
-        xAxis.setLabelCount(5, false);
+        xAxis.setLabelCount(4, false);
         xAxis.setGranularityEnabled(true);
         xAxis.setGranularity(1f);
         xAxis.setAvoidFirstLastClipping(true);
@@ -2224,6 +2235,39 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         ViewGroup.MarginLayoutParams p = (ViewGroup.MarginLayoutParams) chartCardInfo.getLayoutParams();
         p.setMarginEnd(dpToPx(isFullscreen ? 56 : 2));
         chartCardInfo.setLayoutParams(p);
+        if (chartHeader != null) chartHeader.post(this::arrangeHeader);
+    }
+
+    /**
+     * The symbol, price and change float over the chart. They stay in the middle unless the texts
+     * in the corner need that place; on a very low window they take one line instead of three.
+     */
+    private void arrangeHeader() {
+        if (chartHeader == null || getContext() == null || chartHeader.getWidth() == 0) return;
+        boolean low = chartContainer != null && chartContainer.getHeight() > 0
+                && chartContainer.getHeight() < dpToPx(260);
+        chartHeader.setOrientation(low ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        int between = low ? dpToPx(10) : 0;
+        for (TextView v : new TextView[]{chartTickerTitle, priceText, changeText}) {
+            if (v == null) return;
+            ((LinearLayout.LayoutParams) v.getLayoutParams()).rightMargin = between;
+            // A halo in the color of the card keeps the text readable over candles and lines.
+            v.setShadowLayer(dpToPx(4), 0, 0, isChartDark ? DARK_CARD : LIGHT_CARD);
+        }
+        priceText.setTextSize(low ? 18 : 30);
+        // Room above the highest candle, so the price is seldom drawn over the header.
+        for (com.github.mikephil.charting.charts.BarLineChartBase<?> c :
+                new com.github.mikephil.charting.charts.BarLineChartBase<?>[]{candleStickChart, lineChart}) {
+            if (c != null) c.getAxisLeft().setSpaceTop(low ? 10f : 28f);
+        }
+        float widest = chartTickerTitle.getPaint().measureText(chartTickerTitle.getText().toString());
+        if (low) widest += priceText.getWidth() + changeText.getWidth() + 2 * between;
+        int corner = chartCardInfo != null && chartCardInfo.getVisibility() == View.VISIBLE
+                ? chartCardInfo.getWidth() : 0;
+        boolean room = chartHeader.getWidth() / 2f - widest / 2f > corner + dpToPx(6);
+        chartHeader.setGravity((room ? android.view.Gravity.CENTER_HORIZONTAL
+                : android.view.Gravity.LEFT) | android.view.Gravity.CENTER_VERTICAL);
+        chartHeader.setPadding(room ? 0 : dpToPx(18), chartHeader.getPaddingTop(), 0, 0);
     }
 
     /** What the ATR and the market cap look like at the top right of the chart. */
@@ -2649,8 +2693,15 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
      */
     private void layoutPanes() {
         int gap = dpToPx(4);
-        int indH = dpToPx(110);
-        int volH = dpToPx(80);
+        // On a low window (a phone on its side) the price chart always keeps at least half.
+        int all = chartContainer == null ? 0 : chartContainer.getHeight();
+        int panes = (paneShown ? 110 : 0) + (volumePaneShown ? 80 : 0);
+        float fit = all <= 0 || panes == 0 ? 1f
+                : Math.min(1f, (all / 2f - 2 * gap) / dpToPx(panes));
+        int indH = Math.round(dpToPx(110) * fit);
+        int volH = Math.round(dpToPx(80) * fit);
+        setHeight(indicatorChart, indH);
+        setHeight(volumeChart, volH);
         int volumeBottom = gap + (paneShown ? indH + gap : 0);
         int priceBottom = volumeBottom + (volumePaneShown ? volH + gap : 0);
         setBottomMargin(candleStickChart, priceBottom);
@@ -2677,6 +2728,12 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         Paint p = new Paint();
         p.setTextSize(10f * getResources().getDisplayMetrics().density);
         return Math.max(dpToPx(36), p.measureText(sample) + dpToPx(12));
+    }
+
+    private void setHeight(View view, int height) {
+        if (view == null || view.getLayoutParams().height == height) return;
+        view.getLayoutParams().height = height;
+        view.requestLayout();
     }
 
     private void setBottomMargin(View view, int bottom) {

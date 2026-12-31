@@ -190,7 +190,8 @@ public class ClosedTradesAdapter extends RecyclerView.Adapter<ClosedTradesAdapte
         }
         if (trade.openedAt > 0 && trade.closedAt >= trade.openedAt) {
             long holdingDays = (trade.closedAt - trade.openedAt) / 86_400_000L;
-            holder.holdingDurationText.setText("Held: " + holdingDays + " days");
+            holder.holdingDurationText.setText(String.format(
+                    java.util.Locale.US, "Held: %d days", holdingDays));
             holder.holdingDurationText.setVisibility(View.VISIBLE);
         } else {
             holder.holdingDurationText.setVisibility(View.GONE);

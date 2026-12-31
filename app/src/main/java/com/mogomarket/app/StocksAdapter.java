@@ -197,9 +197,9 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
 
         float numberScale = PortfolioNumberSize.scale(ctx);
         PortfolioNumberSize.apply(holder.pnlLabel, 15f, numberScale);
-        PortfolioNumberSize.apply(holder.pnlDollarText, 18f, numberScale);
+        PortfolioNumberSize.applyFitted(holder.pnlDollarText, 18f, numberScale);
         PortfolioNumberSize.apply(holder.pnlPercentText, 15f, numberScale);
-        PortfolioNumberSize.apply(holder.todayText, 11f, numberScale);
+        PortfolioNumberSize.applyFitted(holder.todayText, 11f, numberScale);
         PortfolioNumberSize.apply(holder.holdingDaysText, 10f, numberScale);
 
         int colorGain     = ctx.getColor(R.color.gain);
@@ -924,7 +924,15 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
             });
             holder.changePercentText.setText(dailyText);
             holder.changePercentText.setTextColor(dailyGainLossColor);
-            holder.todayText.setText(dailyText);
+            // The amount in brackets goes first when the card is narrow, never half a number.
+            int amountAt = dailyText.indexOf(" (");
+            android.text.TextPaint small = new android.text.TextPaint(holder.todayText.getPaint());
+            small.setTextSize(android.util.TypedValue.applyDimension(
+                    android.util.TypedValue.COMPLEX_UNIT_SP, 9,
+                    holder.itemView.getResources().getDisplayMetrics()));
+            boolean fits = holder.todayText.getWidth() == 0
+                    || small.measureText(dailyText) <= holder.todayText.getWidth();
+            holder.todayText.setText(fits || amountAt < 0 ? dailyText : dailyText.substring(0, amountAt));
             holder.todayText.setTextColor(dailyGainLossColor);
         });
 

@@ -198,6 +198,7 @@ public class SimulatorFragment extends Fragment {
                              @Nullable Bundle savedInstanceState) {
         View v = inflater.inflate(R.layout.fragment_simulator, container, false);
         root = v.findViewById(R.id.simContent);
+        Ui.capContent(root, 14);
         Context ctx = requireContext();
 
         cText = MaterialColors.getColor(ctx,
@@ -567,7 +568,8 @@ public class SimulatorFragment extends Fragment {
         b.setTextColor(fg);
         b.setInsetTop(0);
         b.setInsetBottom(0);
-        b.setMinHeight(dp(42));
+        b.setMinHeight(dp(48));
+        b.setMaxLines(1);
         b.setOnClickListener(l);
         return b;
     }
@@ -623,8 +625,10 @@ public class SimulatorFragment extends Fragment {
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         MaterialButton settings = button("⚙ Account", cChip, cText,
                 x -> showAccountDialog());
-        titleRow.addView(settings, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams settingsParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        settingsParams.leftMargin = dp(10);
+        titleRow.addView(settings, settingsParams);
         root.addView(titleRow);
 
         TextView sub = text(ScreenInfo.SIMULATOR, 12, cSub, false);
