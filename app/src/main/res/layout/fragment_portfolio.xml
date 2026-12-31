@@ -14,6 +14,7 @@
         android:paddingTop="10dp">
 
         <com.google.android.material.card.MaterialCardView
+            android:id="@+id/portfolioHeroCard"
             android:layout_width="match_parent"
             android:layout_height="190dp"
             android:layout_marginBottom="12dp"

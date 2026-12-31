@@ -75,6 +75,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
     private TextView tvHeroTitle, tvHeroProfitLabel;
     private View heroProfitPill;
     private AssetsCardAdapter assetsCard;
+    private EmptyState.Row emptyState;
     private ValueEventListener fundsListener;
     private AssetsOverview assets; // null until loaded
     private double heroStocksUsd, heroDailyPnl, heroDailyPct, heroUsdIls;
@@ -126,7 +127,21 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         adapter.setPortfolioSummaryListener(this::showPortfolioSummary);
         assets = null;
         assetsCard = new AssetsCardAdapter(() -> openAssets(view));
-        recyclerView.setAdapter(new ConcatAdapter(adapter, assetsCard));
+        emptyState = new EmptyState.Row(R.drawable.ic_nav_portfolio,
+                "Your portfolio is empty. Add your first holding, or import from Har HaKesef.",
+                new EmptyState.Action("Add a holding", () -> view.findViewById(
+                        R.id.btnAddStockToPortfolio).performClick()),
+                new EmptyState.Action("Import from Har HaKesef", () -> openAssets(view)));
+        recyclerView.setAdapter(new ConcatAdapter(adapter, emptyState, assetsCard));
+        GridLayoutManager grid = (GridLayoutManager) recyclerView.getLayoutManager();
+        grid.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
+            @Override
+            public int getSpanSize(int position) {
+                // The empty state comes right after the stocks and takes the whole row.
+                return emptyState.isVisible() && position == adapter.getItemCount()
+                        ? grid.getSpanCount() : 1;
+            }
+        });
 
         tvHeroTitle = view.findViewById(R.id.tvHeroTitle);
         tvHeroProfitLabel = view.findViewById(R.id.tvHeroProfitLabel);
@@ -335,6 +350,7 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                     }
                 }
                 if (adapter != null) StockListDiff.dispatch(before, stocks, adapter);
+                if (emptyState != null) emptyState.setVisible(stocks.isEmpty());
                 loadHiddenQuotes();
                 updateSummary();
             }

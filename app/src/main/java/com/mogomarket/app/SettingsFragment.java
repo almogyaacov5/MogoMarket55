@@ -1242,7 +1242,7 @@ public class SettingsFragment extends Fragment {
                 R.id.nav_settings
         };
 
-        int savedNavId = prefs.getInt(MainActivity.KEY_START_PAGE, R.id.nav_chart);
+        int savedNavId = StartPage.read(prefs);
 
         for (int i = 0; i < btnIds.length; i++) {
             final int navId = navIds[i];
@@ -1253,7 +1253,7 @@ public class SettingsFragment extends Fragment {
             btn.setStrokeWidth(navId == savedNavId ? 4 : 1);
 
             btn.setOnClickListener(click -> {
-                prefs.edit().putInt(MainActivity.KEY_START_PAGE, navId).apply();
+                StartPage.save(prefs, navId);
                 AppLanguage.toast(requireContext(), "\u2705 Start page saved", Toast.LENGTH_SHORT).show();
                 for (int j = 0; j < btnIds.length; j++) {
                     MaterialButton b = v.findViewById(btnIds[j]);

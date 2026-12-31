@@ -523,6 +523,16 @@ public class TickerSearchSheet extends BottomSheetDialogFragment {
             }
             stocks = removeDuplicateSuggestions(stocks);
 
+            View sheet = getView();
+            if (sheet != null) {
+                // The typed text itself is always offered as a ticker; that is not a result.
+                boolean found = !accumulator.stocks.isEmpty() || !accumulator.crypto.isEmpty()
+                        || !accumulator.forex.isEmpty();
+                TextView label = sheet.findViewById(R.id.labelResults);
+                label.setText(found ? "Results" : "We couldn't find that. Try a symbol in English, "
+                        + "for example NVDA, or a company name.");
+            }
+
             List<ChartFragment.StockSuggestion> merged = new ArrayList<>();
             if (!stocks.isEmpty()) {
                 merged.add(ChartFragment.StockSuggestion.section("Stocks"));

@@ -66,6 +66,7 @@ public class ClosedTradesFragment extends Fragment {
     private TextView tvMaxDrawdown;
     private TextView tvBestStrategy;
     private ValueEventListener closedTradesListener;
+    private EmptyState.Row emptyState;
     private final Set<String> missedPnlRequests = ConcurrentHashMap.newKeySet();
     private String pendingExportCsv;
     private List<StockData> pendingExcelExport;
@@ -155,7 +156,17 @@ public class ClosedTradesFragment extends Fragment {
 
         RecyclerView recyclerView = v.findViewById(R.id.closedTradesRecyclerView);
         recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
-        recyclerView.setAdapter(adapter);
+        emptyState = new EmptyState.Row(R.drawable.ic_nav_closed,
+                "No trades in the journal yet. Record the first one or import from CSV, "
+                        + "and statistics will start to appear.",
+                // A trade reaches the journal when its position is closed.
+                new EmptyState.Action("Record a trade", () ->
+                        androidx.navigation.Navigation.findNavController(v).navigate(
+                                R.id.portfolioAddStockFragment, null, ScreenTransitions.forward())),
+                new EmptyState.Action("Import CSV", () ->
+                        v.findViewById(R.id.btnImportTrades).performClick()));
+        recyclerView.setAdapter(new androidx.recyclerview.widget.ConcatAdapter(
+                adapter, emptyState));
 
         PullRefreshLayout pullRefresh = v.findViewById(R.id.pullRefresh);
         if (pullRefresh != null) {
@@ -186,6 +197,7 @@ public class ClosedTradesFragment extends Fragment {
                     }
                     adapter.notifyDataSetChanged();
                     adapter.triggerSummaryUpdate();
+                    emptyState.setVisible(closedTrades.isEmpty());
                 }
 
                 @Override

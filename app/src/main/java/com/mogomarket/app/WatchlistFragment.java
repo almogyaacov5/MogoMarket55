@@ -92,6 +92,7 @@ public class WatchlistFragment extends Fragment {
     private View addStockSection;
     private MaterialButton btnRefreshWatchlist;
     private RecyclerView watchlistRecyclerView;
+    private View emptyState;
 
     private boolean isGuest() {
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
@@ -182,6 +183,18 @@ public class WatchlistFragment extends Fragment {
         watchlistRecyclerView.setLayoutManager(
                 new androidx.recyclerview.widget.GridLayoutManager(requireContext(), 2));
         watchlistRecyclerView.setAdapter(adapter);
+
+        emptyState = EmptyState.create(requireContext(), R.drawable.ic_nav_watchlist,
+                "No stocks on your watchlist yet. Add the first one and see live prices here.",
+                new EmptyState.Action("Add a stock", () -> {
+                    if (addStockSection.getVisibility() != View.VISIBLE) {
+                        btnToggleAddStock.performClick();
+                    }
+                }));
+        emptyState.setVisibility(View.GONE);
+        ((ViewGroup) watchlistRecyclerView.getParent()).addView(emptyState,
+                new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.CENTER));
 
         ItemTouchHelper.SimpleCallback dragCallback = new ItemTouchHelper.SimpleCallback(
                 ItemTouchHelper.UP | ItemTouchHelper.DOWN,
@@ -668,6 +681,9 @@ public class WatchlistFragment extends Fragment {
                 }
 
                 adapter.setItems(list);
+                if (emptyState != null) {
+                    emptyState.setVisibility(list.isEmpty() ? View.VISIBLE : View.GONE);
+                }
             }
 
             @Override

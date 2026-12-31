@@ -98,6 +98,7 @@ final class SettingsSync {
                 || k.equals("portfolio_value_usd") || k.equals("usd_ils_rate")
                 || k.equals("funds_total_ils")
                 || k.startsWith("fund_update_seen_")
+                || k.startsWith("onboarding_") // about this phone, not the account
                 || k.startsWith("daily_email_last_")
                 || k.startsWith("daily_summary_last_")
                 || k.contains("token") || k.contains("password") || k.contains("secret"));

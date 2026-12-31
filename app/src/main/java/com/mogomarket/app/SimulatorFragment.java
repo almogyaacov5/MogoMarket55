@@ -692,6 +692,7 @@ public class SimulatorFragment extends Fragment {
         TextInputLayout tilSymbol = field("Ticker (AAPL, SPY, BTC, GOLD...)",
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
         etSymbol = edit(tilSymbol);
+        tilSymbol.setId(R.id.simTicker);
         etSymbol.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         etSymbol.setOnEditorActionListener((v, actionId, event) -> {
             loadTradeQuote();
@@ -1174,6 +1175,14 @@ public class SimulatorFragment extends Fragment {
         tvCash.setText("Cash / buying power: " + money(cash));
     }
 
+    private void startPracticing() {
+        selectTab(0);
+        etSymbol.requestFocus();
+        android.view.inputmethod.InputMethodManager keyboard = requireContext()
+                .getSystemService(android.view.inputmethod.InputMethodManager.class);
+        if (keyboard != null) keyboard.showSoftInput(etSymbol, 0);
+    }
+
     private void emptyNote(LinearLayout body, String message) {
         LinearLayout box = card(body, 0);
         box.addView(text(message, 14, cSub, false));
@@ -1183,7 +1192,10 @@ public class SimulatorFragment extends Fragment {
         LinearLayout body = tabBodies[1];
         body.removeAllViews();
         if (positions.isEmpty()) {
-            emptyNote(body, "No open positions. Use the Trade tab to place your first order.");
+            LinearLayout box = card(body, 0);
+            box.addView(EmptyState.create(requireContext(), R.drawable.ic_nav_simulator,
+                    "Practice trading here with virtual money, with no risk to real money.",
+                    new EmptyState.Action("Start practicing", this::startPracticing)));
             return;
         }
         double invested = 0;
