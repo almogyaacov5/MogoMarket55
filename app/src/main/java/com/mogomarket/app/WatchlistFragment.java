@@ -425,6 +425,8 @@ public class WatchlistFragment extends Fragment {
         final String[] extLabels = new String[n];
         final double[] extChanges = new double[n];
         final AtomicInteger pending = new AtomicInteger(n * 2);
+        // The sectors appear once their change is known; pre-market numbers join later.
+        final AtomicInteger daily = new AtomicInteger(n);
 
         final float dp = getResources().getDisplayMetrics().density;
         final android.widget.ScrollView scroll = new android.widget.ScrollView(requireContext());
@@ -554,7 +556,7 @@ public class WatchlistFragment extends Fragment {
                     .build();
             httpClient.newCall(req).enqueue(new Callback() {
                 private void done() {
-                    if (pending.decrementAndGet() == 0 && isAdded()) {
+                    if ((pending.decrementAndGet() == 0 | daily.decrementAndGet() == 0) && isAdded()) {
                         requireActivity().runOnUiThread(render);
                     }
                 }

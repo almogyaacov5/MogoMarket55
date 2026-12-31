@@ -371,7 +371,8 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         double amount = heroStocksUsd;
         java.util.function.DoubleFunction<String> dollars = v -> String.format(Locale.US, "$%,.2f", v);
         java.util.function.DoubleFunction<String> format = dollars;
-        String daily = String.format(Locale.US, "Today: %s$%,.2f (%s%.2f%%)",
+        String daily = String.format(Locale.US, AppLanguage.isHebrew()
+                        ? "Today: \u200E%s$%,.2f (%s%.2f%%)\u200E" : "Today: %s$%,.2f (%s%.2f%%)",
                 heroDailyPnl >= 0 ? "+" : "-", Math.abs(heroDailyPnl),
                 heroDailyPct >= 0 ? "+" : "-", Math.abs(heroDailyPct));
         int dailyColor = heroDailyPnl >= 0 ? R.color.gain : R.color.loss;
@@ -708,7 +709,8 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                     tvFearGreed.setText("Fear & Greed (CNN): unavailable");
                     return;
                 }
-                String label = rating.isEmpty() ? "" : " – " + rating;
+                String label = rating.isEmpty() ? "" : " – " + AppLanguage.tr(
+                        Character.toUpperCase(rating.charAt(0)) + rating.substring(1).toLowerCase(Locale.US));
                 tvFearGreed.setText("Fear & Greed (CNN): " + score + label);
             });
         });

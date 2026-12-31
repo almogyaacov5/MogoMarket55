@@ -922,7 +922,7 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
 
         holder.changePercentText.post(() -> {
             String dailyDollarSign = dailyPnlDollar >= 0 ? "+" : "-";
-            String dailyText;
+            final String dailyText;
             if (stock.tradeAmount > 0) {
                 dailyText = String.format(Locale.US, "1D %s%.2f%% (%s$%.2f)",
                         dailySign, Math.abs(dailyChangePercent),
@@ -937,16 +937,10 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
             });
             holder.changePercentText.setText(dailyText);
             holder.changePercentText.setTextColor(dailyGainLossColor);
-            // The amount in brackets goes first when the card is narrow, never half a number.
-            int amountAt = dailyText.indexOf(" (");
-            android.text.TextPaint small = new android.text.TextPaint(holder.todayText.getPaint());
-            small.setTextSize(android.util.TypedValue.applyDimension(
-                    android.util.TypedValue.COMPLEX_UNIT_SP, 9,
-                    holder.itemView.getResources().getDisplayMetrics()));
-            boolean fits = holder.todayText.getWidth() == 0
-                    || small.measureText(dailyText) <= holder.todayText.getWidth();
-            holder.todayText.setText(fits || amountAt < 0 ? dailyText : dailyText.substring(0, amountAt));
             holder.todayText.setTextColor(dailyGainLossColor);
+            showDaily(holder.todayText, dailyText);
+            // Once more with the real width: the first time the card may not be laid out yet.
+            holder.todayText.post(() -> showDaily(holder.todayText, dailyText));
         });
 
         holder.changePercentDetailText.post(() -> {
@@ -1193,6 +1187,16 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
     public interface PriceCallback {
         void onPriceReceived(float price);
         void onError(Exception e);
+    }
+
+    /** The amount in brackets goes first when the card is narrow, never half a number. */
+    private static void showDaily(TextView view, String text) {
+        int amountAt = text.indexOf(" (");
+        android.text.TextPaint small = new android.text.TextPaint(view.getPaint());
+        small.setTextSize(android.util.TypedValue.applyDimension(
+                android.util.TypedValue.COMPLEX_UNIT_SP, 9, view.getResources().getDisplayMetrics()));
+        boolean fits = view.getWidth() == 0 || small.measureText(text) <= view.getWidth();
+        view.setText(fits || amountAt < 0 ? text : text.substring(0, amountAt));
     }
 
     static class StockViewHolder extends RecyclerView.ViewHolder {

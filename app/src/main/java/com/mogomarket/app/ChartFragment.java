@@ -302,6 +302,9 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
     private String lastAnimatedKey = "";
     /** True once the user has pinched or scrolled the chart; until then the chosen range is kept. */
     private boolean userMovedView = false;
+    /** The candles the untouched chart is held on, also when its size changes. */
+    private int shownCount, shownBars;
+    private com.github.mikephil.charting.charts.BarLineChartBase<?> rangeKeeper;
     /** The symbol, chart type, range and candle size last drawn in; a change plays the drawing-in animation. */
     private String lastDrawnKey = "";
     /** The range and candle size of the loaded data; the choices may already be newer. */
@@ -1747,6 +1750,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         candleStickChart.setDrawGridBackground(false);
         candleStickChart.getDescription().setEnabled(false);
         candleStickChart.getLegend().setEnabled(false);
+        candleStickChart.setNoDataText(AppLanguage.tr("Loading..."));
         candleStickChart.setTouchEnabled(true);
         candleStickChart.setDragEnabled(true);
         candleStickChart.setScaleEnabled(true);
@@ -1822,6 +1826,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         lineChart.setDrawGridBackground(false);
         lineChart.getDescription().setEnabled(false);
         lineChart.getLegend().setEnabled(false);
+        lineChart.setNoDataText(AppLanguage.tr("Loading..."));
         lineChart.setTouchEnabled(true);
         lineChart.setDragEnabled(true);
         lineChart.setScaleEnabled(true);
@@ -2762,7 +2767,9 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
             legend.setEnabled(false);
         } else {
             legend.setEnabled(true);
-            legend.setVerticalAlignment(com.github.mikephil.charting.components.Legend.LegendVerticalAlignment.TOP);
+            // At the bottom: the symbol and the price are written over the top of the chart.
+            legend.setVerticalAlignment(com.github.mikephil.charting.components.Legend.LegendVerticalAlignment.BOTTOM);
+            legend.setYOffset(18f);
             legend.setHorizontalAlignment(com.github.mikephil.charting.components.Legend.LegendHorizontalAlignment.LEFT);
             legend.setOrientation(com.github.mikephil.charting.components.Legend.LegendOrientation.HORIZONTAL);
             legend.setDrawInside(true);
@@ -2819,20 +2826,23 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         int gap = dpToPx(4);
         // On a low window (a phone on its side) the price chart always keeps at least half.
         int all = chartContainer == null ? 0 : chartContainer.getHeight();
-        int panes = (paneShown ? 110 : 0) + (volumePaneShown ? 80 : 0);
+        // On a phone on its side there is only room for the price; the panes return in portrait.
+        boolean low = all > 0 && all < dpToPx(220);
+        boolean indicator = paneShown && !low, volume = volumePaneShown && !low;
+        int panes = (indicator ? 110 : 0) + (volume ? 80 : 0);
         float fit = all <= 0 || panes == 0 ? 1f
                 : Math.min(1f, (all / 2f - 2 * gap) / dpToPx(panes));
         int indH = Math.round(dpToPx(110) * fit);
         int volH = Math.round(dpToPx(80) * fit);
         setHeight(indicatorChart, indH);
         setHeight(volumeChart, volH);
-        int volumeBottom = gap + (paneShown ? indH + gap : 0);
-        int priceBottom = volumeBottom + (volumePaneShown ? volH + gap : 0);
+        int volumeBottom = gap + (indicator ? indH + gap : 0);
+        int priceBottom = volumeBottom + (volume ? volH + gap : 0);
         setBottomMargin(candleStickChart, priceBottom);
         setBottomMargin(lineChart, priceBottom);
         setBottomMargin(volumeChart, volumeBottom);
-        if (indicatorChart != null) indicatorChart.setVisibility(paneShown ? View.VISIBLE : View.GONE);
-        if (volumeChart != null) volumeChart.setVisibility(volumePaneShown ? View.VISIBLE : View.GONE);
+        if (indicatorChart != null) indicatorChart.setVisibility(indicator ? View.VISIBLE : View.GONE);
+        if (volumeChart != null) volumeChart.setVisibility(volume ? View.VISIBLE : View.GONE);
         // Fixed offsets always: auto offsets are recomputed whenever the price labels change
         // width (every frame while panning with an auto-fitting axis), which shook the chart.
         float l = priceAxisWidth(), r = dpToPx(8);
@@ -4047,7 +4057,33 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         boolean lineAfterCandles = extendedHours != null && symbol.equals(extendedSymbol);
         float window = shown + (lineAfterCandles ? rightPadBars : Math.min(rightPadBars, 3));
         chart.zoom(Math.max(1f, total / window), 1f, 0f, 0f);
-        chart.moveViewToX(count - shown - 0.5f);
+        float from = count - shown - 0.5f;
+        if (chart.getViewPortHandler().hasChartDimens()) {
+            // At once: the library's own move waits in a queue, where a change of layout in the
+            // meantime left the chart at the beginning of its history.
+            float[] left = {from, 0f};
+            chart.getTransformer(com.github.mikephil.charting.components.YAxis.AxisDependency.LEFT)
+                    .pointValuesToPixel(left);
+            left[1] = chart.getViewPortHandler().contentTop();
+            chart.getViewPortHandler().centerViewPort(left, chart);
+        } else {
+            chart.moveViewToX(from);
+        }
+        shownCount = count;
+        shownBars = shown;
+        if (rangeKeeper != chart) {
+            rangeKeeper = chart;
+            chart.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+                if (v != rangeKeeper || userMovedView || shownCount == 0) return;
+                if (r - l == or - ol && b - t == ob - ot) return;
+                v.post(() -> {
+                    if (!isAdded() || userMovedView || v != rangeKeeper) return;
+                    applyRangeWindow(chart, shownCount, shownBars);
+                    chart.invalidate();
+                    syncIndicatorViewport();
+                });
+            });
+        }
         lastSyncScale = Float.NaN;
     }
 
