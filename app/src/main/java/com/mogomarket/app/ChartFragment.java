@@ -56,6 +56,9 @@ import java.io.IOException;
 
 import java.text.DecimalFormat;
 import java.text.SimpleDateFormat;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
@@ -3715,6 +3718,13 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         hints.add(saved == 0 ? "Nothing saved yet"
                 : saved + " saved. Edit or delete (or tap a line on the chart)");
         symbols.add("\u270E");
+        boolean canImport = chartOption(KEY_PICTURE_IMPORT);
+        int importRow = canImport ? labels.size() : -1;
+        if (canImport) {
+            labels.add("Drawings from a picture");
+            hints.add("The AI reads the lines; the picture is sent to it");
+            symbols.add("\u2913");
+        }
         if (busy) {
             labels.add("Cancel current drawing");
             hints.add("Put the tool away");
@@ -3724,6 +3734,10 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                 "Pick a tool, then place it with the +")
                 .options(null, labels.toArray(new String[0]), hints.toArray(new String[0]),
                         symbols.toArray(new String[0]), -1, true, which -> {
+                            if (which == importRow) {
+                                pickDrawingPicture();
+                                return;
+                            }
                             switch (which) {
                                 case 0: startMeasure(); break;
                                 case 1: startDraw(1); break;
@@ -3743,6 +3757,142 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                         magnetLevel == 2 ? 0 : magnetLevel == 1 ? 1 : 2,
                         which -> setMagnetLevel(which == 0 ? 2 : which == 1 ? 1 : 0))
                 .show("Close", null);
+    }
+
+    // ---- drawings read from a picture ----
+
+    /** Settings key: false hides "Drawings from a picture" from the drawing tools. */
+    static final String KEY_PICTURE_IMPORT = "chart_picture_import";
+
+    private final ActivityResultLauncher<String> drawingPicturePicker =
+            registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
+                if (uri != null) readDrawingsFromPicture(uri);
+            });
+
+    private void pickDrawingPicture() {
+        if (com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser() == null) {
+            AppLanguage.toast(requireContext(), "Log in to use the AI assistant.",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+        drawingPicturePicker.launch("image/*");
+    }
+
+    private void readDrawingsFromPicture(android.net.Uri uri) {
+        Context app = requireContext().getApplicationContext();
+        String forSymbol = symbol;
+        AppLanguage.toast(app, "Reading the picture...", Toast.LENGTH_LONG).show();
+        AppExecutors.IO.execute(() -> {
+            String image = encodePicture(app, uri);
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                if (!isAdded()) return;
+                if (image == null) {
+                    AppLanguage.toast(app, "Could not open the picture", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                Map<String, Object> data = new HashMap<>();
+                data.put("image", image);
+                data.put("context", "The user is viewing " + cleanDisplaySymbol(forSymbol)
+                        + ". Today is " + java.time.LocalDate.now()
+                        + ". Use it only to resolve years the time axis does not show.");
+                com.google.firebase.functions.FirebaseFunctions.getInstance()
+                        .getHttpsCallable("chartDrawings")
+                        .call(data)
+                        .addOnSuccessListener(result -> showPictureLines(forSymbol, result.getData()))
+                        .addOnFailureListener(e -> {
+                            boolean missing = e instanceof com.google.firebase.functions.FirebaseFunctionsException
+                                    && ((com.google.firebase.functions.FirebaseFunctionsException) e).getCode()
+                                    == com.google.firebase.functions.FirebaseFunctionsException.Code.NOT_FOUND;
+                            AppLanguage.toast(app, missing
+                                    ? "The picture reader is not deployed on the server yet"
+                                    : "AI server error: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                        });
+            });
+        });
+    }
+
+    /** The picture as a JPEG of at most 1600 px on its long side, in base64; null if unreadable. */
+    private static String encodePicture(Context context, android.net.Uri uri) {
+        try {
+            android.graphics.Bitmap bitmap = android.graphics.ImageDecoder.decodeBitmap(
+                    android.graphics.ImageDecoder.createSource(context.getContentResolver(), uri),
+                    (decoder, info, source) -> {
+                        decoder.setAllocator(android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE);
+                        int w = info.getSize().getWidth(), h = info.getSize().getHeight();
+                        float scale = Math.min(1f, 1600f / Math.max(w, h));
+                        decoder.setTargetSize(Math.max(1, Math.round(w * scale)),
+                                Math.max(1, Math.round(h * scale)));
+                    });
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, out);
+            bitmap.recycle();
+            return android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP);
+        } catch (java.io.IOException | RuntimeException e) {
+            Log.w("ChartFragment", "Could not read the picture", e);
+            return null;
+        }
+    }
+
+    /** Shows what was found; only the ticked lines are added. */
+    private void showPictureLines(String forSymbol, Object answer) {
+        if (!isAdded() || getContext() == null) return;
+        if (!forSymbol.equals(symbol) || currentEntries.isEmpty()) {
+            AppLanguage.toast(requireContext(), "The chart changed. Choose the picture again",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+        Map<?, ?> map = answer instanceof Map ? (Map<?, ?>) answer : new HashMap<>();
+        float low = Float.MAX_VALUE, high = 0;
+        for (CandleEntry e : currentEntries) {
+            low = Math.min(low, e.getLow());
+            high = Math.max(high, e.getHigh());
+        }
+        ChartImageImport.Plan plan = ChartImageImport.plan(
+                map.get("lines") instanceof List ? (List<?>) map.get("lines") : null,
+                currentTimestamps, low, high, exchangeZone);
+        if (plan.lines.isEmpty()) {
+            AppLanguage.toast(requireContext(), plan.skipped > 0
+                    ? "The lines in the picture do not fit this chart"
+                    : "No drawn lines were found in the picture", Toast.LENGTH_LONG).show();
+            return;
+        }
+        SharedPreferences prefs = requireContext()
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        List<Drawing> found = new ArrayList<>();
+        for (ChartImageImport.Line line : plan.lines) {
+            Drawing d = new Drawing();
+            d.type = line.type; d.t1 = line.t1; d.p1 = line.p1; d.t2 = line.t2; d.p2 = line.p2;
+            d.color = line.color != 0 ? line.color
+                    : prefs.getInt("chart_draw_color_" + d.type, defaultDrawingColor(d.type));
+            d.width = prefs.getFloat("chart_draw_width_" + d.type, defaultDrawingWidth(d.type));
+            d.style = line.style;
+            found.add(d);
+        }
+        String[] names = new String[found.size()];
+        boolean[] ticked = new boolean[found.size()];
+        for (int i = 0; i < names.length; i++) {
+            names[i] = AppLanguage.tr(drawingName(found.get(i)));
+            ticked[i] = true;
+        }
+        String pictureSymbol = map.get("symbol") instanceof String
+                ? ((String) map.get("symbol")).trim() : "";
+        String title = "Add to " + cleanDisplaySymbol(symbol);
+        if (!pictureSymbol.isEmpty()
+                && !pictureSymbol.equalsIgnoreCase(cleanDisplaySymbol(symbol))) {
+            title = "Picture of " + pictureSymbol + ", chart of " + cleanDisplaySymbol(symbol);
+        }
+        new LAlertDialogBuilder(requireContext())
+                .setTitle(title)
+                .setMultiChoiceItems(names, ticked, (dialog, which, checked) -> ticked[which] = checked)
+                .setPositiveButton("Add", (dialog, which) -> {
+                    if (!forSymbol.equals(symbol)) return;
+                    List<Drawing> list = loadDrawings();
+                    for (int i = 0; i < ticked.length; i++) if (ticked[i]) list.add(found.get(i));
+                    saveDrawings(list);
+                    refreshCurrentChart();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private void startDraw(int mode) {

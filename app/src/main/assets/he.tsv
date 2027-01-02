@@ -1641,3 +1641,14 @@ Total Return: closed trades	תשואה כוללת: עסקאות סגורות
 Whether Total Return also counts the profit of trades you already closed	האם התשואה הכוללת סופרת גם את הרווח מעסקאות שכבר סגרתם
 Open positions only	פוזיציות פתוחות בלבד
 With closed trades	כולל עסקאות סגורות
+Drawings from a picture	שרטוטים מתמונה
+The AI reads the lines; the picture is sent to it	ה-AI קורא את הקווים. התמונה נשלחת אליו
+Reading the picture...	קורא את התמונה...
+Could not open the picture	לא ניתן לפתוח את התמונה
+The picture reader is not deployed on the server yet	קורא התמונות עדיין לא נפרס בשרת
+The chart changed. Choose the picture again	הגרף השתנה. בחרו את התמונה שוב
+The lines in the picture do not fit this chart	הקווים בתמונה לא מתאימים לגרף הזה
+No drawn lines were found in the picture	לא נמצאו קווים משורטטים בתמונה
+Add to %s	הוספה ל-%s
+Picture of %s, chart of %s	תמונה של %s, גרף של %s
+An option in the drawing tools that copies the lines from a picture of a chart	אפשרות בכלי השרטוט שמעתיקה את הקווים מתמונה של גרף
