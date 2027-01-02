@@ -887,6 +887,8 @@ public class SimulatorFragment extends Fragment {
             if (plan.stop.length() == 0 && parse(etSl) > 0) plan.stop.setText(etSl.getText());
             if (plan.target.length() == 0 && parse(etTp) > 0) plan.target.setText(etTp.getText());
         };
+        // A market order has no price field, so there the plan still asks for the price.
+        plan.setPriceShown(() -> !"MARKET".equals(orderType));
         planBox.addView(plan.view);
     }
 
@@ -920,6 +922,7 @@ public class SimulatorFragment extends Fragment {
         styleToggle(btnStop, "STOP".equals(type), cAccent);
         tilPrice.setVisibility("MARKET".equals(type) ? View.GONE : View.VISIBLE);
         tilPrice.setHint("LIMIT".equals(type) ? "Limit price" : "Stop (trigger) price");
+        if (plan != null) plan.update();
         refreshSubmitLabel();
         updateEstimate();
     }
