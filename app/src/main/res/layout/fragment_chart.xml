@@ -92,6 +92,12 @@
                     android:background="@android:color/transparent"
                     android:visibility="gone" />
 
+                <com.mogomarket.app.RectanglesView
+                    android:id="@+id/rectangles"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:importantForAccessibility="no" />
+
                 <!-- Floats over the chart with no background; the texts get a soft edge in code. -->
                 <LinearLayout
                     android:id="@+id/chartHeader"

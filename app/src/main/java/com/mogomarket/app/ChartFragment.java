@@ -234,6 +234,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
     private LinearLayout chartHeader;
     private TextView marketStatus;
     private AxisTagsView axisTags;
+    private RectanglesView rectangles;
     private final Handler statusClock = new Handler(Looper.getMainLooper());
     private final Runnable statusTick = new Runnable() {
         @Override public void run() {
@@ -298,7 +299,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
     private float lastSyncScale = Float.NaN, lastSyncTrans = Float.NaN;
     private android.view.ViewTreeObserver.OnDrawListener syncListener;
     private float crosshairPriceValue;
-    private int drawMode; // 0 none, 1 horizontal, 2 trend line, 3 Fibonacci
+    private int drawMode; // 0 none, 1 horizontal, 2 trend line, 3 Fibonacci, 4 rectangle
     private boolean hasPendingPoint;
     private long pendingT;
     private float pendingP;
@@ -533,6 +534,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         chartCardInfo      = v.findViewById(R.id.chartCardInfo);
         marketStatus       = v.findViewById(R.id.chartMarketStatus);
         axisTags           = v.findViewById(R.id.axisTags);
+        rectangles         = v.findViewById(R.id.rectangles);
         priceText          = v.findViewById(R.id.priceText);
         changeText         = v.findViewById(R.id.changeText);
         if (changeText != null) changeText.setOnClickListener(x -> showChangeBasisDialog());
@@ -574,6 +576,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                 syncListener = () -> {
                     syncIndicatorViewport();
                     updateAxisTags();
+                    updateRectangles();
                 };
                 vto.addOnDrawListener(syncListener);
             }
@@ -2474,7 +2477,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
     // ---------------------------------------------------------------------------------
 
     private static final class Drawing {
-        int type;           // 1 = horizontal line, 2 = trend line, 3 = Fibonacci
+        int type;           // 1 = horizontal line, 2 = trend line, 3 = Fibonacci, 4 = rectangle
         long t1, t2;
         float p1, p2;
         int color;          // ARGB
@@ -2487,7 +2490,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
     }
 
     private static float defaultDrawingWidth(int type) {
-        return type == 1 ? 1.2f : type == 2 ? 1.8f : 0.9f;
+        return type == 1 || type == 4 ? 1.2f : type == 2 ? 1.8f : 0.9f;
     }
 
     private static final int[] DRAWING_COLORS = {0xFFFFD54F, 0xFFFFA726, 0xFFEF5350, 0xFF66BB6A,
@@ -2924,6 +2927,42 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
             }
         }
         axisTags.show(tags);
+    }
+
+    /** Settings key: false hides the rectangle from the drawing tools. Saved ones stay shown. */
+    static final String KEY_RECTANGLE_TOOL = "chart_rectangle_tool";
+
+    private void updateRectangles() {
+        if (rectangles == null || getContext() == null) return;
+        List<RectanglesView.Box> boxes = new ArrayList<>();
+        android.graphics.RectF area = new android.graphics.RectF();
+        com.github.mikephil.charting.charts.BarLineChartBase<?> chart = visiblePriceChart();
+        if (chart != null && chart.getData() != null && !currentTimestamps.isEmpty()) {
+            area.set(chart.getViewPortHandler().getContentRect());
+            area.offset(chart.getLeft(), chart.getTop());
+            com.github.mikephil.charting.utils.Transformer tr =
+                    chart.getTransformer(YAxis.AxisDependency.LEFT);
+            long first = currentTimestamps.get(0);
+            long last = currentTimestamps.get(currentTimestamps.size() - 1);
+            for (Drawing d : loadDrawings()) {
+                if (d.type != 4) continue;
+                long from = Math.max(first, Math.min(d.t1, d.t2));
+                long to = Math.min(last, Math.max(d.t1, d.t2));
+                // Entirely before or after the loaded candles.
+                if (from > to) continue;
+                com.github.mikephil.charting.utils.MPPointD a =
+                        tr.getPixelForValues(timeToIndex(from), Math.max(d.p1, d.p2));
+                com.github.mikephil.charting.utils.MPPointD b =
+                        tr.getPixelForValues(timeToIndex(to), Math.min(d.p1, d.p2));
+                android.graphics.RectF box = new android.graphics.RectF((float) a.x, (float) a.y,
+                        (float) b.x, (float) b.y);
+                com.github.mikephil.charting.utils.MPPointD.recycleInstance(a);
+                com.github.mikephil.charting.utils.MPPointD.recycleInstance(b);
+                box.offset(chart.getLeft(), chart.getTop());
+                boxes.add(new RectanglesView.Box(box, d.color, d.width, d.style));
+            }
+        }
+        rectangles.show(boxes, area);
     }
 
     private boolean chartOption(String key) {
@@ -3732,6 +3771,12 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         labels.add("Fibonacci retracement");
         hints.add("Levels between two points");
         symbols.add("\u2630");
+        int rectangleRow = chartOption(KEY_RECTANGLE_TOOL) ? labels.size() : -1;
+        if (rectangleRow >= 0) {
+            labels.add("Rectangle");
+            hints.add("A box between two corners");
+            symbols.add("\u25AD");
+        }
         labels.add("My drawings");
         hints.add(saved == 0 ? "Nothing saved yet"
                 : saved + " saved. Edit or delete (or tap a line on the chart)");
@@ -3756,7 +3801,12 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                                 pickDrawingPicture();
                                 return;
                             }
-                            switch (which) {
+                            if (which == rectangleRow) {
+                                startDraw(4);
+                                return;
+                            }
+                            // The rows below the rectangle keep their numbers without it.
+                            switch (rectangleRow >= 0 && which > rectangleRow ? which - 1 : which) {
                                 case 0: startMeasure(); break;
                                 case 1: startDraw(1); break;
                                 case 2: startDraw(2); break;
@@ -3971,6 +4021,18 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
             } else if (d.type == 3) {
                 float hi = Math.max(d.p1, d.p2), lo = Math.min(d.p1, d.p2);
                 for (float r : fibLevels) dist = Math.min(dist, Math.abs(ty - pixelY(tr, hi - (hi - lo) * r)));
+            } else if (d.type == 4) {
+                int i1 = timeToIndex(d.t1), i2 = timeToIndex(d.t2);
+                if (i1 < 0 || i2 < 0) continue;
+                com.github.mikephil.charting.utils.MPPointD a = tr.getPixelForValues(i1, d.p1);
+                com.github.mikephil.charting.utils.MPPointD b = tr.getPixelForValues(i2, d.p2);
+                float x1 = (float) a.x, y1 = (float) a.y, x2 = (float) b.x, y2 = (float) b.y;
+                com.github.mikephil.charting.utils.MPPointD.recycleInstance(a);
+                com.github.mikephil.charting.utils.MPPointD.recycleInstance(b);
+                dist = Math.min(Math.min(distToSegment(tx, ty, x1, y1, x2, y1),
+                        distToSegment(tx, ty, x1, y2, x2, y2)),
+                        Math.min(distToSegment(tx, ty, x1, y1, x1, y2),
+                                distToSegment(tx, ty, x2, y1, x2, y2)));
             } else if (d.type == 2) {
                 int i1 = timeToIndex(d.t1), i2 = timeToIndex(d.t2);
                 if (i1 < 0 || i2 < 0 || i1 == i2) continue;
@@ -4007,6 +4069,8 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
     private String drawingName(Drawing d) {
         return d.type == 1 ? "Horizontal line @ " + formatPrice(d.p1, symbol)
                 : d.type == 2 ? "Trend line " + formatPrice(d.p1, symbol) + " \u2192 "
+                        + formatPrice(d.p2, symbol)
+                : d.type == 4 ? "Rectangle " + formatPrice(d.p1, symbol) + " \u2192 "
                         + formatPrice(d.p2, symbol)
                 : "Fibonacci " + formatPrice(d.p1, symbol) + " \u2192 " + formatPrice(d.p2, symbol);
     }

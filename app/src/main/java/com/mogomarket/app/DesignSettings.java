@@ -100,6 +100,12 @@ final class DesignSettings {
                 WHERE_CHART, new String[]{"Shown", "Hidden"}, false,
                 () -> chartPrefs.getBoolean(ChartFragment.KEY_PICTURE_IMPORT, true) ? 0 : 1,
                 v -> chartPrefs.edit().putBoolean(ChartFragment.KEY_PICTURE_IMPORT, v == 0).apply());
+        addChoice(host, out, "rectangle_tool", "Rectangle drawing tool",
+                "Rectangle in the drawing tools; ones you already drew stay on the chart",
+                "rectangle box drawing shape zone \u05de\u05dc\u05d1\u05df \u05e9\u05e8\u05d8\u05d5\u05d8 \u05d0\u05d6\u05d5\u05e8",
+                WHERE_CHART, new String[]{"Shown", "Hidden"}, false,
+                () -> chartPrefs.getBoolean(ChartFragment.KEY_RECTANGLE_TOOL, true) ? 0 : 1,
+                v -> chartPrefs.edit().putBoolean(ChartFragment.KEY_RECTANGLE_TOOL, v == 0).apply());
         addChoice(host, out, "magnet", "Crosshair magnet",
                 "How strongly the + snaps to the open, high, low and close of a candle",
                 "magnet crosshair snap cross \u05de\u05d2\u05e0\u05d8 \u05e6\u05dc\u05d1 \u05d4\u05e6\u05de\u05d3\u05d5\u05ea",
