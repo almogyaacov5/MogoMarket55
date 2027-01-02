@@ -146,6 +146,18 @@
         <item name="android:textStyle">bold</item>
     </style>
 
+    <!-- The name of a screen and the one line under it look the same everywhere. -->
+    <style name="TextAppearance.Mogo.ScreenTitle" parent="TextAppearance.Material3.HeadlineSmall">
+        <item name="android:textColor">@color/pf_63d7f2</item>
+        <item name="android:textSize">@dimen/type_screen_title</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="TextAppearance.Mogo.ScreenSubtitle" parent="TextAppearance.Material3.BodySmall">
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+        <item name="android:textSize">@dimen/type_screen_subtitle</item>
+    </style>
+
     <!-- Theme Toggle -->
     <style name="ThemeToggleButton" parent="Widget.Material3.Button.IconButton">
         <item name="backgroundTint">@color/theme_toggle_bg</item>

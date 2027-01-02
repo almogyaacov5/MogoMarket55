@@ -30,16 +30,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="Watchlist"
-                    android:textColor="?attr/colorPrimary"
-                    android:textSize="28sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="The stocks you follow, with live prices. Tap one to open its chart."
-                    android:textColor="?attr/colorOnSurfaceVariant"
-                    android:textSize="13sp" />
+                    style="@style/TextAppearance.Mogo.ScreenTitle" />
             </LinearLayout>
 
             <com.google.android.material.button.MaterialButton
@@ -53,6 +44,12 @@
                 app:cornerRadius="14dp" />
 
         </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="The stocks you follow, with live prices. Tap one to open its chart."
+            style="@style/TextAppearance.Mogo.ScreenSubtitle" />
 
         <LinearLayout
             android:layout_width="match_parent"

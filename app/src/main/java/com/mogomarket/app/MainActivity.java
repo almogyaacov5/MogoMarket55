@@ -313,7 +313,7 @@ public class MainActivity extends AppCompatActivity {
         int room = itemWidth - Ui.dp(this, 8);
         float textPx = android.util.TypedValue.applyDimension(
                 android.util.TypedValue.COMPLEX_UNIT_SP, 10, getResources().getDisplayMetrics());
-        float widest = 0;
+        float widest = 0, longest = 0;
         for (int i = 0; i < row.getChildCount(); i++) {
             LinearLayout item = (LinearLayout) row.getChildAt(i);
             item.getLayoutParams().height = Ui.dp(this, bar);
@@ -322,16 +322,20 @@ public class MainActivity extends AppCompatActivity {
             label.setGravity(android.view.Gravity.CENTER);
             android.text.TextPaint paint = new android.text.TextPaint(label.getPaint());
             paint.setTextSize(textPx);
+            longest = Math.max(longest, paint.measureText(AppLanguage.tr(label.getText().toString())));
             for (String word : AppLanguage.tr(label.getText().toString()).split(" ")) {
                 widest = Math.max(widest, paint.measureText(word));
             }
         }
-        float shrink = Math.min(1f, room / Math.max(1f, widest));
+        // A second line pushes the icon to the edge of the bar, so whole names come first.
+        boolean oneLine = room / Math.max(1f, longest) >= 0.85f;
+        float shrink = Math.min(1f, room / Math.max(1f, oneLine ? longest : widest));
         dockLabelsFit = shrink >= 0.85f && textPx * 2.6f < Ui.dp(this, bar - 34);
         for (int i = 0; i < row.getChildCount(); i++) {
             LinearLayout item = (LinearLayout) row.getChildAt(i);
             android.widget.TextView label = (android.widget.TextView) item.getChildAt(1);
             label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, textPx * shrink);
+            label.setMaxLines(oneLine ? 1 : 2);
             label.setVisibility(dockLabelsFit ? View.VISIBLE : View.GONE);
         }
         row.requestLayout();

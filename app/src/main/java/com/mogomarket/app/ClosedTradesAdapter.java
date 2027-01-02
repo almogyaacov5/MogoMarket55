@@ -151,7 +151,10 @@ public class ClosedTradesAdapter extends RecyclerView.Adapter<ClosedTradesAdapte
                     .append(dateFormat.format(new java.util.Date(trade.openedAt)));
         }
         if (trade.closedAt > 0) {
-            if (tradeDates.length() > 0) tradeDates.append("  ·  ");
+            android.content.res.Configuration config = ctx.getResources().getConfiguration();
+            if (tradeDates.length() > 0) {
+                tradeDates.append(config.screenWidthDp / config.fontScale < 340 ? "\n" : "  ·  ");
+            }
             tradeDates.append("Closed ")
                     .append(dateFormat.format(new java.util.Date(trade.closedAt)));
         }

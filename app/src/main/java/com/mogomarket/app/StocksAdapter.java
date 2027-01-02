@@ -201,8 +201,9 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
 
         int colorGain     = ctx.getColor(R.color.gain);
         int colorLoss     = ctx.getColor(R.color.loss);
-        int textPrimary   = ctx.getColor(R.color.text_primary);
-        int textSecondary = ctx.getColor(R.color.text_secondary);
+        // The card is dark in both themes, so its texts do not follow the theme.
+        int textPrimary   = Color.WHITE;
+        int textSecondary = Color.rgb(141, 154, 174);
         int colorNeutral  = textSecondary;
 
         int accentColor = position % 2 == 1

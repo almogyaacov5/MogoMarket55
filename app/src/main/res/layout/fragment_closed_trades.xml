@@ -36,9 +36,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="Closed Trades"
-                    android:textColor="?attr/colorOnSurface"
-                    android:textSize="22sp"
-                    android:textStyle="bold"
+                    style="@style/TextAppearance.Mogo.ScreenTitle"
                     android:letterSpacing="0.05" />
 
                 <LinearLayout
@@ -75,8 +73,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="Your trades and their statistics. This is how you learn what really works."
-                android:textColor="?attr/colorOnSurfaceVariant"
-                android:textSize="12sp" />
+                style="@style/TextAppearance.Mogo.ScreenSubtitle" />
 
             <TextView
                 android:id="@+id/tvBestStrategy"

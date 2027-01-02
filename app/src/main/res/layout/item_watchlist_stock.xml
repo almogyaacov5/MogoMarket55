@@ -3,7 +3,7 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="144dp"
+    android:layout_height="156dp"
     android:layout_margin="5dp"
     app:cardBackgroundColor="@color/watchlist_card"
     app:cardCornerRadius="20dp"
@@ -107,21 +107,21 @@
 
             <ImageButton
                 android:id="@+id/btnStockInfo"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="@dimen/touch_min"
+                android:layout_height="@dimen/touch_min"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="About the company"
-                android:padding="9dp"
+                android:padding="15dp"
                 android:src="@drawable/ic_info_24"
                 android:tint="@color/text_secondary" />
 
             <ImageButton
                 android:id="@+id/btnDeleteStock"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:background="@android:color/transparent"
+                android:layout_width="@dimen/touch_min"
+                android:layout_height="@dimen/touch_min"
+                android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Remove from watchlist"
-                android:padding="10dp"
+                android:padding="15dp"
                 android:src="@drawable/baseline_delete_24"
                 android:tint="@color/text_secondary" />
         </LinearLayout>

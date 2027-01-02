@@ -499,6 +499,10 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         chartTickerTitle   = v.findViewById(R.id.chartTickerTitle);
         setupCompanyInfo();
         chartHeader        = v.findViewById(R.id.chartHeader);
+        // The header grows when the trading status arrives; the candles make room for it then.
+        chartHeader.addOnLayoutChangeListener((view, l, t, r, b, oldL, oldT, oldR, oldB) -> {
+            if (b - t != oldB - oldT) view.post(this::arrangeHeader);
+        });
 
         crosshairInfoBar   = v.findViewById(R.id.crosshairInfoBar);
         crosshairPrice     = v.findViewById(R.id.crosshairPrice);
@@ -2312,10 +2316,17 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
             v.setShadowLayer(dpToPx(4), 0, 0, isChartDark ? DARK_CARD : LIGHT_CARD);
         }
         priceText.setTextSize(low ? 18 : 30);
-        // Room above the highest candle, so the price is seldom drawn over the header.
+        // Room above the highest candle for as tall as the header is, so it is not drawn over.
         for (com.github.mikephil.charting.charts.BarLineChartBase<?> c :
                 new com.github.mikephil.charting.charts.BarLineChartBase<?>[]{candleStickChart, lineChart}) {
-            if (c != null) c.getAxisLeft().setSpaceTop(low ? 10f : 28f);
+            if (c == null) continue;
+            float space = headerSpace(chartHeader.getHeight(), c.getHeight());
+            if (Math.abs(c.getAxisLeft().getSpaceTop() - space) < 1f) continue;
+            c.getAxisLeft().setSpaceTop(space);
+            if (c.getData() != null) {
+                c.notifyDataSetChanged();
+                c.invalidate();
+            }
         }
         float widest = chartTickerTitle.getPaint().measureText(chartTickerTitle.getText().toString());
         widest += dpToPx(24 * 2); // the "i", and the same on the other side of the centered row
@@ -2328,7 +2339,15 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         boolean room = chartHeader.getWidth() / 2f - widest / 2f > corner + dpToPx(6);
         chartHeader.setGravity((room ? android.view.Gravity.CENTER_HORIZONTAL
                 : android.view.Gravity.LEFT) | android.view.Gravity.CENTER_VERTICAL);
-        chartHeader.setPadding(room ? 0 : dpToPx(18), chartHeader.getPaddingTop(), 0, 0);
+        chartHeader.setPadding(room ? 0 : Math.max(dpToPx(18), Math.round(priceAxisWidth())),
+                chartHeader.getPaddingTop(), 0, 0);
+    }
+
+    /** The share of the price range to leave empty on top, in percent, for a header this tall. */
+    static float headerSpace(int headerHeight, int chartHeight) {
+        if (chartHeight <= 0 || headerHeight <= 0) return 28f;
+        float covered = Math.min(0.5f, headerHeight / (float) chartHeight);
+        return Math.max(28f, Math.min(90f, 110f * covered / (1f - covered)));
     }
 
     /** What the ATR and the market cap look like at the top right of the chart. */
