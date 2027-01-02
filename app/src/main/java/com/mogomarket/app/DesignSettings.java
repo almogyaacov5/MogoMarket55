@@ -80,6 +80,14 @@ final class DesignSettings {
                 WHERE_CHART, new String[]{"By candle", "By daily change"}, false,
                 () -> app.getBoolean("chart_volume_color_open", false) ? 0 : 1,
                 v -> app.edit().putBoolean("chart_volume_color_open", v == 0).apply());
+        final SharedPreferences chartPrefs = host.getContext()
+                .getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE);
+        addChoice(host, out, "picture_import", "Drawings from a picture",
+                "An option in the drawing tools that copies the lines from a picture of a chart",
+                "picture image import drawings lines ai \u05ea\u05de\u05d5\u05e0\u05d4 \u05e9\u05e8\u05d8\u05d5\u05d8\u05d9\u05dd \u05e7\u05d5\u05d5\u05d9\u05dd \u05d9\u05d9\u05d1\u05d5\u05d0",
+                WHERE_CHART, new String[]{"Shown", "Hidden"}, false,
+                () -> chartPrefs.getBoolean(ChartFragment.KEY_PICTURE_IMPORT, true) ? 0 : 1,
+                v -> chartPrefs.edit().putBoolean(ChartFragment.KEY_PICTURE_IMPORT, v == 0).apply());
         addChoice(host, out, "magnet", "Crosshair magnet",
                 "How strongly the + snaps to the open, high, low and close of a candle",
                 "magnet crosshair snap cross \u05de\u05d2\u05e0\u05d8 \u05e6\u05dc\u05d1 \u05d4\u05e6\u05de\u05d3\u05d5\u05ea",

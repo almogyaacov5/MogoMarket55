@@ -4,6 +4,7 @@
  * Server side of MogoMarket: keeps the AI keys and the email password OFF the phone.
  *
  *  - aiChat           : Groq first, Gemini as a fallback (same behaviour as the app's local mode)
+ *  - chartDrawings    : reads the lines drawn on a picture of a chart (Gemini)
  *  - sendSummaryEmail : sends the daily and weekly summaries through Gmail SMTP
  *  - finnhub          : read-only proxy for Finnhub quotes, symbol search and company profiles
  *  - fundsLookup      : finds an Israeli savings fund (gemel / hishtalmut / pension) by number or name
@@ -27,6 +28,7 @@ const funds = require("./funds");
 const buildAlerts = require("./alerts");
 const buildSummary = require("./summary");
 const buildEmailCode = require("./emailCode");
+const chartLines = require("./chartLines");
 
 admin.initializeApp();
 
@@ -161,6 +163,50 @@ exports.aiChat = onCall(
       }
     }
     throw new HttpsError("unavailable", `AI is unavailable (${lastError}).`);
+  }
+);
+
+/** A picture of a chart in, the lines drawn on it out (see chartLines.js). Gemini only. */
+exports.chartDrawings = onCall(
+  { secrets: [GEMINI_API_KEY], maxInstances: 3, timeoutSeconds: 90 },
+  async (request) => {
+    const uid = requireAuth(request);
+    const data = request.data || {};
+    const image = typeof data.image === "string" ? data.image : "";
+    if (!image || image.length > 6000000) {
+      throw new HttpsError("invalid-argument", "Choose a smaller picture.");
+    }
+    const key = secretValue(GEMINI_API_KEY);
+    if (!key) {
+      throw new HttpsError("failed-precondition", "Set the GEMINI_API_KEY secret on the server.");
+    }
+    await rateLimit(uid, "image-day", 30, 24 * 60 * 60 * 1000);
+
+    const context = String(data.context || "").slice(0, 300);
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: chartLines.PROMPT }] },
+            contents: [{ role: "user", parts: [
+              { inlineData: { mimeType: "image/jpeg", data: image } },
+              { text: context || "Report the drawn lines." },
+            ] }],
+            generationConfig: { temperature: 0, responseMimeType: "application/json" },
+          }),
+        }
+      );
+      if (!res.ok) throw new Error(`Gemini ${res.status}`);
+      const json = await res.json();
+      const parts = json.candidates?.[0]?.content?.parts || [];
+      return chartLines.cleanAnswer(parts.map((p) => p.text || "").join(""));
+    } catch (e) {
+      await refundRateLimit(uid, "image-day");
+      throw new HttpsError("unavailable", `AI is unavailable (${String(e.message || e)}).`);
+    }
   }
 );
 
