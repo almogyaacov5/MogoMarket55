@@ -144,6 +144,15 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
                         view.findViewById(R.id.positionsHeader), portfolioDetailsContainer),
                 Ui.SHORT_SCREEN_DP);
         recyclerView.setAdapter(new ConcatAdapter(scrollHeader, adapter, emptyState, assetsCard));
+        // The cards are sized from the list, so a new list height measures them again.
+        recyclerView.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (b - t == ob - ot) return;
+            v.post(() -> {
+                RecyclerView list = (RecyclerView) v;
+                for (int i = 0; i < list.getChildCount(); i++) list.getChildAt(i).forceLayout();
+                list.requestLayout();
+            });
+        });
         GridLayoutManager grid = (GridLayoutManager) recyclerView.getLayoutManager();
         grid.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
             @Override
