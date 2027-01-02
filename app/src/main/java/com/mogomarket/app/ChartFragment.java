@@ -121,6 +121,8 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         {"1M",  "1day", "1d", "1mo", "1d"},
         {"3M",  "1day", "1d", "3mo", "1d"},
         {"6M",  "1day", "1d", "6mo", "1d"},
+        {"MTD", "1day", "1d", "mtd", "1d"},
+        {"YTD", "1day", "1d", "ytd", "1d"},
         {"1Y",  "1day", "1d", "1y",  "1d"},
         {"2Y",  "1day", "1d", "2y",  "1d"},
         {"5Y",  "1day", "1d", "5y",  "1d"},
@@ -531,10 +533,6 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         btnAutoScaleView   = v.findViewById(R.id.btnAutoScale);
         btnDrawTools       = v.findViewById(R.id.btnDrawTools);
         btnTimeframe       = v.findViewById(R.id.btnTimeframe);
-        for (int id : new int[]{R.id.btnChartMenu, R.id.btnChartAi, R.id.btnDrawTools,
-                R.id.btnTimeframe, R.id.btnTickerSelect}) {
-            OvalShape.apply(v.findViewById(id));
-        }
         chartCardInfo      = v.findViewById(R.id.chartCardInfo);
         marketStatus       = v.findViewById(R.id.chartMarketStatus);
         axisTags           = v.findViewById(R.id.axisTags);
@@ -723,7 +721,8 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         for (int i = 0; i < TIMEFRAMES.length; i++) {
             if (TIMEFRAMES[i][0].equalsIgnoreCase(label)) return i;
         }
-        return 5;
+        // An unknown name falls back to a year.
+        return getTimeframeIndex("1Y");
     }
 
     private void selectTimeframe(int timeframeIndex) {
@@ -1098,7 +1097,8 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                 com.github.mikephil.charting.charts.BarLineChartBase<?> chart = visiblePriceChart();
                 if (chart != null) {
                     int hit = findDrawingAt(chart, me.getX(), me.getY());
-                    if (hit >= 0) showDrawingEditor(hit);
+                    if (hit >= 0) showDrawingEditor(hit, me.getX(), me.getY());
+                    else hideDrawingBar();
                 }
             }
             @Override public void onChartFling(MotionEvent me1, MotionEvent me2, float velocityX, float velocityY) {}
@@ -2304,7 +2304,9 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         int between = low ? dpToPx(10) : 0;
         for (TextView v : new TextView[]{chartTickerTitle, priceText, changeText, marketStatus}) {
             if (v == null) return;
-            ((LinearLayout.LayoutParams) v.getLayoutParams()).rightMargin = between;
+            // The ticker and its dot share a row; the row is what stands next to the price.
+            View spaced = v == chartTickerTitle || v == marketStatus ? (View) v.getParent() : v;
+            ((LinearLayout.LayoutParams) spaced.getLayoutParams()).rightMargin = between;
             // A halo in the color of the card keeps the text readable over candles and lines.
             v.setShadowLayer(dpToPx(4), 0, 0, isChartDark ? DARK_CARD : LIGHT_CARD);
         }
@@ -2321,11 +2323,16 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                 c.invalidate();
             }
         }
-        float widest = chartTickerTitle.getPaint().measureText(chartTickerTitle.getText().toString());
-        widest += dpToPx(24 * 2); // the "i", and the same on the other side of the centered row
-        if (low) widest += priceText.getWidth() + changeText.getWidth() + 2 * between;
-        if (low && marketStatus.getVisibility() == View.VISIBLE) {
-            widest += marketStatus.getWidth() + between;
+        // Standing in three lines, only the ticker row is level with the corner, and its measured
+        // width already holds the "i" and the status dot.
+        float widest = ((View) chartTickerTitle.getParent()).getWidth();
+        if (low) {
+            widest = chartTickerTitle.getPaint().measureText(chartTickerTitle.getText().toString())
+                    + dpToPx(24 * 2) // the "i", and the same on the other side of the centered row
+                    + priceText.getWidth() + changeText.getWidth() + 2 * between;
+            if (marketStatus.getVisibility() == View.VISIBLE) {
+                widest += marketStatus.getWidth() + between;
+            }
         }
         int corner = chartCardInfo != null && chartCardInfo.getVisibility() == View.VISIBLE
                 ? chartCardInfo.getWidth() : 0;
@@ -3968,6 +3975,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
     }
 
     private void startDraw(int mode) {
+        hideDrawingBar();
         if (currentEntries.isEmpty()) return;
         stopMeasure();
         drawMode = mode;
@@ -4079,57 +4087,90 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                 : "Fibonacci " + formatPrice(d.p1, symbol) + " \u2192 " + formatPrice(d.p2, symbol);
     }
 
-    /** Edit menu for one drawing: colour, thickness, line style, delete. */
+    /** The small edit bar of one drawing, near the middle when it was not tapped on the chart. */
     private void showDrawingEditor(int index) {
-        List<Drawing> list = loadDrawings();
-        if (index < 0 || index >= list.size()) return;
-        Drawing d = list.get(index);
-        String[] items = {"Color", "Thickness", "Line style (solid / dashed / dotted)", "Delete"};
-        new LAlertDialogBuilder(requireContext())
-                .setTitle(drawingName(d))
-                .setItems(items, (dlg, which) -> {
-                    switch (which) {
-                        case 0: pickDrawingOption(index, "Color", DRAWING_COLOR_NAMES,
-                                indexOfColor(d.color), (x, i) -> x.color = DRAWING_COLORS[i]); break;
-                        case 1: pickDrawingOption(index, "Thickness", DRAWING_WIDTH_NAMES,
-                                indexOfWidth(d.width), (x, i) -> x.width = DRAWING_WIDTHS[i]); break;
-                        case 2: pickDrawingOption(index, "Line style", DRAWING_STYLE_NAMES,
-                                d.style, (x, i) -> x.style = i); break;
-                        default:
-                            list.remove(index);
-                            saveDrawings(list);
-                            refreshCurrentChart();
-                            AppLanguage.toast(requireContext(), "Drawing deleted", Toast.LENGTH_SHORT).show();
-                    }
-                })
-                .setNegativeButton("Close", null)
-                .show();
+        showDrawingEditor(index, Float.NaN, Float.NaN);
     }
 
-    private interface DrawingEdit { void apply(Drawing d, int choice); }
+    private DrawingBar drawingBar;
 
-    private void pickDrawingOption(int index, String title, String[] names, int current,
-                                   DrawingEdit edit) {
-        new LAlertDialogBuilder(requireContext())
-                .setTitle(title)
-                .setSingleChoiceItems(names, current, (dlg, which) -> {
-                    List<Drawing> list = loadDrawings();
-                    if (index < list.size()) {
-                        Drawing d = list.get(index);
-                        edit.apply(d, which);
-                        saveDrawings(list);
-                        // The next line of this kind starts the same way.
-                        requireContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                                .edit().putInt("chart_draw_color_" + d.type, d.color)
-                                .putFloat("chart_draw_width_" + d.type, d.width)
-                                .putInt("chart_draw_style_" + d.type, d.style).apply();
-                        refreshCurrentChart();
-                    }
-                    dlg.dismiss();
-                    showDrawingEditor(index);
-                })
-                .setNegativeButton("Close", null)
-                .show();
+    /** @param x where the chart was tapped, in the chart's own pixels */
+    private void showDrawingEditor(int index, float x, float y) {
+        hideDrawingBar();
+        List<Drawing> list = loadDrawings();
+        if (index < 0 || index >= list.size() || chartContainer == null) return;
+        Drawing d = list.get(index);
+        String edited = symbol;
+        drawingBar = new DrawingBar(requireContext(), DRAWING_COLORS, DRAWING_COLOR_NAMES,
+                DRAWING_WIDTHS, DRAWING_WIDTH_NAMES, DRAWING_STYLE_NAMES,
+                d.color, d.width, d.style, new DrawingBar.Actions() {
+            @Override public void color(int color) {
+                editDrawing(edited, index, e -> e.color = color);
+            }
+
+            @Override public void width(float width) {
+                editDrawing(edited, index, e -> e.width = width);
+            }
+
+            @Override public void style(int style) {
+                editDrawing(edited, index, e -> e.style = style);
+            }
+
+            @Override public void delete() {
+                List<Drawing> now = loadDrawings();
+                if (edited.equals(symbol) && index < now.size()) {
+                    now.remove(index);
+                    saveDrawings(now);
+                    refreshCurrentChart();
+                    AppLanguage.toast(requireContext(), "Drawing deleted", Toast.LENGTH_SHORT).show();
+                }
+                hideDrawingBar();
+            }
+
+            @Override public void close() {
+                hideDrawingBar();
+            }
+        });
+        FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                android.view.Gravity.TOP | android.view.Gravity.LEFT);
+        View chart = visiblePriceChart();
+        int width = dpToPx(232), height = dpToPx(48), roomForChoices = dpToPx(46);
+        float left = Float.isNaN(x) || chart == null
+                ? (chartContainer.getWidth() - width) / 2f : chart.getLeft() + x - width / 2f;
+        float top = Float.isNaN(y) || chart == null
+                ? chartContainer.getHeight() / 3f : chart.getTop() + y - height - roomForChoices;
+        // Above the finger; below it when there is no room above.
+        if (top < dpToPx(4) && chart != null) top = chart.getTop() + y + dpToPx(24);
+        at.leftMargin = Math.round(Math.max(dpToPx(4),
+                Math.min(left, chartContainer.getWidth() - width - dpToPx(4))));
+        at.topMargin = Math.round(Math.max(dpToPx(4),
+                Math.min(top, chartContainer.getHeight() - height - roomForChoices)));
+        chartContainer.addView(drawingBar, at);
+    }
+
+    private void hideDrawingBar() {
+        if (drawingBar != null && drawingBar.getParent() instanceof android.view.ViewGroup) {
+            ((android.view.ViewGroup) drawingBar.getParent()).removeView(drawingBar);
+        }
+        drawingBar = null;
+    }
+
+    private interface DrawingEdit { void apply(Drawing d); }
+
+    private void editDrawing(String edited, int index, DrawingEdit edit) {
+        List<Drawing> list = loadDrawings();
+        if (!edited.equals(symbol) || index >= list.size()) return;
+        Drawing d = list.get(index);
+        edit.apply(d);
+        saveDrawings(list);
+        // The next line of this kind starts the same way.
+        requireContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit().putInt("chart_draw_color_" + d.type, d.color)
+                .putFloat("chart_draw_width_" + d.type, d.width)
+                .putInt("chart_draw_style_" + d.type, d.style).apply();
+        refreshCurrentChart();
     }
 
     private static int indexOfColor(int color) {
@@ -4226,6 +4267,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
 
     @Override
     public void onDestroyView() {
+        drawingBar = null;
         SettingsLinks.chartListener = null;
         if (alertWatcher != null) alertWatcher.stop();
         alertWatcher = null;
@@ -4253,9 +4295,11 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         if (base == 1) cap = "5d";
         else if (base <= 30) cap = "1mo";
         else cap = "1y";
+        // A month or a year to date is never longer than a whole month or year.
+        String like = "mtd".equals(range) ? "1mo" : "ytd".equals(range) ? "1y" : range;
         int ri = -1, ci = 0;
         for (int i = 0; i < order.length; i++) {
-            if (order[i].equals(range)) ri = i;
+            if (order[i].equals(like)) ri = i;
             if (order[i].equals(cap)) ci = i;
         }
         return ri < 0 || ri > ci ? cap : range;
@@ -4649,6 +4693,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
     }
 
     private void fetchStockData(String symbol, String interval) {
+        hideDrawingBar();
         int requestGeneration = ++chartRequestGeneration;
         if (isCryptoSymbol(symbol)) {
             fetchCryptoData(symbol, interval, requestGeneration);

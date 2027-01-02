@@ -101,8 +101,11 @@ final class TradePlan {
     }
 
     static int filled(StockData t) {
-        return filled(t.setupReason, t.plannedEntryPrice == null ? 0 : t.plannedEntryPrice,
-                numbers(t), t.timeHorizon);
+        // The buy price the user already gave answers "at what price", once there is a plan.
+        Numbers n = numbers(t);
+        double entry = t.plannedEntryPrice != null && t.plannedEntryPrice > 0
+                ? t.plannedEntryPrice : hasAny(t) ? n.entry : 0;
+        return filled(t.setupReason, entry, n, t.timeHorizon);
     }
 
     /** Null for anything but the three known values. */

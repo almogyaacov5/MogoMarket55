@@ -79,6 +79,17 @@ final class ChartWindow {
             case "1y": cutoff.add(Calendar.YEAR, -1); break;
             case "2y": cutoff.add(Calendar.YEAR, -2); break;
             case "5y": cutoff.add(Calendar.YEAR, -5); break;
+            case "mtd":
+            case "ytd":
+                // From the first candle of this month or year, in the year of the last candle.
+                if ("ytd".equals(range)) cutoff.set(Calendar.MONTH, Calendar.JANUARY);
+                cutoff.set(Calendar.DAY_OF_MONTH, 1);
+                cutoff.set(Calendar.HOUR_OF_DAY, 0);
+                cutoff.set(Calendar.MINUTE, 0);
+                cutoff.set(Calendar.SECOND, 0);
+                cutoff.set(Calendar.MILLISECOND, 0);
+                cutoff.add(Calendar.MILLISECOND, -1);
+                break;
             default: return 0;
         }
         return firstAfter(timestamps, cutoff.getTimeInMillis());

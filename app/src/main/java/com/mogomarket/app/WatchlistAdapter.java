@@ -321,7 +321,21 @@ public class WatchlistAdapter extends RecyclerView.Adapter<WatchlistAdapter.View
         View v = LayoutInflater.from(parent.getContext())
                 .inflate(viewType == 1 ? R.layout.item_watchlist_row
                         : R.layout.item_watchlist_stock, parent, false);
+        if (viewType == 0) fitFourRows(v, parent);
         return new ViewHolder(v);
+    }
+
+    /** Eight tiles on a portrait phone: a quarter of the list each, within readable limits. */
+    private static void fitFourRows(View tile, ViewGroup list) {
+        Context context = list.getContext();
+        int room = list.getHeight() - list.getPaddingTop() - list.getPaddingBottom();
+        if (room <= 0 || context.getResources().getConfiguration().orientation
+                != android.content.res.Configuration.ORIENTATION_PORTRAIT) return;
+        ViewGroup.MarginLayoutParams size = (ViewGroup.MarginLayoutParams) tile.getLayoutParams();
+        int quarter = room / 4 - size.topMargin - size.bottomMargin;
+        float scale = Math.max(1f, context.getResources().getConfiguration().fontScale);
+        size.height = Math.max(Ui.dp(context, 124 * scale),
+                Math.min(Ui.dp(context, 144 * scale), quarter));
     }
 
     @Override
@@ -442,9 +456,22 @@ public class WatchlistAdapter extends RecyclerView.Adapter<WatchlistAdapter.View
                 && !s.endsWith("=X");
     }
 
+    /** The last month's closes, drawn when today has no intraday line (a day without trading). */
+    private final Map<String, java.util.List<Float>> dailyCloses = new HashMap<>();
+
+    private void showDailyLine(ViewHolder holder, StockWatchData stock, int colorGain,
+                               int colorLoss) {
+        java.util.List<Float> days = dailyCloses.get(stock.symbol);
+        if (holder.sparkline == null || days == null || days.size() < 2) return;
+        holder.sparkline.setData(days, stock.dayChange >= 0f ? colorGain : colorLoss);
+    }
+
     private void showSparkline(ViewHolder holder, StockWatchData stock, ExtendedQuote q,
                                int colorGain, int colorLoss) {
-        if (holder.sparkline == null || q == null || q.spark.size() < 2) return;
+        if (holder.sparkline == null || q == null || q.spark.size() < 2) {
+            showDailyLine(holder, stock, colorGain, colorLoss);
+            return;
+        }
         // Green when the stock is up today, red when it is down today.
         holder.sparkline.setData(q.spark, stock.dayChange >= 0f ? colorGain : colorLoss);
     }
@@ -665,8 +692,10 @@ public class WatchlistAdapter extends RecyclerView.Adapter<WatchlistAdapter.View
 
         String encodedSymbol = ApiConfig.encode(requestSymbol)
                 .replace("+", "%20");
+        // A month, not five days: on a day without trading the short answer for a future such as
+        // oil carries no closing prices at all.
         String url = ApiConfig.YAHOO_CHART + encodedSymbol
-                + "?interval=1d&range=5d&includePrePost=false";
+                + "?interval=1d&range=1mo&includePrePost=false";
 
         Request request = new Request.Builder()
                 .url(url)
@@ -722,7 +751,13 @@ public class WatchlistAdapter extends RecyclerView.Adapter<WatchlistAdapter.View
                     }
 
                     JSONObject quote = quoteArray.getJSONObject(0);
-                    JSONArray closes = quote.getJSONArray("close");
+                    JSONArray closes = quote.optJSONArray("close");
+                    if (closes == null) closes = new JSONArray();
+                    java.util.List<Float> days = new java.util.ArrayList<>();
+                    for (int i = 0; i < closes.length(); i++) {
+                        if (!closes.isNull(i)) days.add((float) closes.getDouble(i));
+                    }
+                    dailyCloses.put(stock.symbol, days);
 
                     float tempLastClose = 0f;
                     float tempPrevClose = 0f;
@@ -741,17 +776,10 @@ public class WatchlistAdapter extends RecyclerView.Adapter<WatchlistAdapter.View
                         }
                     }
 
-                    if (tempLastClose <= 0f) {
-                        if (targetSymbol.equals(holder.itemView.getTag())) {
-                            showDash(holder, textSecondary);
-                        }
-                        return;
-                    }
-
                     YahooQuoteMath.Quote marketQuote = YahooQuoteMath.fromChartItem(item);
                     tempLastClose = (float) marketQuote.currentPrice;
                     float computedDayChange = (float) marketQuote.percentChange();
-                    if (!Float.isFinite(computedDayChange)) {
+                    if (!(tempLastClose > 0f) || !Float.isFinite(computedDayChange)) {
                         if (targetSymbol.equals(holder.itemView.getTag())) {
                             showDash(holder, textSecondary);
                         }
@@ -775,6 +803,10 @@ public class WatchlistAdapter extends RecyclerView.Adapter<WatchlistAdapter.View
                     holder.dayChangeText.post(() -> {
                         if (!targetSymbol.equals(holder.itemView.getTag())) return;
                         bindChange(holder.dayChangeText, finalDayChange, colorGain, colorLoss);
+                        ExtendedQuote today = extendedCache.get(stock.symbol);
+                        if (today == null || today.spark.size() < 2) {
+                            showDailyLine(holder, stock, colorGain, colorLoss);
+                        }
                     });
 
                     processAlert(stock, finalLastClose, ctx);

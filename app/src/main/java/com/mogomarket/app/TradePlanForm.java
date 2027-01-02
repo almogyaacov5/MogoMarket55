@@ -32,6 +32,7 @@ final class TradePlanForm {
     private final LinearLayout body;
     private final TextView title, count, ratio, percents, note;
     private final EditText buyPrice;
+    private TextView entryQuestion;
     private final Context context;
     /** Runs when the user unfolds the plan. */
     Runnable onOpen;
@@ -57,6 +58,7 @@ final class TradePlanForm {
         question("Why am I entering?");
         reason = field("The setup I identify", true);
         question("At what price am I entering?");
+        entryQuestion = (TextView) body.getChildAt(body.getChildCount() - 1);
         plannedEntry = field("Planned entry point", false);
         question("Where do I understand I was wrong?");
         stop = field("Stop loss", false);
@@ -123,7 +125,27 @@ final class TradePlanForm {
         title.setText(AppLanguage.tr("Trade plan (optional)") + (open ? "  ▴" : "  ▾"));
     }
 
-    private void update() {
+    /**
+     * True while the form's own price field is on screen: the price is asked there, so the plan
+     * does not ask for it again. A planned entry saved earlier is kept as it is.
+     */
+    private boolean asksPriceElsewhere() {
+        return buyPrice != null && priceShown.getAsBoolean();
+    }
+
+    /** Lets a form say when its price field is hidden. */
+    void setPriceShown(java.util.function.BooleanSupplier shown) {
+        priceShown = shown;
+        update();
+    }
+
+    private java.util.function.BooleanSupplier priceShown;
+
+    void update() {
+        if (priceShown == null) priceShown = () -> true;
+        int entryRow = asksPriceElsewhere() ? View.GONE : View.VISIBLE;
+        entryQuestion.setVisibility(entryRow);
+        plannedEntry.setVisibility(entryRow);
         TradePlan.Numbers n = numbers();
         double ratioValue = n.ratio();
         ratio.setText(TradePlan.ratioText(ratioValue));
@@ -137,7 +159,7 @@ final class TradePlanForm {
             parts.append(AppLanguage.tr("Reward")).append(" \u200E")
                     .append(TradePlan.percentText(n.rewardPercent())).append('\u200E');
         }
-        if (parts.length() > 0 && n.fromBuyPrice) {
+        if (parts.length() > 0 && n.fromBuyPrice && !asksPriceElsewhere()) {
             parts.append(" · ").append(AppLanguage.tr("based on the buy price"));
         }
         percents.setText(parts);
@@ -158,7 +180,7 @@ final class TradePlanForm {
                 ? R.color.text_secondary : R.color.pf_ffb84d));
         note.setVisibility(message.length() == 0 ? View.GONE : View.VISIBLE);
         count.setText(AppLanguage.tr("Plan: " + TradePlan.filled(reason.getText().toString(),
-                known(plannedEntry), n, horizonValue()) + "/6"));
+                asksPriceElsewhere() ? n.entry : known(plannedEntry), n, horizonValue()) + "/6"));
     }
 
     private static double known(EditText field) {
@@ -210,7 +232,9 @@ final class TradePlanForm {
 
     /** Offers a price as the planned entry when the user opens an empty plan. */
     void suggestEntry(double price) {
-        if (price > 0 && plannedEntry.getText().length() == 0) plannedEntry.setText(price(price));
+        if (!asksPriceElsewhere() && price > 0 && plannedEntry.getText().length() == 0) {
+            plannedEntry.setText(price(price));
+        }
     }
 
     boolean isOpen() {
@@ -220,7 +244,7 @@ final class TradePlanForm {
     private boolean isFilled(TradePlan.Field field) {
         switch (field) {
             case SETUP_REASON: return !TradePlan.blank(reason.getText().toString());
-            case PLANNED_ENTRY: return known(plannedEntry) > 0;
+            case PLANNED_ENTRY: return numbers().entry > 0;
             case STOP_LOSS: return known(stop) > 0;
             case TARGET: return known(target) > 0;
             case RISK_REWARD: return !Double.isNaN(numbers().ratio());
@@ -338,8 +362,7 @@ final class TradePlanForm {
         } else {
             TradePlan.Numbers n = TradePlan.numbers(t);
             answer(box, "Why am I entering?", t.setupReason);
-            answer(box, "At what price am I entering?",
-                    money(t.plannedEntryPrice == null ? 0 : t.plannedEntryPrice));
+            answer(box, "At what price am I entering?", money(n.entry));
             answer(box, "Where do I understand I was wrong?", money(t.stopLossPrice));
             answer(box, "What potential do I see?", t.targetPrice > 0 || t.targetReason == null
                     ? money(t.targetPrice) : null);
@@ -351,9 +374,6 @@ final class TradePlanForm {
                         .append(TradePlan.percentText(n.riskPercent())).append("\u200E · ")
                         .append(AppLanguage.tr("Reward")).append(" \u200E")
                         .append(TradePlan.percentText(n.rewardPercent())).append('\u200E');
-                if (n.fromBuyPrice) {
-                    rr.append(" · ").append(AppLanguage.tr("based on the buy price"));
-                }
             }
             for (String w : n.warnings()) {
                 if (rr.length() > 0) rr.append('\n');
