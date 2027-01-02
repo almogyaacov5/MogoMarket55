@@ -53,6 +53,9 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
     private ValueEventListener cashListener;
     private ValueEventListener closedTradesListener;
     private static final String PREF_RETURN_AMOUNT_BIG = "hero_return_amount_big";
+    /** Off by default: Total Return covers the open positions only. */
+    static final String PREF_RETURN_WITH_CLOSED = "hero_return_with_closed";
+
     /** Profit from closed trades; the all-time percent waits until it has loaded. */
     private double realizedPnl = 0;
     private boolean realizedLoaded = false;
@@ -634,12 +637,13 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
         lastInvested = invested; lastMarketValue = marketValue; lastOpenPnl = totalPnl;
         lastDailyPnl = dailyPnl; lastCash = cash; lastPositionCount = positionCount;
         hasLastSummary = true;
-        // All time: open profit plus closed trades, against what was put in
-        // (portfolio value, stocks and cash, minus the profit).
-        double allTimePnl = totalPnl + realizedPnl;
-        double allTimeBase = marketValue + cash - allTimePnl;
-        boolean showAllTimePct = realizedLoaded && allTimeBase > 0;
-        double totalPct = showAllTimePct ? allTimePnl / allTimeBase * 100.0 : 0.0;
+        // Open positions only, against what was put into them. With closed trades (a setting):
+        // all profit against portfolio value (stocks and cash) minus that profit.
+        boolean withClosed = prefs().getBoolean(PREF_RETURN_WITH_CLOSED, false);
+        double returnPnl = withClosed && realizedLoaded ? totalPnl + realizedPnl : totalPnl;
+        double returnBase = withClosed ? marketValue + cash - returnPnl : invested;
+        boolean showReturnPct = (!withClosed || realizedLoaded) && returnBase > 0;
+        double totalPct = showReturnPct ? returnPnl / returnBase * 100.0 : 0.0;
         double previousValue = marketValue - dailyPnl;
         double dailyPct = previousValue > 0 ? dailyPnl / previousValue * 100.0 : 0.0;
         double portfolioValue = marketValue + cash;
@@ -686,8 +690,8 @@ public class PortfolioFragment extends Fragment implements StocksAdapter.OnStock
             } else {
                 concentrationRiskCard.setVisibility(View.GONE);
             }
-            setSignedAmount(tvTotalPnl, realizedLoaded ? allTimePnl : totalPnl);
-            if (showAllTimePct) {
+            setSignedAmount(tvTotalPnl, returnPnl);
+            if (showReturnPct) {
                 setSignedPercent(tvTotalPct, totalPct);
                 tvTotalPct.setVisibility(View.VISIBLE);
             } else {

@@ -1637,3 +1637,7 @@ The average volume of the last 30 candles	הווליום הממוצע ב-30 הנ
 Price on the trade card	מחיר בקוביית הטרייד
 The current price of each stock in the portfolio	המחיר הנוכחי של כל מניה בפורטפוליו
 Set on	נקבעה
+Total Return: closed trades	תשואה כוללת: עסקאות סגורות
+Whether Total Return also counts the profit of trades you already closed	האם התשואה הכוללת סופרת גם את הרווח מעסקאות שכבר סגרתם
+Open positions only	פוזיציות פתוחות בלבד
+With closed trades	כולל עסקאות סגורות
