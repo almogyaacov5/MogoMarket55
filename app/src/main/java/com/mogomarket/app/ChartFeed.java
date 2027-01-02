@@ -86,6 +86,7 @@ final class ChartFeed {
         JSONObject regular = period == null ? null : period.optJSONObject("regular");
         JSONArray times = item == null ? null : item.optJSONArray("timestamp");
         if (regular == null || times == null) return null;
+        JSONObject pre = period.optJSONObject("pre"), post = period.optJSONObject("post");
         try {
             JSONArray closes = item.getJSONObject("indicators").getJSONArray("quote")
                     .getJSONObject(0).getJSONArray("close");
@@ -96,7 +97,9 @@ final class ChartFeed {
                 t[i] = times.getLong(i);
                 c[i] = closes.isNull(i) ? Double.NaN : closes.getDouble(i);
             }
-            return extended(t, c, regular.optLong("start"), regular.optLong("end"),
+            long open = regular.optLong("start"), close = regular.optLong("end");
+            return extended(t, c, pre == null ? open - PRE_SECONDS : pre.optLong("start"),
+                    open, close, post == null ? close + POST_SECONDS : post.optLong("end"),
                     nowMillis / 1000L);
         } catch (org.json.JSONException e) {
             return null;
@@ -105,11 +108,20 @@ final class ChartFeed {
 
     /** All times in seconds; {@code open} and {@code close} are of the current session. */
     static Extended extended(long[] times, double[] closes, long open, long close, long now) {
-        if (now >= open && now < close) return null;
+        return extended(times, closes, open - PRE_SECONDS, open, close, close + POST_SECONDS, now);
+    }
+
+    private static final long PRE_SECONDS = 5 * 3600 + 1800, POST_SECONDS = 4 * 3600;
+
+    /** Only while the pre-market or the after-hours session is running; null otherwise. */
+    static Extended extended(long[] times, double[] closes, long preStart, long open, long close,
+                             long postEnd, long now) {
+        if (now >= open && now < close || now < preStart || now >= postEnd) return null;
         boolean pre = now < open;
         List<Float> prices = new ArrayList<>();
         for (int i = 0; i < times.length; i++) {
-            boolean outside = pre ? times[i] < open : times[i] >= close;
+            boolean outside = pre ? times[i] >= preStart && times[i] < open
+                    : times[i] >= close && times[i] < postEnd;
             if (outside && closes[i] > 0) prices.add((float) closes[i]);
         }
         return prices.isEmpty() ? null : new Extended(pre, prices);

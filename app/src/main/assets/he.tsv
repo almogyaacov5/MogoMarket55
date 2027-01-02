@@ -1652,3 +1652,8 @@ No drawn lines were found in the picture	לא נמצאו קווים משורטט
 Add to %s	הוספה ל-%s
 Picture of %s, chart of %s	תמונה של %s, גרף של %s
 An option in the drawing tools that copies the lines from a picture of a chart	אפשרות בכלי השרטוט שמעתיקה את הקווים מתמונה של גרף
+No trading today	אין מסחר היום
+Trading resumes	המסחר מתחדש
+The average volume of the last 30 candles, over the volume bars	ממוצע הווליום של 30 הנרות האחרונים, מעל עמודות הווליום
+Message on days without trading	הודעה בימים ללא מסחר
+Pops up once on a day the US market is closed, with when trading resumes	קופצת פעם אחת ביום שהשוק בארה"ב סגור, עם מועד חידוש המסחר

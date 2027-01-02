@@ -1049,6 +1049,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         placeCrosshairBox(Math.round(priceAxisWidth()));
 
         crosshairInfoBar.setVisibility(View.VISIBLE);
+        if (chartHeader != null) chartHeader.setVisibility(View.INVISIBLE);
     }
 
     private void hideCrosshairInfo() {
@@ -1056,6 +1057,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         isCrosshairActive = false;
         updateCrosshairButton();
         crosshairInfoBar.setVisibility(View.GONE);
+        if (chartHeader != null) chartHeader.setVisibility(View.VISIBLE);
         if (crosshairDetails != null) crosshairDetails.setVisibility(View.GONE);
         if (freeCrosshairOverlay != null) freeCrosshairOverlay.hide();
         if (candleStickChart != null) candleStickChart.highlightValue(null);
@@ -2168,13 +2170,6 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                 (Runnable) this::showMagnetSheet});
         tiles.add(new Object[]{"\u2504", "Price line", priceLineEnabled() ? "Shown" : "Hidden",
                 priceLineEnabled(), (Runnable) this::showPriceLineSheet});
-        tiles.add(new Object[]{"\u25AE", "Volume", volumeSummary(), showVolume,
-                (Runnable) this::showVolumeDialog});
-        if (showVolume) {
-            tiles.add(new Object[]{"\u25D0", "Volume colors",
-                    volumeColorByOpen ? "By candle" : "By daily change", false,
-                    (Runnable) this::toggleVolumeColorMode});
-        }
         tiles.add(new Object[]{"\u2699", "All chart settings", "In Settings", false,
                 (Runnable) () -> SettingsLinks.openSettings(requireActivity(), "hub_chart")});
         for (int i = 0; i < tiles.size(); i += 2) {
@@ -2209,18 +2204,6 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
             dialogHolder[0].getWindow().setBackgroundDrawable(
                     new android.graphics.drawable.InsetDrawable(background, dpToPx(10)));
         }
-    }
-
-    private void toggleVolumeColorMode() {
-        volumeColorByOpen = !volumeColorByOpen;
-        requireActivity().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                .edit().putBoolean("chart_volume_color_open", volumeColorByOpen).apply();
-        refreshCandlesSafely();
-    }
-
-    private String volumeSummary() {
-        if (!showVolume) return "Off";
-        return volumeSeparate || !isCandleStick ? "Own pane" : "On price chart";
     }
 
     /** Volume: off, in its own pane, or drawn on the price chart (candles only). */
@@ -2733,22 +2716,17 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
     private static final int TRADING_DOT = 0xFF42A5F5, CLOSED_DOT = 0xFFAB47BC;
 
     private void showStatus(boolean trading, String text) {
-        android.text.SpannableString s = new android.text.SpannableString("\u25CF " + text);
+        statusMeaning = text;
+        android.text.SpannableString s = new android.text.SpannableString("\u25CF");
         s.setSpan(new android.text.style.ForegroundColorSpan(trading ? TRADING_DOT : CLOSED_DOT),
                 0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        boolean changed = marketStatus.getVisibility() != View.VISIBLE
-                || !s.toString().contentEquals(marketStatus.getText());
+        boolean changed = marketStatus.getVisibility() != View.VISIBLE;
         marketStatus.setText(s);
+        marketStatus.setContentDescription(text);
         marketStatus.setVisibility(View.VISIBLE);
+        marketStatus.setOnClickListener(x -> AppLanguage.toast(x.getContext(), statusMeaning,
+                Toast.LENGTH_SHORT).show());
         if (changed && chartHeader != null) chartHeader.post(this::arrangeHeader);
-    }
-
-    private static String opensAt(long time) {
-        // With the name of the day, so that 4.1 is not read as the first of April.
-        Locale language = AppLanguage.isHebrew() ? new Locale("he") : Locale.US;
-        return " \u00B7 " + AppLanguage.tr("opens") + " "
-                + new SimpleDateFormat("EEEE d.M", language).format(new Date(time))
-                + " " + clock(time);
     }
 
     private static String clock(long time) {
@@ -2756,16 +2734,59 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                 + "\u200E";
     }
 
-    /** A blue dot while the symbol trades, a purple one with the next opening while it does not. */
+    /** True for a US symbol at a time with no pre-market and no after-hours (holidays too). */
+    private boolean extendedSessionClosed() {
+        if (!MarketCalendar.NEW_YORK.getID().equals(exchangeZone)) return false;
+        MarketCalendar.Phase phase = MarketCalendar.at(System.currentTimeMillis()).phase;
+        return phase != MarketCalendar.Phase.PRE && phase != MarketCalendar.Phase.AFTER;
+    }
+
+    /** Settings key: false turns off the message on a day without trading. */
+    static final String KEY_NO_TRADING_MESSAGE = "chart_no_trading_message";
+    private static final String KEY_NO_TRADING_SHOWN = "chart_no_trading_shown_day";
+
+    /** Once a day, on a date the US market does not trade at all: says so and when it does. */
+    private void announceNoTradingDay() {
+        if (!isResumed() || !symbol.equals(exchangeSymbol) || isCryptoSymbol(symbol)
+                || !MarketCalendar.NEW_YORK.getID().equals(exchangeZone)
+                || !chartOption(KEY_NO_TRADING_MESSAGE)) return;
+        java.util.Calendar today = java.util.Calendar.getInstance();
+        if (MarketCalendar.isSessionDate(today)) return;
+        SharedPreferences prefs = requireContext()
+                .getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE);
+        String day = DailySummaryEmailService.dayKey(today);
+        if (day.equals(prefs.getString(KEY_NO_TRADING_SHOWN, ""))) return;
+        prefs.edit().putString(KEY_NO_TRADING_SHOWN, day).apply();
+        long next = MarketCalendar.nextOpen(System.currentTimeMillis());
+        Locale language = AppLanguage.isHebrew() ? new Locale("he") : Locale.US;
+        new LAlertDialogBuilder(requireContext())
+                .setTitle("No trading today")
+                .setMessage(AppLanguage.tr("Trading resumes") + " "
+                        + new SimpleDateFormat("EEEE d.M", language).format(new Date(next))
+                        + " " + clock(next))
+                .setPositiveButton("OK", null)
+                .show();
+    }
+
+    /** What the dot means, said when it is tapped. */
+    private String statusMeaning = "";
+
+    /** A blue dot while the symbol trades, a purple one while it does not. */
     private void updateMarketStatus() {
         if (marketStatus == null || getContext() == null) return;
+        announceNoTradingDay();
+        if (extendedHours != null && symbol.equals(extendedSymbol) && symbol.equals(exchangeSymbol)
+                && extendedSessionClosed()) {
+            extendedHours = null;
+            refreshCurrentChart();
+        }
         if (!chartOption(KEY_MARKET_STATUS) || !symbol.equals(exchangeSymbol)) {
             marketStatus.setVisibility(View.GONE);
             return;
         }
         long now = System.currentTimeMillis();
         if (isCryptoSymbol(symbol)) {
-            showStatus(true, AppLanguage.tr("Trading now") + " \u00B7 24/7");
+            showStatus(true, AppLanguage.tr("Trading now"));
             return;
         }
         if (symbol.endsWith("=X") || symbol.endsWith("=F")) {
@@ -2787,8 +2808,7 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
             } else if (now >= sessionStart && now < sessionEnd) {
                 showStatus(true, AppLanguage.tr("Trading now"));
             } else {
-                showStatus(false, AppLanguage.tr("Market closed")
-                        + (sessionStart > now ? opensAt(sessionStart) : ""));
+                showStatus(false, AppLanguage.tr("Market closed"));
             }
             return;
         }
@@ -2805,18 +2825,16 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                     && chartLoadedAt - chartPriceTime > quiet) {
                 showStatus(false, AppLanguage.tr("No trades right now"));
             } else {
-                showStatus(true, AppLanguage.tr("Trading now") + (state.earlyClose > 0
-                        ? " \u00B7 " + AppLanguage.tr("closes early") + " " + clock(state.earlyClose)
-                        : ""));
+                showStatus(true, AppLanguage.tr("Trading now"));
             }
         } else if (state.phase == MarketCalendar.Phase.PRE && !index) {
-            showStatus(true, AppLanguage.tr("Pre-market trading") + opensAt(state.nextOpen));
+            showStatus(true, AppLanguage.tr("Pre-market trading"));
         } else if (state.phase == MarketCalendar.Phase.AFTER && !index) {
             showStatus(true, AppLanguage.tr("After-hours trading"));
         } else {
             String why = state.holiday == null ? AppLanguage.tr("Market closed")
                     : AppLanguage.tr("Closed for") + " " + AppLanguage.tr(state.holiday);
-            showStatus(false, why + opensAt(state.nextOpen));
+            showStatus(false, why);
         }
     }
 
@@ -2934,8 +2952,9 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
                     if (getActivity() == null) return;
                     getActivity().runOnUiThread(() -> {
                         if (requestGeneration != chartRequestGeneration || !isAdded()) return;
-                        if (found == null && extendedHours == null) return;
-                        extendedHours = found;
+                        ChartFeed.Extended shown = extendedSessionClosed() ? null : found;
+                        if (shown == null && extendedHours == null) return;
+                        extendedHours = shown;
                         extendedSymbol = sym;
                         refreshCurrentChart();
                     });
@@ -3140,9 +3159,8 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         if (crosshairInfoBar == null) return;
         ViewGroup.MarginLayoutParams p =
                 (ViewGroup.MarginLayoutParams) crosshairInfoBar.getLayoutParams();
-        // Under the symbol and the price, which stay readable without a box behind the data.
-        int top = chartHeader != null && chartHeader.getHeight() > 0
-                ? chartHeader.getBottom() : dpToPx(8);
+        // Top left, with nothing behind it: the symbol and the price step aside meanwhile.
+        int top = dpToPx(8);
         if (p.leftMargin != start || p.topMargin != top) {
             p.leftMargin = start;
             p.topMargin = top;

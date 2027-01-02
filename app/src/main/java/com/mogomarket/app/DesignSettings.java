@@ -74,6 +74,18 @@ final class DesignSettings {
                     if (v != 0) e.putBoolean("chart_volume_separate", v == 1);
                     e.apply();
                 });
+        addChoice(host, out, "volume_average", "Volume average line",
+                "The average volume of the last 30 candles, over the volume bars",
+                "volume average 30 line \u05de\u05de\u05d5\u05e6\u05e2 \u05e0\u05e4\u05d7 \u05de\u05e1\u05d7\u05e8",
+                WHERE_CHART, new String[]{"Shown", "Hidden"}, false,
+                () -> app.getBoolean(ChartFragment.KEY_VOLUME_AVERAGE, true) ? 0 : 1,
+                v -> app.edit().putBoolean(ChartFragment.KEY_VOLUME_AVERAGE, v == 0).apply());
+        addChoice(host, out, "no_trading_message", "Message on days without trading",
+                "Pops up once on a day the US market is closed, with when trading resumes",
+                "holiday weekend closed popup message \u05d7\u05d2 \u05de\u05e1\u05d7\u05e8 \u05d4\u05d5\u05d3\u05e2\u05d4 \u05e1\u05d2\u05d5\u05e8",
+                WHERE_CHART, new String[]{"Shown", "Hidden"}, false,
+                () -> app.getBoolean(ChartFragment.KEY_NO_TRADING_MESSAGE, true) ? 0 : 1,
+                v -> app.edit().putBoolean(ChartFragment.KEY_NO_TRADING_MESSAGE, v == 0).apply());
         addChoice(host, out, "volume_colors", "Volume bar colors",
                 null,
                 "volume color colour bars green red \u05e6\u05d1\u05e2\u05d9\u05dd \u05e0\u05e4\u05d7 \u05e2\u05de\u05d5\u05d3\u05d5\u05ea",

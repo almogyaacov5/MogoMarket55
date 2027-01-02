@@ -9,7 +9,7 @@
  * The app sends one summary a day whichever of the two arrives first.
  *
  *  - syncSummarySchedule (callable): the app saves the hour and the phone's time zone.
- *  - wakeForSummary      (scheduled, every 5 minutes): pushes to everyone whose hour has come.
+ *  - wakeForSummary      (scheduled, every minute): pushes to everyone whose hour has come.
  */
 
 const PUSH_TTL_MS = 3 * 60 * 60 * 1000;
@@ -67,7 +67,7 @@ function build({ admin, onCall, HttpsError, onSchedule, requireAuth }) {
   });
 
   const wakeForSummary = onSchedule(
-    { schedule: "every 5 minutes", timeoutSeconds: 120, memory: "256MiB", maxInstances: 1 },
+    { schedule: "every 1 minutes", timeoutSeconds: 120, memory: "256MiB", maxInstances: 1 },
     async () => {
       const all = (await db().ref("summary-schedule").get()).val() || {};
       const now = Date.now();
