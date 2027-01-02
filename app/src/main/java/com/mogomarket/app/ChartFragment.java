@@ -531,6 +531,10 @@ public class ChartFragment extends Fragment implements TimeFrameFragment.TimeFra
         btnAutoScaleView   = v.findViewById(R.id.btnAutoScale);
         btnDrawTools       = v.findViewById(R.id.btnDrawTools);
         btnTimeframe       = v.findViewById(R.id.btnTimeframe);
+        for (int id : new int[]{R.id.btnChartMenu, R.id.btnChartAi, R.id.btnDrawTools,
+                R.id.btnTimeframe, R.id.btnTickerSelect}) {
+            OvalShape.apply(v.findViewById(id));
+        }
         chartCardInfo      = v.findViewById(R.id.chartCardInfo);
         marketStatus       = v.findViewById(R.id.chartMarketStatus);
         axisTags           = v.findViewById(R.id.axisTags);
