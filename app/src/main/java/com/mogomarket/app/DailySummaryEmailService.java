@@ -86,7 +86,7 @@ public class DailySummaryEmailService extends BroadcastReceiver {
         }
 
         scheduleDailySummary(context);
-        if (isSummaryDay(Calendar.getInstance().get(Calendar.DAY_OF_WEEK))) {
+        if (isSummaryDay(Calendar.getInstance())) {
             DailySummaryEmailWorker.enqueue(context, false);
         }
     }
@@ -125,7 +125,7 @@ public class DailySummaryEmailService extends BroadcastReceiver {
         Calendar start = (Calendar) end.clone();
         do {
             start.add(Calendar.DAY_OF_YEAR, -1);
-        } while (!isSummaryDay(start.get(Calendar.DAY_OF_WEEK)));
+        } while (!isSummaryDay(start));
         return new long[]{start.getTimeInMillis(), end.getTimeInMillis()};
     }
 
@@ -415,7 +415,7 @@ public class DailySummaryEmailService extends BroadcastReceiver {
         if (nextRun.getTimeInMillis() <= now.getTimeInMillis()) {
             nextRun.add(Calendar.DAY_OF_YEAR, 1);
         }
-        while (!isSummaryDay(nextRun.get(Calendar.DAY_OF_WEEK))) {
+        while (!isSummaryDay(nextRun)) {
             nextRun.add(Calendar.DAY_OF_YEAR, 1);
         }
 
@@ -438,9 +438,14 @@ public class DailySummaryEmailService extends BroadcastReceiver {
         }
     }
 
-    static boolean isSummaryDay(int dayOfWeek) {
-        // Tuesday through Saturday: the mornings after the US trading days.
-        return dayOfWeek != Calendar.SUNDAY && dayOfWeek != Calendar.MONDAY;
+    /**
+     * True when the day before was a US trading day: Tuesday (for Monday) through Saturday (for
+     * Friday), without the mornings after a market holiday, when nothing changed.
+     */
+    static boolean isSummaryDay(Calendar local) {
+        Calendar before = (Calendar) local.clone();
+        before.add(Calendar.DAY_OF_MONTH, -1);
+        return MarketCalendar.isSessionDate(before);
     }
 
     static boolean isWeeklyEnabled(Context context) {

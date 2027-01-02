@@ -42,7 +42,7 @@ public class DailySummaryCatchUpWorker extends Worker {
     /** True when the summary is due now and has not been sent today. */
     static boolean isDue(SharedPreferences prefs, Calendar now) {
         if (!prefs.getBoolean(DailySummaryEmailService.KEY_ENABLED, false)) return false;
-        if (!DailySummaryEmailService.isSummaryDay(now.get(Calendar.DAY_OF_WEEK))) return false;
+        if (!DailySummaryEmailService.isSummaryDay(now)) return false;
         if (DailySummaryEmailService.dayKey(now).equals(
                 prefs.getString(DailySummaryEmailService.KEY_LAST_SENT_DAY, ""))) return false;
         Calendar scheduled = (Calendar) now.clone();

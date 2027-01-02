@@ -108,7 +108,8 @@ public class PositionMathTest {
     public void everySummaryCoversTheTimeSinceTheOneBefore() {
         Calendar tuesday = new GregorianCalendar(2027, Calendar.JANUARY, 5, 8, 0);
         long[] window = DailySummaryEmailService.reportWindow(tuesday);
-        assertEquals(new GregorianCalendar(2027, Calendar.JANUARY, 2).getTimeInMillis(), window[0]);
+        // 1 January is a holiday: Saturday the 2nd sends nothing, so Friday the 1st was the last.
+        assertEquals(new GregorianCalendar(2027, Calendar.JANUARY, 1).getTimeInMillis(), window[0]);
         assertEquals(new GregorianCalendar(2027, Calendar.JANUARY, 5).getTimeInMillis(), window[1]);
         Calendar wednesday = new GregorianCalendar(2027, Calendar.JANUARY, 6, 8, 0);
         assertEquals(new GregorianCalendar(2027, Calendar.JANUARY, 5).getTimeInMillis(),

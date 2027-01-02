@@ -78,6 +78,15 @@ final class MarketCalendar {
         return c.getTimeInMillis();
     }
 
+    /** True when the market trades on the calendar date shown by {@code local}. */
+    static boolean isSessionDate(Calendar local) {
+        Calendar session = new GregorianCalendar(NEW_YORK);
+        session.clear();
+        session.set(local.get(Calendar.YEAR), local.get(Calendar.MONTH),
+                local.get(Calendar.DAY_OF_MONTH), 12, 0);
+        return isTradingDay(session);
+    }
+
     static boolean isTradingDay(Calendar day) {
         int week = day.get(Calendar.DAY_OF_WEEK);
         return week != Calendar.SATURDAY && week != Calendar.SUNDAY && holiday(day) == null;

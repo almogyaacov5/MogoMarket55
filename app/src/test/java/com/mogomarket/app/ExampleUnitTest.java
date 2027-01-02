@@ -38,13 +38,16 @@ public class ExampleUnitTest {
 
     @Test
     public void dailySummaryIsScheduledOnlyTuesdayThroughSaturday() {
-        assertFalse(DailySummaryEmailService.isSummaryDay(Calendar.SUNDAY));
-        assertFalse(DailySummaryEmailService.isSummaryDay(Calendar.MONDAY));
-        assertTrue(DailySummaryEmailService.isSummaryDay(Calendar.TUESDAY));
-        assertTrue(DailySummaryEmailService.isSummaryDay(Calendar.WEDNESDAY));
-        assertTrue(DailySummaryEmailService.isSummaryDay(Calendar.THURSDAY));
-        assertTrue(DailySummaryEmailService.isSummaryDay(Calendar.FRIDAY));
-        assertTrue(DailySummaryEmailService.isSummaryDay(Calendar.SATURDAY));
+        // 3 January 2027 is a Sunday; the week after it has no holiday.
+        Calendar day = new java.util.GregorianCalendar(2027, Calendar.JANUARY, 10, 8, 0);
+        boolean[] expected = {false, false, true, true, true, true, true};
+        for (boolean send : expected) {
+            assertTrue(send == DailySummaryEmailService.isSummaryDay(day));
+            day.add(Calendar.DAY_OF_MONTH, 1);
+        }
+        // The morning after Martin Luther King Day (18 January 2027) has nothing to report.
+        assertFalse(DailySummaryEmailService.isSummaryDay(
+                new java.util.GregorianCalendar(2027, Calendar.JANUARY, 19, 8, 0)));
     }
 
     @Test
