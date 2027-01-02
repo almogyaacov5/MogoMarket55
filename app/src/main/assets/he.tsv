@@ -1657,3 +1657,8 @@ Trading resumes	המסחר מתחדש
 The average volume of the last 30 candles, over the volume bars	ממוצע הווליום של 30 הנרות האחרונים, מעל עמודות הווליום
 Message on days without trading	הודעה בימים ללא מסחר
 Pops up once on a day the US market is closed, with when trading resumes	קופצת פעם אחת ביום שהשוק בארה"ב סגור, עם מועד חידוש המסחר
+Rectangle	מלבן
+A box between two corners	מלבן בין שתי פינות
+Rectangle %s → %s	מלבן %s → %s
+Rectangle drawing tool	כלי שרטוט: מלבן
+Rectangle in the drawing tools; ones you already drew stay on the chart	מלבן בכלי השרטוט. מלבנים שכבר שרטטתם נשארים על הגרף
