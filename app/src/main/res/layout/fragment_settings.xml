@@ -19,9 +19,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Settings"
-            android:textColor="?attr/colorPrimary"
-            android:textSize="28sp"
-            android:textStyle="bold" />
+            style="@style/TextAppearance.Mogo.ScreenTitle" />
     </LinearLayout>
 
     <FrameLayout

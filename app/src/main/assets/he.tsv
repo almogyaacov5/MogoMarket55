@@ -231,7 +231,7 @@ Not recorded	לא נרשם
 Setup:	סטאפ:
 Sector:	סקטור:
 Exit:	יציאה:
-Closed	נסגר
+Closed	נסגרה
 Other	אחר
 Exit fees ($)	עמלות יציאה ($)
 Taxes paid ($)	מסים ששולמו ($)
@@ -504,6 +504,7 @@ Total equity	הון כולל
 Today: --	היום: --
 Total: --	סה״כ: --
 Ticker (AAPL, SPY, BTC, GOLD...)	סימול (AAPL, SPY, BTC, GOLD...)
+Ticker (AAPL, BTC...)	סימול (AAPL, BTC...)
 Buy	קנייה
 Sell	מכירה
 Market	שוק
@@ -1078,7 +1079,7 @@ Investment Amount ($)	סכום השקעה ($)
 Sequential - reinvest after every trade	ברצף: השקעה מחדש אחרי כל עסקה
 Parallel - split equally between all trades	במקביל: חלוקה שווה בין כל העסקאות
 Run simulation	הרצת סימולציה
-Total: %s (%+.2f%%)	סה"כ: %s (%s%%)
+Total: %s (%+.2f%%)	סה"כ: %s (‎%s%%)
 No open positions. Use the Trade tab to place your first order.	אין פוזיציות פתוחות. עברו ללשונית המסחר כדי להזין פקודה ראשונה.
 Positions value %s  ·  Unrealized %s	שווי פוזיציות %s  ·  לא ממומש %s
 %s shares  ·  avg $%,.2f  ·  last $%,.2f%s	%s מניות  ·  ממוצע $%s  ·  אחרון $%s%s

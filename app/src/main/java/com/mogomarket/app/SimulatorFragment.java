@@ -625,7 +625,10 @@ public class SimulatorFragment extends Fragment {
         LinearLayout titleRow = new LinearLayout(requireContext());
         titleRow.setOrientation(LinearLayout.HORIZONTAL);
         titleRow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title = text("Trading Simulator", 24, cText, true);
+        TextView title = text("Trading Simulator", 24, requireContext().getColor(R.color.pf_63d7f2), true);
+        title.setMaxLines(1);
+        androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+                title, 17, 24, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
         titleRow.addView(title, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         MaterialButton settings = button("⚙ Account", cChip, cText,
@@ -647,13 +650,15 @@ public class SimulatorFragment extends Fragment {
         Ui.fitText(tvEquity, 30f, 18f,
                 () -> box.getWidth() - box.getPaddingLeft() - box.getPaddingRight());
         LinearLayout row = new LinearLayout(requireContext());
-        row.setOrientation(LinearLayout.HORIZONTAL);
+        android.content.res.Configuration config = getResources().getConfiguration();
+        boolean narrow = config.screenWidthDp / config.fontScale < 340;
+        row.setOrientation(narrow ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         tvDay = text("Today: --", 13, cSub, true);
         tvTotal = text("Total: --", 13, cSub, true);
-        row.addView(tvDay, new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        row.addView(tvTotal, new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(tvDay, new LinearLayout.LayoutParams(narrow ? ViewGroup.LayoutParams.MATCH_PARENT : 0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, narrow ? 0f : 1f));
+        row.addView(tvTotal, new LinearLayout.LayoutParams(narrow ? ViewGroup.LayoutParams.MATCH_PARENT : 0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, narrow ? 0f : 1f));
         box.addView(row, lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 6));
         tvCash = text("Cash / buying power: --", 13, cSub, false);
@@ -701,7 +706,7 @@ public class SimulatorFragment extends Fragment {
     private void buildTradeTab(LinearLayout body) {
         LinearLayout box = card(body, 0);
 
-        TextInputLayout tilSymbol = field("Ticker (AAPL, SPY, BTC, GOLD...)",
+        TextInputLayout tilSymbol = field("Ticker (AAPL, BTC...)",
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
         etSymbol = edit(tilSymbol);
         tilSymbol.setId(R.id.simTicker);
@@ -1220,7 +1225,8 @@ public class SimulatorFragment extends Fragment {
     }
 
     private static String signedMoney(double v) {
-        return String.format(Locale.US, "%s$%,.2f", v >= 0 ? "+" : "-", Math.abs(v));
+        // The left-to-right mark keeps the sign in front of the number inside a Hebrew line.
+        return String.format(Locale.US, "\u200E%s$%,.2f", v >= 0 ? "+" : "-", Math.abs(v));
     }
 
     private void renderHeader() {

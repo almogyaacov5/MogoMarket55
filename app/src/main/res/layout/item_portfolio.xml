@@ -70,7 +70,7 @@
                 android:layout_height="wrap_content"
                 android:contentDescription="Current price"
                 android:maxLines="1"
-                android:textColor="@color/pf_ffffff"
+                android:textColor="@color/white"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 

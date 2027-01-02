@@ -160,6 +160,7 @@ public class ClosedTradesFragment extends Fragment {
                         : String.format(java.util.Locale.US, "Best setup: %s (%.1f%%, %d trades)",
                                 analytics.bestStrategy, analytics.bestStrategyWinRate,
                                 analytics.bestStrategyTrades));
+                tvBestStrategy.setVisibility(analytics.bestStrategy == null ? View.GONE : View.VISIBLE);
             });
         });
 
