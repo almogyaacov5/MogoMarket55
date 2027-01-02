@@ -177,6 +177,12 @@ final class DesignSettings {
                 () -> AssetsOverview.parseMode(
                         app.getString(AssetsOverview.PREF_HERO_MODE, "")).ordinal(),
                 v -> app.edit().putString(AssetsOverview.PREF_HERO_MODE, modes[v].name()).apply());
+        addChoice(host, out, "return_closed", "Total Return: closed trades",
+                "Whether Total Return also counts the profit of trades you already closed",
+                "total return closed trades open positions realized \u05ea\u05e9\u05d5\u05d0\u05d4 \u05e8\u05d5\u05d5\u05d7 \u05e1\u05d2\u05d5\u05e8\u05d5\u05ea \u05e4\u05ea\u05d5\u05d7\u05d5\u05ea",
+                WHERE_PORTFOLIO, new String[]{"Open positions only", "With closed trades"}, true,
+                () -> app.getBoolean(PortfolioFragment.PREF_RETURN_WITH_CLOSED, false) ? 1 : 0,
+                v -> app.edit().putBoolean(PortfolioFragment.PREF_RETURN_WITH_CLOSED, v == 1).apply());
         addChoice(host, out, "return_emphasis", "Total Return: the big figure",
                 "Which of the two numbers in Total Return is the large one",
                 "total return profit amount percent emphasis big \u05ea\u05e9\u05d5\u05d0\u05d4 \u05e8\u05d5\u05d5\u05d7 \u05e1\u05db\u05d5\u05dd \u05d0\u05d7\u05d5\u05d6",
