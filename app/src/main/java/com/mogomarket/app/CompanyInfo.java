@@ -49,6 +49,13 @@ final class CompanyInfo {
         body.setLineSpacing(0, 1.2f);
         body.setTextColor(activity.getColor(R.color.text_primary));
         body.setText(AppLanguage.tr("Loading..."));
+        TextView more = new TextView(activity);
+        more.setTextSize(14);
+        more.setTypeface(null, android.graphics.Typeface.BOLD);
+        more.setTextColor(activity.getColor(R.color.pf_22d3ee));
+        more.setMinHeight(Ui.dp(activity, 48));
+        more.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        more.setVisibility(android.view.View.GONE);
         TextView source = new TextView(activity);
         source.setTextSize(13);
         source.setMinHeight(Ui.dp(activity, 48));
@@ -59,6 +66,7 @@ final class CompanyInfo {
         int pad = Ui.dp(activity, 20);
         box.setPadding(pad, Ui.dp(activity, 8), pad, 0);
         box.addView(body);
+        box.addView(more);
         box.addView(source);
         ScrollView scroll = new ScrollView(activity);
         scroll.addView(box);
@@ -94,7 +102,29 @@ final class CompanyInfo {
                 if (s.length() > 0) s.append('\n');
                 s.append(found.text.isEmpty()
                         ? AppLanguage.tr("There is no description of this company yet.") : found.text);
-                body.setText(s);
+                // Three lines of description at first; the rest is one tap away.
+                String full = s.toString();
+                int headLines = (found.name.isEmpty() ? 0 : 1) + (found.line.isEmpty() ? 0 : 1);
+                if (headLines > 0) headLines++;
+                int shortLines = headLines + 3;
+                body.setText(full);
+                body.setMaxLines(shortLines);
+                body.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                body.post(() -> {
+                    android.text.Layout layout = body.getLayout();
+                    if (layout == null) return;
+                    int last = layout.getLineCount() - 1;
+                    if (last < 0 || layout.getLineCount() < shortLines
+                            || layout.getEllipsisCount(last) == 0
+                            && layout.getLineEnd(last) >= body.getText().length()) return;
+                    more.setText(AppLanguage.tr("Read more"));
+                    more.setVisibility(android.view.View.VISIBLE);
+                    more.setOnClickListener(v -> {
+                        boolean open = body.getMaxLines() != Integer.MAX_VALUE;
+                        body.setMaxLines(open ? Integer.MAX_VALUE : shortLines);
+                        more.setText(AppLanguage.tr(open ? "Show less" : "Read more"));
+                    });
+                });
                 String from = AppLanguage.tr(found.text.isEmpty() ? "Source: Yahoo Finance"
                         : "Source: Wikipedia, Yahoo Finance");
                 if (found.otherLanguage) {

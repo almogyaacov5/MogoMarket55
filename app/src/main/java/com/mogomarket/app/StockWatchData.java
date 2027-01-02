@@ -7,6 +7,8 @@ public class StockWatchData {
     public boolean alertTriggered;
     /** "ABOVE" (default, also when empty) or "BELOW". */
     public String  alertDirection;
+    /** When the alert was set; 0 for alerts from before this was kept. */
+    public long    alertCreatedAt;
 
     // שדות זמניים - לא נשמרים ב-Firebase, מחושבים בזמן ריצה
     // הוסרה מילת transient כדי ש-ClassMapper לא יזרוק אזהרות
@@ -36,6 +38,9 @@ public class StockWatchData {
 
     public boolean isAlertTriggered()           { return alertTriggered; }
     public void    setAlertTriggered(boolean v) { alertTriggered = v; }
+
+    public long getAlertCreatedAt()             { return alertCreatedAt; }
+    public void setAlertCreatedAt(long v)       { alertCreatedAt = v; }
 
     public float getCurrentPrice()          { return currentPrice; }
     public void  setCurrentPrice(float v)   { currentPrice = v; }
