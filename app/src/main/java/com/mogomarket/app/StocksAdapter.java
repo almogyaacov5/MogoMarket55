@@ -303,6 +303,9 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
             holder.layoutInvested.setVisibility(View.GONE);
         }
 
+        holder.currentPriceText.setVisibility(ctx
+                .getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
+                .getBoolean(KEY_CARD_PRICE, true) ? View.VISIBLE : View.GONE);
         holder.currentPriceText.setText("...");
         holder.changePercentText.setText("...");
         holder.changePercentDetailText.setText("...");
@@ -446,6 +449,9 @@ public class StocksAdapter extends RecyclerView.Adapter<StocksAdapter.StockViewH
             helper.getClass().getMethod("setForceShowIcon", boolean.class).invoke(helper, true);
         } catch (Exception ignored) { }
     }
+
+    /** Settings key: false hides the price on the trade card. */
+    static final String KEY_CARD_PRICE = "portfolio_card_price";
 
     @Override
     public int getItemCount() { return stocks != null ? stocks.size() : 0; }

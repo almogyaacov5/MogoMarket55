@@ -724,6 +724,7 @@ public class WatchlistFragment extends Fragment {
                     stock.alertEnabled = true;
                     stock.alertTargetPrice = alert.alertTargetPrice;
                     stock.alertDirection = alert.alertDirection;
+                    stock.alertCreatedAt = alert.alertCreatedAt;
                 }
                 Map<String, Object> update = new HashMap<>();
                 update.put(PriceAlerts.WATCHLIST + "/" + firebaseKey, stock);

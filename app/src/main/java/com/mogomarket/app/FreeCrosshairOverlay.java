@@ -19,6 +19,8 @@ public class FreeCrosshairOverlay extends View {
     private float y;
     private float lineBottom;
     private boolean active;
+    private String label;
+    private final Paint labelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     public FreeCrosshairOverlay(Context context) {
         this(context, null);
@@ -37,17 +39,17 @@ public class FreeCrosshairOverlay extends View {
         linePaint.setPathEffect(new DashPathEffect(new float[]{6f * density, 4f * density}, 0f));
         dotPaint.setStyle(Paint.Style.FILL);
         dotPaint.setColor(0xFFFFB84D);
-    }
-
-    public void showAt(float x, float y, RectF content) {
-        showAt(x, y, content, content.bottom);
+        labelPaint.setTextSize(10f * density);
+        labelPaint.setFakeBoldText(true);
     }
 
     /**
      * @param content    price-chart area, in this view's coordinates (horizontal line + clamp)
      * @param lineBottom where the vertical line ends, so it can run down through lower panes
+     * @param label      the price under the cross, written on the price axis
      */
-    public void showAt(float x, float y, RectF content, float lineBottom) {
+    public void showAt(float x, float y, RectF content, float lineBottom, String label) {
+        this.label = label;
         this.x = x;
         this.y = y;
         this.lineBottom = Math.max(lineBottom, content.bottom);
@@ -69,6 +71,11 @@ public class FreeCrosshairOverlay extends View {
         if (!active) return;
         canvas.drawLine(x, bounds.top, x, lineBottom, linePaint);
         canvas.drawLine(bounds.left, y, bounds.right, y, linePaint);
-        canvas.drawCircle(x, y, 4f * getResources().getDisplayMetrics().density, dotPaint);
+        float density = getResources().getDisplayMetrics().density;
+        canvas.drawCircle(x, y, 4f * density, dotPaint);
+        if (label != null) {
+            AxisTagsView.draw(canvas, labelPaint,
+                    new AxisTagsView.Tag(label, 0xFFFFB84D, bounds.left, y), density);
+        }
     }
 }

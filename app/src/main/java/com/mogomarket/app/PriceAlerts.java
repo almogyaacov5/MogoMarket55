@@ -24,6 +24,12 @@ import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
 
+import org.json.JSONObject;
+
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -80,6 +86,7 @@ final class PriceAlerts {
         DatabaseReference user = userRef();
         if (user == null) return;
         Map<String, Object> alert = fields(symbol, target, below);
+        alert.put("alertCreatedAt", System.currentTimeMillis());
         user.child(WATCHLIST).child(key(symbol)).get().addOnCompleteListener(task -> {
             if (!task.isSuccessful()) {
                 failed(app, task.getException());
@@ -123,8 +130,10 @@ final class PriceAlerts {
         Map<String, Object> update = new HashMap<>();
         update.put(WATCHLIST + "/" + key(stock.symbol), null);
         if (keepAlert && ServerAlerts.isActive(stock)) {
-            update.put(ALERTS + "/" + key(stock.symbol), fields(stock.symbol,
-                    stock.alertTargetPrice, "BELOW".equals(stock.alertDirection)));
+            Map<String, Object> alert = fields(stock.symbol,
+                    stock.alertTargetPrice, "BELOW".equals(stock.alertDirection));
+            if (stock.alertCreatedAt > 0) alert.put("alertCreatedAt", stock.alertCreatedAt);
+            update.put(ALERTS + "/" + key(stock.symbol), alert);
         }
         return update;
     }
@@ -245,14 +254,92 @@ final class PriceAlerts {
         list.setPadding(pad, Ui.dp(activity, 8), pad, Ui.dp(activity, 8));
         ScrollView scroll = new ScrollView(activity);
         scroll.addView(list);
-        Watcher watcher = new Watcher(alerts -> fill(activity, list, alerts));
-        new LAlertDialogBuilder(activity).setTitle("Active alerts").setView(scroll)
+        SharedPreferences prefs = activity.getSharedPreferences(MainActivity.PREFS_NAME,
+                Context.MODE_PRIVATE);
+        LinearLayout orders = new LinearLayout(activity);
+        orders.setPadding(pad, Ui.dp(activity, 4), pad, 0);
+        String[] names = {"Name", "Closest to price", "Date set"};
+        TextView[] buttons = new TextView[names.length];
+        List<StockWatchData> shown = new ArrayList<>();
+        Map<String, Float> prices = new HashMap<>();
+        java.util.Set<String> asked = new java.util.HashSet<>();
+        Runnable draw = () -> {
+            int order = prefs.getInt(KEY_ORDER, AlertOrder.BY_NAME);
+            for (int i = 0; i < buttons.length; i++) {
+                buttons[i].setTextColor(activity.getColor(
+                        i == order ? R.color.pf_22d3ee : R.color.text_secondary));
+                buttons[i].setSelected(i == order);
+            }
+            fill(activity, list, shown, order, prices);
+        };
+        for (int i = 0; i < names.length; i++) {
+            int order = i;
+            TextView button = new TextView(activity);
+            button.setText(AppLanguage.tr(names[i]));
+            button.setGravity(Gravity.CENTER);
+            button.setTextSize(13);
+            button.setTypeface(null, android.graphics.Typeface.BOLD);
+            button.setMinHeight(Ui.dp(activity, 48));
+            button.setOnClickListener(v -> {
+                prefs.edit().putInt(KEY_ORDER, order).apply();
+                draw.run();
+            });
+            buttons[i] = button;
+            orders.addView(button, new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        }
+        LinearLayout box = new LinearLayout(activity);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.addView(orders);
+        box.addView(scroll);
+        Watcher watcher = new Watcher(alerts -> {
+            shown.clear();
+            shown.addAll(alerts);
+            draw.run();
+            for (StockWatchData alert : alerts) {
+                if (!asked.add(alert.symbol)) continue;
+                loadPrice(activity, alert.symbol, price -> {
+                    prices.put(alert.symbol, price);
+                    draw.run();
+                });
+            }
+        });
+        new LAlertDialogBuilder(activity).setTitle("Active alerts").setView(box)
                 .setPositiveButton("Close", null)
                 .setOnDismissListener(d -> watcher.stop())
                 .show();
     }
 
-    private static void fill(Activity activity, LinearLayout list, List<StockWatchData> alerts) {
+    private static final String KEY_ORDER = "alert_list_order";
+    private static final OkHttpClient CLIENT = new OkHttpClient.Builder()
+            .callTimeout(10, java.util.concurrent.TimeUnit.SECONDS).build();
+
+    /** The latest price of a symbol: today's saved quote, or one from the source. */
+    private static void loadPrice(Activity activity, String symbol,
+                                  java.util.function.Consumer<Float> found) {
+        QuoteCache.Entry cached = QuoteCache.get(activity, symbol);
+        if (cached != null) found.accept(cached.price);
+        new Thread(() -> {
+            boolean crypto = symbol.contains(":");
+            String url = crypto ? ApiConfig.BINANCE_PRICE + display(symbol)
+                    : ApiConfig.YAHOO_CHART + ApiConfig.encode(symbol).replace("+", "%20")
+                    + "?interval=1d&range=1d";
+            try (Response r = CLIENT.newCall(new Request.Builder().url(url)
+                    .header("User-Agent", "Mozilla/5.0").build()).execute()) {
+                if (!r.isSuccessful() || r.body() == null) return;
+                JSONObject json = new JSONObject(r.body().string());
+                double price = crypto ? json.getDouble("price")
+                        : json.getJSONObject("chart").getJSONArray("result").getJSONObject(0)
+                        .getJSONObject("meta").getDouble("regularMarketPrice");
+                activity.runOnUiThread(() -> found.accept((float) price));
+            } catch (java.io.IOException | org.json.JSONException e) {
+                android.util.Log.w("PriceAlerts", "No price for " + symbol, e);
+            }
+        }).start();
+    }
+
+    private static void fill(Activity activity, LinearLayout list, List<StockWatchData> alerts,
+                             int order, Map<String, Float> prices) {
         list.removeAllViews();
         if (alerts.isEmpty()) {
             TextView empty = new TextView(activity);
@@ -264,7 +351,7 @@ final class PriceAlerts {
             list.addView(empty);
             return;
         }
-        alerts.sort((a, b) -> display(a.symbol).compareTo(display(b.symbol)));
+        AlertOrder.sort(alerts, order, prices);
         for (StockWatchData alert : alerts) {
             LinearLayout row = new LinearLayout(activity);
             row.setGravity(Gravity.CENTER_VERTICAL);
@@ -279,7 +366,31 @@ final class PriceAlerts {
                     + price(alert.alertTargetPrice));
             name.setTextSize(16);
             name.setTextColor(activity.getColor(R.color.text_primary));
-            row.addView(name, new LinearLayout.LayoutParams(0,
+            TextView info = new TextView(activity);
+            info.setTextSize(12);
+            info.setTextColor(activity.getColor(R.color.text_secondary));
+            StringBuilder details = new StringBuilder();
+            Float now = prices.get(alert.symbol);
+            if (now != null) {
+                details.append(AppLanguage.tr("Now")).append(" \u200E$").append(price(now))
+                        .append("\u200E \u00B7 ").append(AppLanguage.tr("away")).append(" \u200E")
+                        .append(String.format(Locale.US, "%.1f%%",
+                                AlertOrder.distance(alert.alertTargetPrice, now)))
+                        .append("\u200E");
+            }
+            if (alert.alertCreatedAt > 0) {
+                if (details.length() > 0) details.append('\n');
+                details.append(AppLanguage.tr("Set on")).append(" \u200E").append(new java.text.SimpleDateFormat("dd/MM/yy", Locale.US)
+                        .format(new java.util.Date(alert.alertCreatedAt))).append("\u200E");
+            }
+            info.setText(details);
+            info.setVisibility(details.length() > 0 ? View.VISIBLE : View.GONE);
+            LinearLayout words = new LinearLayout(activity);
+            words.setOrientation(LinearLayout.VERTICAL);
+            words.addView(name);
+            words.addView(info, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            row.addView(words, new LinearLayout.LayoutParams(0,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 1));
             android.widget.ImageButton remove = new android.widget.ImageButton(activity);
             remove.setImageResource(R.drawable.baseline_delete_24);

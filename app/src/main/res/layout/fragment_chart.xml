@@ -134,6 +134,17 @@
                         android:textColor="@color/chart_loss"
                         android:textSize="15sp"
                         android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/chartMarketStatus"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:gravity="center"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
                 </LinearLayout>
 
                 <TextView
@@ -151,6 +162,12 @@
                     android:textSize="11sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
+
+                <com.mogomarket.app.AxisTagsView
+                    android:id="@+id/axisTags"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:importantForAccessibility="no" />
 
                 <com.mogomarket.app.MeasureOverlay
                     android:id="@+id/measureOverlay"
@@ -172,7 +189,6 @@
                     android:layout_height="wrap_content"
                     android:layout_gravity="top|start"
                     android:layout_margin="8dp"
-                    android:background="#CC151C2E"
                     android:orientation="vertical"
                     android:paddingHorizontal="10dp"
                     android:paddingVertical="4dp"

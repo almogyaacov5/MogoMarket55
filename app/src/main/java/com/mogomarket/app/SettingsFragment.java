@@ -207,11 +207,27 @@ public class SettingsFragment extends Fragment {
                 rows.toggle(body, "Alert lines", "A dashed line at each price alert of the stock",
                         () -> prefs.getBoolean(ChartFragment.KEY_ALERT_LINES, true),
                         on -> prefs.edit().putBoolean(ChartFragment.KEY_ALERT_LINES, on).apply()));
-        entry("extended_line", "Pre-market and after-hours line", where, "premarket pre-market after hours extended line \u05de\u05e1\u05d7\u05e8 \u05de\u05d5\u05e7\u05d3\u05dd \u05de\u05d0\u05d5\u05d7\u05e8 \u05e7\u05d5",
-                rows.toggle(body, "Pre-market and after-hours line",
-                        "Prices outside market hours, after the last candle",
-                        () -> prefs.getBoolean(ChartFragment.KEY_EXTENDED_LINE, true),
-                        on -> prefs.edit().putBoolean(ChartFragment.KEY_EXTENDED_LINE, on).apply()));
+        entry("extended_line", "Pre-market and after-hours line", where, "premarket pre-market after hours extended line history \u05de\u05e1\u05d7\u05e8 \u05de\u05d5\u05e7\u05d3\u05dd \u05de\u05d0\u05d5\u05d7\u05e8 \u05e7\u05d5 \u05d4\u05d9\u05e1\u05d8\u05d5\u05e8\u05d9\u05d4 \u05e4\u05e8\u05d9\u05de\u05e8\u05e7\u05d8",
+                rows.value(body, "Pre-market and after-hours line",
+                        () -> ChartFragment.EXTENDED_LABELS[ChartFragment.extendedChoice(prefs)],
+                        () -> pick("Pre-market and after-hours line", ChartFragment.EXTENDED_LABELS,
+                                ChartFragment.extendedChoice(prefs),
+                                which -> ChartFragment.saveExtendedChoice(prefs, which))));
+        entry("market_status", "Market status", where, "market open closed trading holiday dot \u05de\u05e1\u05d7\u05e8 \u05e4\u05ea\u05d5\u05d7 \u05e1\u05d2\u05d5\u05e8 \u05d7\u05d2 \u05e0\u05e7\u05d5\u05d3\u05d4",
+                rows.toggle(body, "Market status",
+                        "A blue dot while trading, a purple one with the next opening",
+                        () -> prefs.getBoolean(ChartFragment.KEY_MARKET_STATUS, true),
+                        on -> prefs.edit().putBoolean(ChartFragment.KEY_MARKET_STATUS, on).apply()));
+        entry("axis_labels", "Prices on the axis", where, "axis price volume label \u05e6\u05d9\u05e8 \u05de\u05d7\u05d9\u05e8 \u05d5\u05d5\u05dc\u05d9\u05d5\u05dd",
+                rows.toggle(body, "Prices on the axis",
+                        "The price, the volume and its average written on the axis",
+                        () -> prefs.getBoolean(ChartFragment.KEY_AXIS_LABELS, true),
+                        on -> prefs.edit().putBoolean(ChartFragment.KEY_AXIS_LABELS, on).apply()));
+        entry("volume_average", "Volume average line", where, "volume average 30 \u05d5\u05d5\u05dc\u05d9\u05d5\u05dd \u05de\u05de\u05d5\u05e6\u05e2 \u05e7\u05d5",
+                rows.toggle(body, "Volume average line",
+                        "The average volume of the last 30 candles",
+                        () -> prefs.getBoolean(ChartFragment.KEY_VOLUME_AVERAGE, true),
+                        on -> prefs.edit().putBoolean(ChartFragment.KEY_VOLUME_AVERAGE, on).apply()));
         DesignSettings.buildChart(requireActivity(), body, index);
         rows.dependsOn(() -> StockMetrics.atrMode(c) != 0, target("atr_colors"));
         rows.dependsOn(() -> prefs.getBoolean("chart_show_volume", true), target("volume_colors"));
@@ -227,6 +243,11 @@ public class SettingsFragment extends Fragment {
                                 ? "Return: amount" : "Return: percent"));
         DesignSettings.buildPortfolio(body, index);
         String where = DesignSettings.WHERE_PORTFOLIO;
+        entry("card_price", "Price on the trade card", where, "price card position \u05de\u05d7\u05d9\u05e8 \u05e7\u05d5\u05d1\u05d9\u05d4 \u05db\u05e8\u05d8\u05d9\u05e1 \u05d8\u05e8\u05d9\u05d9\u05d3",
+                rows.toggle(body, "Price on the trade card",
+                        "The current price of each stock in the portfolio",
+                        () -> prefs.getBoolean(StocksAdapter.KEY_CARD_PRICE, true),
+                        on -> prefs.edit().putBoolean(StocksAdapter.KEY_CARD_PRICE, on).apply()));
         entry("count_animation", "Counting total", where, "count animation total amount number אנימציה ספירה סכום מספר",
                 rows.toggle(body, "Counting total",
                         "The portfolio total counts to its new amount, green up and red down",
